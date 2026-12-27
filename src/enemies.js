@@ -21,19 +21,27 @@ function bossTh(e) { return [104, 112, 108, 102, 112][zoneOf(lvl)]; }
 function capoDown(e, o) { e.dead = true; enemies.forEach((x) => { if (x !== e && !x.dead) { x.dead = true; burst(x.x + 12, x.y + 14, 30); } }); fx.push({ k: 'spr', key: MK[zoneOf(lvl)], f: 7, x: e.x + e.w / 2, y: e.y + e.h, th: 72, vx: 0, vy: 0, rot: 0, vr: 0, face: false, life: 2.5, still: true, }); o.score += 2000; burst(e.x + 20, e.y + 30, 90); for (let i = 0; i < 5; i++) pop(e.x + rnd(0, e.w), e.y + rnd(0, e.h), '#ffd23a'); items.push({ t: 'life', x: e.x + 12, y: e.y + 20, w: 18, h: 18, vx: 0, vy: -250, life: 12 }); beep(100, 0.6, 'sawtooth', 0.07); }
 function bossDown(e, o) { e.dead = true; fx.push({ k: 'spr', key: bossKey(e), f: 3, x: e.x + e.w / 2, y: e.y + e.h, th: bossTh(e), vx: 0, vy: 0, rot: 0, vr: 0, face: e.dir < 0, life: 99, still: true }); o.score += 5000; for (let i = 0; i < 6; i++) pop(e.x + rnd(0, e.w), e.y + rnd(0, e.h), '#ff9a3a'); beep(80, 0.8, 'sawtooth', 0.08); enemies.forEach((x) => { if (x !== e) x.dead = true; }); if (LV[lvl].final) { state = 'win'; timer = 0; } else { state = 'frag'; timer = 4.5; } }
 function wake(e) { e.st = 'walk'; e.ch = 0; e.bx = 0; e.dv = 0; e.ret = false; if (e.t === 'p') e.hang = false; }
-// Drone: spola tra A (dove si trova) e B; arrivato a un capo si ferma, spara un colpo e torna indietro.
+// Drone: percorso a quote diverse, cosi' passa sempre a un'altezza raggiungibile. A e' il punto di partenza, B quello opposto;
+// il secondo numero e' la quota in righe (positiva = piu' in alto). Spara un colpo alla fine di ogni tratta orizzontale.
+const DRONE_PATH = [['A', 0], ['B', 0], ['B', 2], ['A', 2], ['A', 1], ['B', 1], ['A', 0], ['A', -2], ['B', -2], ['B', 0]];
 function updDrone(e, dt, near) {
   e.vy = 0;
-  if (!e.bx) { const d = e.x + e.w / 2 < W / 2 ? 1 : -1; e.bx = e.x; e.by = e.y; e.ax = e.x; e.tx = Math.max(T, Math.min(W - T - e.w, e.x + d * 260)); e.wait = 0; }
+  if (!e.route) { const d = e.x + e.w / 2 < W / 2 ? 1 : -1; e.route = { A: e.x, B: Math.max(T, Math.min(W - T - e.w, e.x + d * 260)), y: e.y }; e.wp = 1; e.wait = 0; }
   if (e.wait > 0) {
     e.wait -= dt; if (near) e.dir = near.x > e.x ? 1 : -1;
     if (!e.shot && e.wait <= 0.4 && near) { e.shot = true; const dx = near.x - e.x, dy = near.y - e.y, d = Math.hypot(dx, dy) || 1; e.sf = 0.4; bolts.push({ x: e.x + 15, y: e.y + 14, vx: dx / d * 250, vy: dy / d * 250, life: 3, k: 'drone' }); beep(350, 0.12, 'sawtooth', 0.03); }
     return;
   }
-  const dir = e.tx > e.x ? 1 : -1, nx = e.x + dir * Math.min(110 * dt, Math.abs(e.tx - e.x)); e.dir = dir;
-  const wall = tile(Math.floor((nx + (dir > 0 ? e.w : 0)) / T), Math.floor((e.y + e.h / 2) / T)) === '#';
-  if (!wall) e.x = nx;
-  if (wall || e.x === e.tx) { const from = e.ax; e.ax = e.x; e.tx = from; e.wait = 0.9; e.shot = false; }
+  const [side, up] = DRONE_PATH[e.wp], tx = e.route[side], ty = Math.max(T, Math.min((nr - 1) * T - e.h, e.route.y - up * T));
+  const dx = tx - e.x, dy = ty - e.y, dist = Math.hypot(dx, dy), step = Math.min(110 * dt, dist), nx = e.x + (dist ? dx / dist * step : 0), ny = e.y + (dist ? dy / dist * step : 0);
+  if (Math.abs(dx) > 1) e.dir = dx > 0 ? 1 : -1;
+  // un blocco pieno interrompe la tratta: si passa alla successiva
+  const wall = tile(Math.floor((nx + e.w / 2 + Math.sign(dx) * e.w / 2) / T), Math.floor((ny + e.h / 2 + Math.sign(dy) * e.h / 2) / T)) === '#';
+  if (!wall) { e.x = nx; e.y = ny; }
+  if (wall || dist <= step) {
+    const flat = DRONE_PATH[(e.wp + DRONE_PATH.length - 1) % DRONE_PATH.length][0] !== side;
+    e.wp = (e.wp + 1) % DRONE_PATH.length; e.wait = flat ? 0.9 : 0; e.shot = false;
+  }
 }
 function updHang(e, dt, near) {
   e.vy = 0; e.vx = e.dir * 70; e.x += e.vx * dt;
