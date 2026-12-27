@@ -174,15 +174,19 @@ function updPlayer(p, dt) {
   items.forEach((it) => { if (it.dead || !ov(p, it)) return; it.dead = true; if (it.t === 'sj') p.sjT = 15; if (it.t === 'sb') p.sbT = 15; if (it.t === 'bm') p.bombs = Math.min(3, p.bombs + 2); if (it.t === 'im') p.imT = 20; if (it.t === 'life') p.lives = Math.min(5, p.lives + 1); p.score += 50; beep(880, 0.15, 'triangle', 0.05); text(p.x - 20, p.y - 10, { sj: 'SUPER SALTO', sb: 'SUPER PALLA', bm: 'BOMBE', im: 'IMMORTALE 20s', life: '+1 VITA' }[it.t], '#7cf'); });
 }
 function wake(e) { e.st = 'walk'; e.ch = 0; e.bx = 0; e.dv = 0; e.ret = false; if (e.t === 'p') e.hang = false; }
+// Drone: spola tra A (dove si trova) e B; arrivato a un capo si ferma, spara un colpo e torna indietro.
 function updDrone(e, dt, near) {
-  e.vy = 0; if (!e.bx) { e.bx = e.x; e.by = e.y; e.ang = 0; }
-  if (e.dv > 0) { e.dv -= dt; e.x += e.tvx * dt; e.y += e.tvy * dt; if (tile(Math.floor((e.x + e.w / 2) / T), Math.floor((e.y + e.h / 2) / T)) === '#') e.dv = 0; if (e.dv <= 0) e.ret = true; }
-  else if (e.ret) { const dx = e.bx - e.x, dy = e.by - e.y, d = Math.hypot(dx, dy); if (d < 8) e.ret = false; else { e.x += dx / d * 170 * dt; e.y += dy / d * 170 * dt; e.dir = dx > 0 ? 1 : -1; } }
-  else {
-    e.ang += dt * 1.3; const nx = e.bx + Math.cos(e.ang) * 100, ny = e.by + Math.sin(e.ang * 1.4) * 24; e.dir = nx > e.x ? 1 : -1;
-    if (tile(Math.floor((nx + e.w / 2) / T), Math.floor((ny + e.h / 2) / T)) !== '#') { e.x = nx; e.y = ny; }
-    if (e.cd <= 0 && near) { e.cd = rnd(3, 4.5); const dx = near.x - e.x, dy = near.y - e.y, d = Math.hypot(dx, dy) || 1; e.tvx = dx / d * 270; e.tvy = dy / d * 270; e.dv = e.t === 'y' ? 0 : 0.7; e.sf = 0.4; e.dir = dx > 0 ? 1 : -1; bolts.push({ x: e.x + 15, y: e.y + 14, vx: dx / d * 250, vy: dy / d * 250, life: 3 }); beep(350, 0.12, 'sawtooth', 0.03); }
+  e.vy = 0;
+  if (!e.bx) { const d = e.x + e.w / 2 < W / 2 ? 1 : -1; e.bx = e.x; e.by = e.y; e.ax = e.x; e.tx = Math.max(T, Math.min(W - T - e.w, e.x + d * 260)); e.wait = 0; }
+  if (e.wait > 0) {
+    e.wait -= dt; if (near) e.dir = near.x > e.x ? 1 : -1;
+    if (!e.shot && e.wait <= 0.4 && near) { e.shot = true; const dx = near.x - e.x, dy = near.y - e.y, d = Math.hypot(dx, dy) || 1; e.sf = 0.4; bolts.push({ x: e.x + 15, y: e.y + 14, vx: dx / d * 250, vy: dy / d * 250, life: 3 }); beep(350, 0.12, 'sawtooth', 0.03); }
+    return;
   }
+  const dir = e.tx > e.x ? 1 : -1, nx = e.x + dir * Math.min(110 * dt, Math.abs(e.tx - e.x)); e.dir = dir;
+  const wall = tile(Math.floor((nx + (dir > 0 ? e.w : 0)) / T), Math.floor((e.y + e.h / 2) / T)) === '#';
+  if (!wall) e.x = nx;
+  if (wall || e.x === e.tx) { const from = e.ax; e.ax = e.x; e.tx = from; e.wait = 0.9; e.shot = false; }
 }
 function updHang(e, dt, near) {
   e.vy = 0; e.vx = e.dir * 70; e.x += e.vx * dt;
@@ -303,7 +307,7 @@ function update(dt) {
   items.forEach((it) => { it.life -= dt; it.vy = Math.min(it.vy + G * dt, 500); it.vx = 0; moveBody(it, dt); if (it.life <= 0) it.dead = true; });
   shots = shots.filter((s) => s.life > 0); bolts = bolts.filter((b) => b.life > 0); items = items.filter((i) => !i.dead); enemies = enemies.filter((e) => !e.dead); fxStep(dt);
   if (players.every((p) => p.out)) return;
-  if (state === 'play' && !LV[lvl].boss && !LV[lvl].door && enemies.length === 0) { state = 'clear'; timer = 2.2; players.forEach((p) => { p.score += 500; }); beep(660, 0.4, 'triangle', 0.06); }
+  if (state === 'play' && !LV[lvl].boss && !LV[lvl].door && enemies.length === 0 && items.length === 0) { state = 'clear'; timer = 2.2; players.forEach((p) => { p.score += 500; }); beep(660, 0.4, 'triangle', 0.06); }
 }
 function rainStep(dt) {
   const R = LV[lvl].rain; rainT -= dt; if (rainT > 0 || rainN >= R.total) return; rainT = R.every;
