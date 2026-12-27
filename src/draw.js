@@ -59,6 +59,14 @@ function drawPlayer(p, tm) {
   if (p.sjT > 0 || p.sbT > 0) { ctx.strokeStyle = p.sjT > 0 ? '#7cf' : '#fa5'; ctx.globalAlpha = 0.55; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(cx, p.y + 14, 24, 0, 7); ctx.stroke(); ctx.globalAlpha = 1; }
   if (p.imT > 0 && (p.imT > 3 || Math.floor(tm * 10) % 2)) { const g = ctx.createRadialGradient(cx, p.y + 14, 6, cx, p.y + 14, 30 + Math.sin(tm * 8) * 3); g.addColorStop(0, 'rgba(255,230,120,0)'); g.addColorStop(1, 'rgba(255,215,80,.55)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(cx, p.y + 14, 34, 0, 7); ctx.fill(); }
 }
+// Cerbero: [foglio, fotogramma] per ogni mossa; altrimenti camminata.
+const CERB = { stun: [2, 6], roar: [2, 1], breath: [2, 2], ground: [2, 3], burn: [2, 3], turn: [2, 0], tail: [2, 4], crouch: [1, 6], leap: [1, 7] };
+function drawCerbero(e, tm, cx, fy, flip) {
+  let [s, f] = CERB[e.act] || (Math.abs(e.vx) > 1 ? [1, Math.floor(tm * 9) % 6] : [2, 0]);
+  if (e.flash > 0.15) [s, f] = [2, 5];                 // travolto da una sfera o da una bomba
+  if (e.flash > 0 && e.flash <= 0.15) ctx.globalAlpha = 0.65;   // colpo normale: lampeggio leggero
+  spr('cerb' + s, f, cx, fy, bossTh(e), flip); ctx.globalAlpha = 1;
+}
 function drawBot(e, tm) {
   const D = sprDef(e), cx = e.x + e.w / 2, fy = e.y + e.h + 1, f = e.dir < 0, z = zoneOf(lvl);
   if (e.st === 'ball' || e.st === 'roll' || e.st === 'held') {
@@ -68,6 +76,7 @@ function drawBot(e, tm) {
     return;
   }
   let fr = 0;
+  if (e.t === 'boss' && z === 0) { drawCerbero(e, tm, cx, fy, f); return; }
   if (e.t === 'boss') fr = e.flash > 0 ? 2 : e.sf > 0 ? 1 : 0;
   else if (e.t === 'c') fr = e.flash > 0 ? 5 : e.act === 'stun' ? 6 : e.act === 'slam' || e.act === 'wind' || e.act === 'jump' ? 2 : e.act === 'laser' ? 4 : Math.floor(tm * 3 + e.t0) % 2;
   else if (e.flash > 0) fr = D.hit;
@@ -111,7 +120,7 @@ function draw(tm) {
     if (bonus.intro > 0) { const k = 1 - bonus.intro / 1.4, th = 20 + 190 * k; spr('portal', 0, bonus.px, bonus.py - camY + th / 2, th, 0, tm * 6, th / 2); center('BONUS STAGE', 130, 44, '#ffd23a'); }
     else center('BONUS STAGE · ' + Math.ceil(bonus.t), 58, 26, '#ffd23a');
   }
-  if (introT > 0 && state === 'play') { ctx.globalAlpha = Math.min(1, introT); if (lvl % 10 === 0) center('ZONA ' + (zoneOf(lvl) + 1) + ' · ' + ZN[zoneOf(lvl)].n.toUpperCase(), H / 2 - 70, 22, '#ffd23a'); center(lab(lvl) + '  ' + LV[lvl].name, H / 2 - 20, 32, '#5fe0ff'); center(LV[lvl].boss ? 'Colpiscila finché cede. Attenzione ai suoi colpi!' : (LV[lvl].hint || 'Intrappola, raccogli e lancia le sfere'), H / 2 + 20, 18, '#cde'); ctx.globalAlpha = 1; }
+  if (introT > 0 && state === 'play') { ctx.globalAlpha = Math.min(1, introT); if (lvl % 10 === 0) center('ZONA ' + (zoneOf(lvl) + 1) + ' · ' + ZN[zoneOf(lvl)].n.toUpperCase(), H / 2 - 70, 22, '#ffd23a'); center(lab(lvl) + '  ' + LV[lvl].name, H / 2 - 20, 32, '#5fe0ff'); center(LV[lvl].hint || 'Intrappola, raccogli e lancia le sfere', H / 2 + 20, 18, '#cde'); ctx.globalAlpha = 1; }
   if (state === 'clear') center('QUADRO COMPLETATO!', H / 2, 40, '#ffd23a');
   if (state === 'frag') { ctx.fillStyle = 'rgba(0,10,30,.72)'; ctx.fillRect(0, 0, W, H); const z = zoneOf(lvl); center('ZONA ' + (z + 1) + ' COMPLETATA', H / 2 - 90, 34, '#5fe0ff'); center(ZN[z].n, H / 2 - 56, 20, '#cde'); center('FRAMMENTO RECUPERATO:', H / 2 - 8, 22, '#fff'); center(ZN[z].f.toUpperCase(), H / 2 + 34, 44, '#ffd23a'); spr('princess', 0, W / 2, H - 20, 150 + 22 * z); }
   if (state === 'over') { ctx.fillStyle = 'rgba(0,0,0,.6)'; ctx.fillRect(0, 0, W, H); center('GAME OVER', H / 2 - 10, 54, '#f55'); center('A.I.D.A. ha vinto... per ora. Premi INVIO', H / 2 + 36, 18, '#cde'); }

@@ -16,12 +16,18 @@ SHEETS = [  # nome, file, colonne, righe, scala, modo
     ('ico', 'icone.jpeg', 5, 1, 0.30, 'x')]
 WH = 250.0
 THR = 140  # quanto deve essere chiaro un pixel per contare come sfondo
+HOLES = None  # funzione (ys, xs, H, W) -> bool: dove bucare anche le zone bianche chiuse dal contorno
 
 def strip(img):
     a = np.array(img.convert('RGB')).astype(np.float32); mn = a.min(2)
     lab, n = ndi.label(mn >= THR); edge = set(np.unique(np.concatenate([lab[0], lab[-1], lab[:, 0], lab[:, -1]]))) - {0}
     bg = np.isin(lab, list(edge))
     al = np.where(bg, np.clip((WH - mn) / 110.0, 0, 1), 1.0); al[al < 0.06] = 0
+    if HOLES:
+        hl, hn = ndi.label((mn >= 246) & ~bg)
+        for k in range(1, hn + 1):
+            ys, xs = np.nonzero(hl == k)
+            if len(ys) > 150 and HOLES(ys, xs, *mn.shape): al[ys, xs] = 0
     col = np.where(bg[..., None], (a - WH * (1 - al[..., None])) / np.maximum(al[..., None], 0.05), a)
     return np.dstack([np.clip(col, 0, 255), al * 255]).astype(np.uint8)
 
@@ -99,6 +105,8 @@ def run_auto(name, fn, rows, row, sc, mode, exp=None, sl=None, vs=False, tight=F
             top = yy2 < yy2.min() + 0.35 * (yy2.max() - yy2.min() + 1)
             hx = float(np.median(xx2[top]) + x0) if mode == 'c' else (bx0 + bx1) / 2
             boxes.append((bx0, y0, bx1 + 1, y1 + 1, hx))
+    if mode == 'l':  # ancora al bordo sinistro (la coda): le fiamme davanti non spostano il corpo
+        half = (boxes[0][2] - boxes[0][0]) / 2; boxes = [(a, b, c, d, a + half) for (a, b, c, d, _) in boxes]
     keepmask = np.zeros(m.shape, bool)
     for (x0, y0, x1, y1, _) in boxes: keepmask[y0:y1, x0:x1] = True
     arr2 = arr.copy(); arr2[..., 3] = np.where(np.isin(lab, mine) & keepmask, arr[..., 3], 0)
@@ -116,6 +124,15 @@ def run_auto(name, fn, rows, row, sc, mode, exp=None, sl=None, vs=False, tight=F
     out.save(os.path.join(ROOT, 'assets', 'ch', name + '.webp'), quality=90, method=6)
     print(name, 'frame', len(boxes), '(run riga', allruns, ') cella', CW, 'x', CH, 'refH', refH)
     return "  %s: { f: 'ch/%s.webp', cols: %d, cw: %d, ch: %d, base: %d, refH: %d }," % (name, name, len(boxes), CW, CH, base, refH)
+
+def run_cerbero():
+    """Boss Firewall: riga 1 camminata (0-5), accovacciato, balzo; riga 2 fermo, ruggito, soffio, fuoco a terra, coda, colpito, stordito, sconfitto."""
+    global HOLES
+    # buchi bianchi tra le zampe, tranne che nel fotogramma "colpito" (e' bianco di suo)
+    HOLES = lambda ys, xs, H, W: not (ys.mean() > H / 2 and 0.61 < xs.mean() / W < 0.74)
+    out = [run_auto('cerb%d' % (r + 1), 'cerbero.jpeg', 2, r, 0.48, 'l', 8) for r in range(2)]
+    HOLES = None
+    return out
 
 def run_food():
     """Piatti: hanno parti molto chiare (pasta, panna), quindi serve una soglia dello sfondo piu' severa."""
@@ -144,7 +161,7 @@ def run_bonus():
     return out
 
 if __name__ == '__main__':
-    meta = [run(*s) for s in SHEETS] + [run_auto(*s) for s in AUTO] + run_bonus() + run_food()
+    meta = [run(*s) for s in SHEETS] + [run_auto(*s) for s in AUTO] + run_bonus() + run_food() + run_cerbero()
     for i in range(1, 6):  # sfondi: 1280x720 webp
         Image.open(os.path.join(ROOT, 'sprite-progetti', 'bg%d.jpeg' % i)).convert('RGB').resize((1280, 720), Image.LANCZOS).save(os.path.join(ROOT, 'assets', 'bg', 'z%d.webp' % i), quality=82, method=6)
     open(os.path.join(ROOT, 'src', 'sprites.js'), 'w').write("// generato da tools/sheet.py\nwindow.SP = {\n" + "\n".join(meta) + "\n};\n")

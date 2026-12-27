@@ -1,5 +1,7 @@
 // generato da tools/sheet.py
 window.SP = {
+  cerb1: { f: 'ch/cerb1.webp', cols: 8, cw: 178, ch: 134, base: 128, refH: 122 },
+  cerb2: { f: 'ch/cerb2.webp', cols: 8, cw: 172, ch: 152, base: 146, refH: 116 },
   food1: { f: 'ch/food1.webp', cols: 5, cw: 148, ch: 113, base: 107, refH: 82 },
   food2: { f: 'ch/food2.webp', cols: 5, cw: 148, ch: 144, base: 138, refH: 100 },
   gad1: { f: 'ch/gad1.webp', cols: 5, cw: 172, ch: 164, base: 158, refH: 154 },
