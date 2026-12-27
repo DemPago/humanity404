@@ -5,7 +5,7 @@ function startLevel(n) {
   if (bonus && LV[lvl].bonus) LV[lvl] = bonus.snap.L; bonus = wantBonus = null;
   lvl = n; const L = LV[n]; build(L);
   enemies = L.boss ? [mkEnemy('boss', nr - 2, 12)] : L.en.map(([t, r, c]) => mkEnemy(t, r, c));
-  shots = []; bolts = []; items = []; fx = []; bombsL = []; players.forEach((q) => { q.bomb = null; });
+  shots = []; bolts = []; items = []; fx = []; bombsL = []; players.forEach((q) => { q.bomb = null; q.hold = null; });
   cp = 0;
   players.forEach((p) => { if (!p.out) spawn(p); });
   if (Q.get('tp') && L.door) players.forEach((p) => { p.x = L.door[1] * T + 6; p.y = L.door[0] * T - p.h - 2; });
@@ -20,6 +20,7 @@ function savedBest() { try { return Number((JSON.parse(localStorage.getItem('h40
 function newGame(n, from) { nPl = n; players = []; for (let i = 0; i < n; i++) players.push(mkPlayer(i)); if (Q.get('pu')) players.forEach((q) => { q.bombs = 3; q.sjT = q.sbT = q.imT = 60; }); const m = (Q.get('lvl') || '').match(/^(\d+)-(\d+)$/); startLevel(from != null ? from : m ? (m[1] - 1) * 10 + (m[2] - 1) : Number(Q.get('lvl')) || 0); }
 function update(dt) {
   if (hit.KeyM) muted = !muted;
+  if (hit.KeyN) musicOn = !musicOn;
   if (hit.KeyP && (state === 'play' || state === 'clear')) paused = !paused;
   if (paused) return;
   if (state === 'title') { if (hit.Digit1 || hit.Enter) newGame(1, 0); if (hit.Digit2) newGame(2, 0); if (savedBest() > 0) { if (hit.KeyC) newGame(1, savedBest()); if (hit.KeyV) newGame(2, savedBest()); } return; }
@@ -50,8 +51,10 @@ function rainStep(dt) {
 }
 function updCam(dt) { const al = players.filter((p) => !p.out); if (!al.length) return; const my = al.reduce((a, p) => a + p.y, 0) / al.length, tgt = Math.max(0, Math.min(nr * T - H, my - H * 0.55)); camY += (tgt - camY) * Math.min(1, dt * 5); }
 function fxStep(dt) { fx.forEach((f) => { f.life -= dt; if (f.still) return; f.x += (f.vx || 0) * dt; f.y += f.vy * dt; if (f.k === 'p' || f.k === 'spr') f.vy += (f.k === 'p' ? 700 : 900) * dt; if (f.k === 'spr') f.rot += f.vr * dt; }); fx = fx.filter((f) => f.life > 0); }
+// Se si cambia finestra i tasti si considerano rilasciati e la partita va in pausa.
+addEventListener('blur', () => { for (const k in keys) keys[k] = false; if (state === 'play' || state === 'clear') paused = true; });
 let last = performance.now();
-function frame(t) { const dt = Math.min(0.033, (t - last) / 1000); last = t; update(dt); draw(t / 1000); for (const k in hit) delete hit[k]; requestAnimationFrame(frame); }
+function frame(t) { const dt = Math.min(0.033, (t - last) / 1000); last = t; update(dt); musicTick(); draw(t / 1000); for (const k in hit) delete hit[k]; requestAnimationFrame(frame); }
 if (Q.get('p') || Q.get('auto')) newGame(Number(Q.get('p')) || 1);
 if (Q.get('sim')) for (let i = 0; i < Number(Q.get('sim')) * 60; i++) update(1 / 60);
 if (Q.get('dbg')) setInterval(() => console.log('DBG ' + JSON.stringify({ st: state, introT: +introT.toFixed(2), tm: Math.round(performance.now()), pl: players.map((p) => [Math.round(p.x), Math.round(p.y), p.inv.toFixed(1), p.out, p.lives]), en: enemies.length })), 1000);

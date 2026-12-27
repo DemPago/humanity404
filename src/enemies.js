@@ -119,7 +119,7 @@ function updEnemy(e, dt) {
   }
   const zb = !!LV[lvl].zombie;
   if (kn === 'w') {
-    e.vx = e.dir * 62; if (e.ground && near && near.y + 28 < e.y - 10 && Math.abs(near.x - e.x) < 40 && Math.random() < 0.02) e.vy = -610;
+    e.vx = e.dir * 62; if (e.ground && near && near.y + 28 < e.y - 10 && Math.abs(near.x - e.x) < 40 && Math.random() < 1 - Math.pow(0.98, dt * 60)) e.vy = -610;
   } else if (kn === 'j') {
     e.vx = e.ground ? 0 : e.dir * 95; if (e.ground && e.cd <= 0) { e.cd = rnd(0.8, 1.6); e.vy = -(near && near.y < e.y - 40 ? 610 : 420); if (near) e.dir = near.x > e.x ? 1 : -1; }
   } else if (kn === 's') {
@@ -157,7 +157,7 @@ function updEnemy(e, dt) {
     else { e.vx = e.dir * 60; if (e.cd <= 0) { e.act = 'blink'; e.actT = 0.5; } }
   }
   const wasG = e.ground; moveBody(e, dt); if (e.hitX) e.dir = -e.dir;
-  if (e.ground && wasG && kn !== 'j' && kn !== 'm') { const ahead = tile(Math.floor((e.x + e.w / 2 + e.dir * 18) / T), Math.floor((e.y + e.h + 4) / T)); if (ahead === '.' && Math.random() < 0.5) e.dir = -e.dir; }
+  if (e.ground && wasG && kn !== 'j' && kn !== 'm') { const ahead = tile(Math.floor((e.x + e.w / 2 + e.dir * 18) / T), Math.floor((e.y + e.h + 4) / T)); if (ahead === '.' && Math.random() < 1 - Math.pow(0.5, dt * 60)) e.dir = -e.dir; }
 }
 const ET = {
   ...Object.fromEntries([0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((i) => ['g' + i, { k: i < 5 ? 'gad1' : 'gad2', th: i < 5 ? 40 : 34, walk: [i % 5], idle: i % 5, atk: null, hit: i % 5, ko: i % 5 }])),

@@ -24,7 +24,7 @@ function input(p) {
 
 // ---------- logica ----------
 function hurt(p) {
-  if (p.inv > 0 || p.imT > 0 || p.out) return; if (bonus) { bonus.end = 'COLPITO!'; return; } if (p.hold) { p.hold.st = 'ball'; p.hold.vy = -200; p.hold = null; } ghost(p.idx ? 'salomon' : 'adam', 10, p.x + 10, p.y + 30, 46, -p.face * 120, p.face); p.lives--; shake = 0.25; beep(120, 0.4, 'sawtooth', 0.06); pop(p.x + 11, p.y + 14, '#7cf');
+  if (p.inv > 0 || p.imT > 0 || p.out) return; if (bonus) { bonus.end = 'COLPITO!'; bonus.hit.push(p); return; } if (p.hold) { p.hold.st = 'ball'; p.hold.vy = -200; p.hold = null; } ghost(p.idx ? 'salomon' : 'adam', 10, p.x + 10, p.y + 30, 46, -p.face * 120, p.face); p.lives--; shake = 0.25; beep(120, 0.4, 'sawtooth', 0.06); pop(p.x + 11, p.y + 14, '#7cf');
   if (p.lives <= 0) { p.out = true; p.cont = 10; return; } spawn(p); p.sjT = p.sbT = p.oneT = 0;
 }
 function detonate(b, p) {

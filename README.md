@@ -8,10 +8,12 @@ Gioca: https://dempago.github.io/humanity404/
 - Se una sfera lanciata elimina 2 o più nemici, cadono piatti romani e italiani da 500 a 8.000 punti.
 - I tuoi colpi annullano quelli nemici. Un robot che stai congelando non fa male al contatto.
 - Colpisci i robot 3 volte: diventano una sfera. Toccala per raccoglierla, lanciala entro 7 secondi.
-- P pausa · M suono · C/V continua dal quadro salvato
+- P pausa · M suono · N musica · C/V continua dal quadro salvato
+- Musica generata dal codice, un genere per zona: elettronica minimal, jazz, rock, pop, classica.
+- Bonus stage: se elimini tutti esci con tutti i poteri, se vieni colpito esci senza.
 - Finite le vite: conto alla rovescia di 10 secondi, premi 1 (Adam) o 2 (Salomon) per continuare.
 - 5 zone x 10 quadri (X-1…X-10): 6 normali, mini-boss, zombie, torre con porta, tre piani, boss.
 
-Struttura: in `src/` script semplici caricati in ordine da `index.html` (`core`, `levels`, `players`, `enemies`, `bosses`, `bonus`, `draw`, `main`), `src/sprites.js` (generato), `tools/sheet.py` (ritaglia i fogli sprite in `assets/`), fogli originali in `sprite-progetti/` (non versionati).
+Struttura: in `src/` script semplici caricati in ordine da `index.html` (`core`, `levels`, `players`, `enemies`, `bosses`, `bonus`, `draw`, `music`, `main`), `src/sprites.js` (generato), `tools/sheet.py` (ritaglia i fogli sprite in `assets/`), fogli originali in `sprite-progetti/` (non versionati).
 Verifica: `node tests/smoke.js` gioca tutti i quadri con i bot.
 Test rapidi: `?lvl=2-5` salta al quadro, `?bonus=1` apre il bonus stage, `?auto=1&p=2` bot automatici, `?sim=SECONDI`.

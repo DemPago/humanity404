@@ -131,6 +131,6 @@ function draw(tm) {
     center(String(Math.ceil(Math.max(0, ...players.map((p) => p.cont || 0)))), H / 2 + 30, 80, '#fff');
     center(players.filter((p) => p.cont > 0).map((p) => 'Premi ' + (p.idx + 1) + ' = ' + PCOL[p.idx].name).join('     '), H / 2 + 80, 20, '#9fd');
   } else if (state === 'play') players.forEach((p) => { if (p.out && p.cont > 0) center(PCOL[p.idx].name + ': premi ' + (p.idx + 1) + ' per continuare (' + Math.ceil(p.cont) + ')', 60 + p.idx * 24, 18, '#ffd23a'); });
-  if (paused) { ctx.fillStyle = 'rgba(0,0,0,.55)'; ctx.fillRect(0, 0, W, H); center('PAUSA', H / 2, 54, '#fff'); center('P = riprendi · M = suono ' + (muted ? 'spento' : 'acceso'), H / 2 + 40, 18, '#9fd'); }
+  if (paused) { ctx.fillStyle = 'rgba(0,0,0,.55)'; ctx.fillRect(0, 0, W, H); center('PAUSA', H / 2, 54, '#fff'); center('P = riprendi · M = suono ' + (muted ? 'spento' : 'acceso') + ' · N = musica ' + (musicOn ? 'accesa' : 'spenta'), H / 2 + 40, 18, '#9fd'); }
   ctx.restore();
 }

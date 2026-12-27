@@ -1,0 +1,100 @@
+'use strict';
+// HUMANITY 404 — musica generata dal codice (nessun file audio), un genere per zona. Melodie originali.
+// 1 elettronica minimal · 2 jazz · 3 rock · 4 pop · 5 classica. N = musica accesa/spenta, M = tutto l'audio.
+let musicOn = true;
+const freq = (m) => 440 * Math.pow(2, (m - 69) / 12);
+const NOTE = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
+const midi = (n) => (Number(n.slice(-1)) + 1) * 12 + NOTE[n[0]] + (n[1] === '#' ? 1 : n[1] === 'b' ? -1 : 0);
+// una battuta di melodia: note separate da spazi, '.' = pausa, '-' = la nota precedente continua
+function parse(bar) { const out = []; bar.split(' ').forEach((n, i) => { if (n === '-') { if (out.length) out[out.length - 1].len++; } else if (n !== '.') out.push({ i, m: midi(n), len: 1 }); }); return out; }
+
+const MU = { bus: null, dirt: null, noise: null, song: -1, step: 0, at: 0 };
+function mixer() {
+  MU.bus = ac.createGain(); MU.bus.gain.value = 0.55; MU.bus.connect(ac.destination);
+  // distorsione per le chitarre
+  const sh = ac.createWaveShaper(), curve = new Float32Array(256); for (let i = 0; i < 256; i++) { const x = i / 128 - 1; curve[i] = Math.tanh(x * 6); }
+  sh.curve = curve; const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 2600; const g = ac.createGain(); g.gain.value = 0.45;
+  sh.connect(lp); lp.connect(g); g.connect(MU.bus); MU.dirt = sh;
+  MU.noise = ac.createBuffer(1, ac.sampleRate, ac.sampleRate); const d = MU.noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+}
+function env(t, dur, vol, att, to) { const g = ac.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol, t + att); g.gain.exponentialRampToValueAtTime(0.0001, t + dur); g.connect(to || MU.bus); return g; }
+// voce: nota midi, inizio, durata, forma d'onda, volume, attacco, filtro passa-basso, uscita
+function voice(m, t, dur, type, vol, att, cut, to) {
+  const o = ac.createOscillator(); o.type = type; o.frequency.value = freq(m); let dest = env(t, dur, vol, att || 0.008, to);
+  if (cut) { const f = ac.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = cut; f.connect(dest); dest = f; }
+  o.connect(dest); o.start(t); o.stop(t + dur + 0.02);
+}
+function noise(t, dur, vol, type, f) { const s = ac.createBufferSource(); s.buffer = MU.noise; const flt = ac.createBiquadFilter(); flt.type = type; flt.frequency.value = f; s.connect(flt); flt.connect(env(t, dur, vol, 0.002)); s.start(t); s.stop(t + dur + 0.02); }
+function kick(t, vol) { const o = ac.createOscillator(); o.frequency.setValueAtTime(130, t); o.frequency.exponentialRampToValueAtTime(42, t + 0.12); o.connect(env(t, 0.2, vol, 0.003)); o.start(t); o.stop(t + 0.22); }
+const snare = (t, vol) => { noise(t, 0.16, vol, 'bandpass', 1900); voice(55, t, 0.08, 'triangle', vol * 0.6); };
+const hat = (t, vol, dur) => noise(t, dur || 0.04, vol, 'highpass', 7500);
+
+const bars = (list) => list.map(parse);
+const play = (mel, bar, i, f) => mel[bar % mel.length].forEach((n) => { if (n.i === i) f(n.m, n.len); });
+
+// bpm = battiti al minuto; div = passi per battito; len = passi per battuta
+const E_BASS = bars(['A1 . . A2 . . A1 . . . G1 . A1 . . .', 'A1 . . A2 . . A1 . . . C2 . D2 . E2 .']);
+const E_SEQ = bars(['A4 . . . E5 . . . . . D5 . . . . .', '. . . . . . C5 . . . . . B4 . . .', 'A4 . . . E5 . . . . . G5 . . . . .', '. . D5 . . . . . . . . . . . . .']);
+const J_CH = [[50, 53, 57, 60], [55, 59, 62, 65], [48, 52, 55, 59], [45, 49, 52, 55]];       // Dm7 G7 Cmaj7 A7
+const J_WALK = [[38, 41, 45, 44], [43, 47, 50, 49], [48, 52, 55, 46], [45, 49, 52, 39]];
+const J_MEL = bars(['. . . F5 . E5 D5 . . A4 . .', 'B4 . . D5 . . F5 . E5 - . .', '. . . E5 . G5 B5 . . A5 - .', 'G5 . E5 C#5 . . A4 - . . . .',
+  'A4 . D5 F5 . A5 - . . . . .', '. . . G5 . F5 E5 . D5 B4 . .', 'C5 - - . . E5 G5 . . . . .', '. . . . . . C#5 . E5 G5 . .']);
+const R_ROOT = [40, 40, 43, 45, 40, 40, 48, 47];   // Mi Mi Sol La · Mi Mi Do Si
+const R_MEL = bars(['E5 . . . . . G5 . A5 - . . B5 - . .', 'D6 . B5 . A5 . G5 . E5 - - - . . . .', 'G5 . . . B5 . . . D6 - . . B5 . . .', 'A5 . G5 . A5 . B5 - - - . . . . . .']);
+const P_CH = [[60, 64, 67], [55, 59, 62], [57, 60, 64], [53, 57, 60]];   // Do Sol Lam Fa
+const P_MEL = bars(['E5 . E5 G5 . E5 . D5', 'D5 . D5 G5 . D5 . B4', 'C5 . C5 E5 . A5 . G5', 'F5 . E5 . D5 . C5 .', 'G5 - E5 . C5 . D5 E5', 'D5 - B4 . G4 . B4 D5', 'E5 . A5 . G5 . E5 C5', 'A4 . C5 . F5 E5 D5 .']);
+const C_CH = [[57, 60, 64], [50, 53, 57], [55, 59, 62], [48, 52, 55], [53, 57, 60], [50, 53, 57], [52, 56, 59], [57, 60, 64]];   // Lam Rem Sol Do Fa Rem Mi Lam
+const C_MEL = bars(['E5 - - . C5 - A4 -', 'F5 - - . D5 - A4 -', 'D5 - G5 - F5 E5 D5 -', 'E5 - - - C5 - G4 -', 'A4 B4 C5 D5 F5 - A5 -', 'F5 - E5 D5 A5 - F5 -', 'E5 - G#5 - B5 - D6 -', 'C6 B5 A5 - - - . .']);
+
+const SONGS = [
+  { nome: 'elettronica minimal', bpm: 118, div: 4, len: 16, play: (i, b, t) => {
+    if (i % 4 === 0) kick(t, 0.22); if (i % 4 === 2) hat(t, 0.045); if (i === 4 || i === 12) noise(t, 0.05, 0.035, 'bandpass', 1200);
+    if (b % 4 === 3 && i === 15) hat(t, 0.05, 0.2);
+    play(E_BASS, b, i, (m) => voice(m, t, 0.22, 'sawtooth', 0.09, 0.005, 420));
+    if (b % 8 >= 2) play(E_SEQ, b, i, (m) => { voice(m, t, 0.3, 'square', 0.025, 0.005, 1800); voice(m, t + 0.38, 0.25, 'square', 0.009, 0.005, 1200); });
+  } },
+  { nome: 'jazz', bpm: 132, div: 3, len: 12, play: (i, b, t, s) => {
+    const q = Math.floor(i / 3), c = J_CH[b % 4];
+    if (i % 3 === 0) voice(J_WALK[b % 4][q], t, s * 2.8, 'triangle', 0.13, 0.01, 700);
+    if (i % 3 === 0 || i === 5 || i === 11) noise(t, i % 3 === 0 ? 0.22 : 0.12, 0.022, 'highpass', 5500);   // ride swing
+    if (i === 3 || i === 9) hat(t, 0.035);
+    if (i === 0 || i === 8) c.forEach((m) => voice(m + 12, t, i ? s * 2 : s * 5, 'sine', 0.035, 0.02));
+    play(J_MEL, b, i, (m, len) => { voice(m, t, s * len + 0.12, 'triangle', 0.07, 0.02); voice(m + 12, t, 0.1, 'sine', 0.015); });
+  } },
+  { nome: 'rock', bpm: 142, div: 4, len: 16, play: (i, b, t, s) => {
+    const r = R_ROOT[b % 8];
+    if (i === 0 || i === 6 || i === 8) kick(t, 0.26); if (i === 4 || i === 12) snare(t, 0.13); if (i % 2 === 0) hat(t, i % 4 ? 0.025 : 0.04);
+    if (i === 0 && b % 4 === 0) noise(t, 0.7, 0.05, 'highpass', 4000);
+    if (i % 2 === 0) { const lungo = i === 0 || i === 6; [r, r + 7, r + 12].forEach((m) => voice(m, t, lungo ? s * 2.4 : s * 1.3, 'sawtooth', 0.11, 0.004, 0, MU.dirt)); voice(r - 12, t, s * 1.8, 'square', 0.07, 0.004, 500); }
+    if (b % 8 >= 4) play(R_MEL, b, i, (m, len) => voice(m, t, s * len + 0.08, 'sawtooth', 0.09, 0.01, 0, MU.dirt));
+  } },
+  { nome: 'pop', bpm: 112, div: 2, len: 8, play: (i, b, t, s) => {
+    const c = P_CH[b % 4];
+    if (i % 2 === 0) kick(t, 0.22); if (i === 2 || i === 6) { snare(t, 0.08); noise(t + 0.012, 0.09, 0.05, 'bandpass', 1500); }
+    hat(t, 0.025); hat(t + s / 2, 0.012);
+    voice(c[0] - 24 + (i % 2 ? 12 : 0), t, s * 0.85, 'square', 0.07, 0.005, 600);
+    if (i % 2) c.forEach((m) => voice(m, t, s * 0.8, 'sawtooth', 0.022, 0.01, 2200));
+    play(P_MEL, b, i, (m, len) => { voice(m, t, s * len + 0.05, 'square', 0.04, 0.01, 3200); voice(m - 12, t, s * len, 'triangle', 0.03); });
+  } },
+  { nome: 'classica', bpm: 96, div: 2, len: 8, play: (i, b, t, s) => {
+    const c = C_CH[b % 8], alberti = [c[0], c[2], c[1], c[2]];
+    voice(alberti[i % 4], t, s * 1.1, 'triangle', 0.055, 0.006);                                  // basso albertino
+    if (i === 0) { voice(c[0] - 12, t, s * 8, 'sine', 0.1, 0.05); c.forEach((m) => { voice(m + 12, t, s * 8, 'sawtooth', 0.012, 0.25, 1500); }); }   // archi
+    play(C_MEL, b, i, (m, len) => { voice(m, t, s * len + 0.18, 'triangle', 0.085, 0.015); voice(m + 12, t, s * len * 0.6, 'sine', 0.018, 0.015); });
+  } },
+];
+
+// Chiamata a ogni fotogramma: prenota le note dei prossimi 0,2 secondi. Nei quadri boss accelera.
+function musicTick() {
+  if (!ac || ac.state !== 'running') return;
+  if (!MU.bus) mixer();
+  const silent = muted || !musicOn || paused || state === 'over' || (state === 'play' && players.length && players.every((p) => p.out));
+  MU.bus.gain.value = silent ? 0 : 0.55; if (silent) { MU.at = 0; return; }
+  const z = state === 'title' ? 0 : zoneOf(lvl), S = SONGS[z];
+  if (z !== MU.song) { MU.song = z; MU.step = 0; MU.at = 0; }
+  if (MU.at < ac.currentTime) MU.at = ac.currentTime + 0.05;
+  const fretta = state === 'play' && LV[lvl].boss ? 1.12 : bonus ? 1.18 : 1, s = 60 / (S.bpm * fretta) / S.div;
+  while (MU.at < ac.currentTime + 0.2) { S.play(MU.step % S.len, Math.floor(MU.step / S.len), MU.at, s); MU.step++; MU.at += s; }
+}
+// il browser fa partire l'audio solo dopo un tasto
+addEventListener('keydown', () => { try { ac = ac || new AudioContext(); if (ac.state === 'suspended') ac.resume(); } catch (e) {} });
