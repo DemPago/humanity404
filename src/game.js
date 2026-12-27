@@ -32,7 +32,7 @@ const LV = [  // salto = ~116 px: i dislivelli tra superfici sono al massimo 3 r
   { name: 'Il Capo Bot', mini: true, chp: 22, hint: 'Salta le onde d\'urto. Una sfera lanciata lo stordisce!', plat: [[15, 1, 6], [15, 18, 23], [12, 8, 16]], en: [['c', 17, 12], ['w', 14, 3], ['w', 14, 21]] },
   { name: 'Zig-zag', hint: 'Droni in picchiata: tienili d\'occhio!', plat: [[15, 1, 6], [15, 19, 23], [12, 8, 16], [9, 1, 9], [9, 15, 23], [6, 3, 21], [3, 9, 15]], en: [['s', 14, 3], ['a', 14, 21], ['d', 9, 12], ['s', 8, 5], ['d', 6, 20], ['w', 5, 8], ['p', 7, 12], ['w', 2, 12]] },
   { name: 'Notte degli zombie', zombie: true, hint: 'A.I.D.A. ha spento anche loro...', plat: [[12, 3, 12], [12, 13, 22], [9, 1, 9], [9, 15, 23], [6, 5, 19], [3, 1, 8], [3, 16, 23]], solid: [[17, 8, 8], [16, 8, 8], [15, 8, 8], [17, 16, 16], [16, 16, 16], [15, 16, 16]], en: [['w', 14, 8], ['j', 17, 12], ['s', 17, 20], ['w', 11, 6], ['j', 11, 18], ['s', 8, 3], ['w', 5, 12], ['w', 2, 5], ['w', 17, 4]] },
-  { name: 'La torre dei dati', hint: 'Sali fino alla porta (SU per entrare). Piovono nemici!', rows: 46, plat: TOWER, door: [6, 7], rain: { total: 20, wave: 5, every: 8 }, en: [] },
+  { name: 'La torre dei dati', hint: 'Sali fino alla porta (SU per entrare). A ogni bandiera arriva un’ondata!', rows: 46, plat: TOWER, door: [6, 7], rain: { total: 20, wave: 5, every: 8 }, en: [] },
   { name: 'Tre piani', hint: 'Tre piani, tre strutture diverse', plat: [[15, 1, 6], [15, 18, 23], [12, 1, 9], [12, 15, 23], [9, 3, 10], [9, 14, 21], [6, 1, 5], [6, 9, 15], [6, 19, 23], [3, 2, 8], [3, 16, 22]], solid: [[17, 11, 13], [16, 11, 13], [15, 11, 13], [2, 12, 12], [1, 12, 12]], en: [['w', 14, 3], ['a', 14, 20], ['j', 17, 6], ['s', 17, 20], ['w', 11, 4], ['d', 8, 12], ['p', 13, 20], ['j', 8, 6], ['a', 8, 18], ['s', 5, 11], ['w', 5, 21], ['w', 2, 5], ['s', 2, 19]] },
   { name: 'FIREWALL', boss: true, bhp: 50, hint: 'Il guardiano della Periferia (sprite provvisorio)', plat: [[15, 2, 7], [15, 17, 22], [12, 9, 15]], en: [] },
 ];
@@ -62,7 +62,7 @@ for (let z = 1; z < 5; z++) {
   [0, 1, 2, 3, 5].forEach((slot, i) => { const L = fl(TPL[ORDER[z][i]], slot); LV.push({ name: NAMES[z][i], plat: L.plat, solid: L.solid, en: genEn(L, z, slot) }); if (slot === 3) { const M = fl(TPL.mini, 4); LV.push({ name: MINIS[z], mini: true, chp: 22 + 3 * z, hint: 'Salta le onde d\'urto. Una sfera lanciata lo stordisce!', plat: M.plat, en: [['c', 17, 12], [ZT[z].W[0], 14, z % 2 ? 21 : 3], [ZT[z].W[ZT[z].W.length - 1], 14, z % 2 ? 3 : 21]] }); } });
   const C = fl(TPL.camere, 6), zen = C.en.map(([t, r, c]) => [t === 'j' ? 'j' : t === 's' ? 's' : 'w', r, c]); if (z >= 2) zen.push(['w', 17, 10]);
   LV.push({ name: ZOMBN[z], zombie: true, hint: 'A.I.D.A. ha spento anche loro...', plat: C.plat, solid: C.solid, en: zen });
-  const Tw = fl(TPL.tower, 7); LV.push({ name: TOWN[z], hint: 'Sali fino alla porta (SU per entrare). Piovono nemici!', rows: 46, plat: Tw.plat, door: Tw.door, rain: { total: 20, wave: 5, every: Math.max(5, 8 - z) }, en: [] });
+  const Tw = fl(TPL.tower, 7); LV.push({ name: TOWN[z], hint: 'Sali fino alla porta (SU per entrare). A ogni bandiera arriva un’ondata!', rows: 46, plat: Tw.plat, door: Tw.door, rain: { total: 20, wave: 5, every: Math.max(5, 8 - z) }, en: [] });
   const P = fl(TPL.piani, 8); LV.push({ name: PIAN[z], hint: 'Tre piani, tre strutture diverse', plat: P.plat, solid: P.solid, en: genEn(P, z, 6) });
   LV.push({ name: BOSSN[z], boss: true, bhp: 50 + 12 * z, hint: z === 4 ? 'L\'ultima sfida: A.I.D.A.!' : 'Il guardiano della zona (sprite provvisorio)', plat: TPL.boss.plat, en: [] });
 }
@@ -109,7 +109,14 @@ const ov = (a, b, m) => { m = m || 0; return a.x + m < b.x + b.w - m && a.x + a.
 
 // ---------- creazione ----------
 function mkPlayer(i) { return { idx: i, x: 0, y: 0, w: 20, h: 30, sa: 0, hold: null, hc: 0, vx: 0, vy: 0, face: i ? -1 : 1, ground: false, lives: 3, score: 0, inv: 0, shotCd: 0, sjT: 0, sbT: 0, imT: 0, bombs: 0, bomb: null, out: false, anim: 0 }; }
-function spawn(p) { p.x = (p.idx ? 22 : 2) * T + 5; p.y = (nr - 1) * T - p.h; p.vx = p.vy = 0; p.inv = 2.5; }
+// Torri: tre checkpoint (righe delle piattaforme). Ognuno fa cadere un'ondata e diventa il punto di rientro.
+const CPS = [33, 24, 15];
+let cp = 0;
+const cpPlat = (i) => LV[lvl].plat.find(([r]) => r === CPS[i]);
+function spawn(p) {
+  p.x = (p.idx ? 22 : 2) * T + 5; p.y = (nr - 1) * T - p.h; p.vx = p.vy = 0; p.inv = 2.5;
+  if (cp > 0 && LV[lvl].rain) { const [r, a, b] = cpPlat(cp - 1); p.x = (a + b) / 2 * T + (p.idx ? 24 : -16); p.y = r * T - p.h; }
+}
 function mkEnemy(t, r, c) {
   const S = { boss: [100, 100], c: [42, 64], p: [34, 20], a: [28, 34], d: [30, 26], j: [24, 28], f: [28, 34], m: [34, 36], n: [36, 22], k: [26, 34], r: [40, 22], t: [26, 42], y: [30, 28], g: [30, 32], h: [24, 36], v: [28, 30], x: [26, 36], q: [30, 28] }[t] || [24, 30], w = S[0], h = S[1], hp = t === 'boss' ? 50 : t === 'c' ? 26 : 1;
   return { t, x: c * T + (T - w) / 2, y: t === 'p' ? r * T : (r + 1) * T - h, w, h, vx: 0, vy: 0, dir: Math.random() < 0.5 ? -1 : 1, st: 'walk', ch: 0, chT: 0, ballT: 0, cd: rnd(1, 2.5), bounce: 0, sf: 0, hp, maxHp: hp, flash: 0, ground: false, chain: 0, owner: null, t0: Math.random() * 9, spawnCd: 5, hang: t === 'p', act: null, actT: 0, dv: 0 };
@@ -118,6 +125,7 @@ function startLevel(n) {
   lvl = n; const L = LV[n]; build(L);
   enemies = L.boss ? [mkEnemy('boss', nr - 2, 12)] : L.en.map(([t, r, c]) => mkEnemy(t, r, c));
   shots = []; bolts = []; items = []; fx = []; bombsL = []; players.forEach((q) => { q.bomb = null; });
+  cp = 0;
   players.forEach((p) => { if (!p.out) spawn(p); });
   if (Q.get('tp') && L.door) players.forEach((p) => { p.x = L.door[1] * T + 6; p.y = L.door[0] * T - p.h - 2; });
   enemies.forEach((e) => { if (e.t === 'boss') e.hp = e.maxHp = L.bhp || 50; if (e.t === 'c') e.hp = e.maxHp = L.chp || 26; });
@@ -386,7 +394,9 @@ function update(dt) {
   if (state === 'play' && !LV[lvl].boss && !LV[lvl].door && enemies.length === 0 && items.length === 0) { state = 'clear'; timer = 2.2; players.forEach((p) => { p.score += 500; }); beep(660, 0.4, 'triangle', 0.06); }
 }
 function rainStep(dt) {
-  const R = LV[lvl].rain; rainT -= dt; if (rainT > 0 || rainN >= R.total) return; rainT = R.every;
+  const R = LV[lvl].rain;
+  if (cp < CPS.length && players.some((p) => !p.out && p.ground && p.y + p.h <= CPS[cp] * T + 1)) { cp++; rainT = 1; text(W / 2 - 60, camY + 100, 'CHECKPOINT!', '#7cf'); beep(880, 0.25, 'triangle', 0.06); }
+  rainT -= dt; if (rainT > 0 || rainN >= Math.min(R.total, (cp + 1) * R.wave)) return;
   for (let i = 0; i < R.wave; i++) { const pool = Object.values(ZT[zoneOf(lvl)]).flat(), t = pool[Math.floor(Math.random() * pool.length)], row = Math.max(1, Math.floor(camY / T)), e = mkEnemy(t, row, 2 + Math.floor(Math.random() * 21)); enemies.push(e); rainN++; }
   text(W / 2 - 60, camY + 70, 'ONDATA ' + rainN / R.wave + '/' + R.total / R.wave + '!', '#ff8a5a'); beep(200, 0.3, 'sawtooth', 0.05);
 }
@@ -411,6 +421,7 @@ function drawTiles() {
     for (let c = 0; c < COLS; c++) if (grid[r][c] === '#') { if (blk.complete && blk.naturalWidth) ctx.drawImage(blk, c * T - 1, r * T - 1, T + 2, T + 2); else { ctx.fillStyle = '#26335c'; ctx.fillRect(c * T, r * T, T, T); } }
     let c = 0; while (c < COLS) { if (grid[r][c] !== '=') { c++; continue; } let c2 = c; while (c2 + 1 < COLS && grid[r][c2 + 1] === '=') c2++; drawPlat(c * T, r * T, (c2 - c + 1) * T, z); c = c2 + 1; }
   }
+  if (LV[lvl].rain) CPS.forEach((row, i) => { const [, a, b] = cpPlat(i), x = (a + b + 1) / 2 * T, y = row * T; ctx.fillStyle = '#cde'; ctx.fillRect(x - 1, y - 30, 2, 30); ctx.fillStyle = i < cp ? '#3ccf7a' : '#ff8a5a'; ctx.beginPath(); ctx.moveTo(x + 1, y - 30); ctx.lineTo(x + 19, y - 24); ctx.lineTo(x + 1, y - 18); ctx.fill(); });
   if (door) { const g = ctx.createLinearGradient(0, door.y, 0, door.y + door.h); g.addColorStop(0, '#ffe27a'); g.addColorStop(1, '#ff9a3a'); ctx.shadowColor = '#ffcc55'; ctx.shadowBlur = 16; ctx.fillStyle = '#2a2140'; ctx.fillRect(door.x - 3, door.y - 3, door.w + 6, door.h + 3); ctx.fillStyle = g; ctx.fillRect(door.x + 2, door.y + 2, door.w - 4, door.h - 2); ctx.shadowBlur = 0; ctx.fillStyle = '#2a2140'; ctx.font = 'bold 18px monospace'; ctx.textAlign = 'center'; ctx.fillText('↑', door.x + door.w / 2, door.y + 24); ctx.textAlign = 'left'; }
 }
 function drawPlayer(p, tm) {
