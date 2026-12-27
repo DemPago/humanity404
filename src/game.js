@@ -67,6 +67,24 @@ for (let z = 1; z < 5; z++) {
   LV.push({ name: BOSSN[z], boss: true, bhp: 50 + 12 * z, hint: z === 4 ? 'L\'ultima sfida: A.I.D.A.!' : 'Il guardiano della zona (sprite provvisorio)', plat: TPL.boss.plat, en: [] });
 }
 LV[LV.length - 1].final = true;
+// Arene di mini-boss e boss: una diversa per zona.
+const MINI_P = [
+  [[15, 1, 6], [15, 18, 23], [12, 8, 16]],
+  [[15, 4, 8], [15, 16, 20], [12, 1, 3], [12, 11, 13], [12, 21, 23]],
+  [[15, 1, 4], [15, 10, 14], [15, 20, 23], [12, 5, 9], [12, 15, 19], [9, 10, 14]],
+  [[15, 1, 7], [15, 17, 23], [12, 9, 15], [9, 1, 5], [9, 19, 23]],
+  [[15, 6, 18], [12, 1, 5], [12, 19, 23], [9, 7, 17]],
+];
+const BOSS_P = [
+  [[15, 2, 7], [15, 17, 22], [12, 9, 15]],
+  [[15, 1, 4], [15, 20, 23], [12, 5, 8], [12, 16, 19], [9, 10, 14]],
+  [[15, 4, 9], [15, 15, 20], [12, 1, 4], [12, 20, 23]],
+  [[15, 1, 5], [15, 10, 14], [15, 19, 23], [12, 5, 9], [12, 15, 19]],
+  [[15, 3, 6], [15, 18, 21], [12, 8, 16], [9, 2, 6], [9, 18, 22]],
+];
+const MINI_H = ['Salta le onde d\'urto. Una sfera lanciata lo stordisce!', 'Carica a testa bassa: sali in alto e colpiscilo quando sbatte!', 'Si teletrasporta e spara: non restare sulla sua linea!', 'Salta addosso: passagli sotto e schiva l\'onda!', 'Lancia bombe a parabola: avvicinati tra un lancio e l\'altro!'];
+const BOSS_H = ['Tre fiammate a ventaglio', 'Salta e fa tremare il pavimento', 'Fluttua: colpiscilo quando scende alla tua altezza', 'Si teletrasporta e bombarda dall\'alto', 'L\'ultima sfida: A.I.D.A.!'];
+LV.forEach((L, i) => { if (L.mini) { L.plat = MINI_P[zoneOf(i)]; L.hint = MINI_H[zoneOf(i)]; } if (L.boss) { L.plat = BOSS_P[zoneOf(i)]; L.hint = BOSS_H[zoneOf(i)]; } });
 const PCOL = [{ name: 'ADAM', body: '#2f7bff', cape: '#1a3fa0' }, { name: 'SALOMON', body: '#3ccf7a', cape: '#1c7a45' }];
 
 let grid = [], players = [], enemies = [], shots = [], bolts = [], items = [], fx = [], state = 'title', lvl = 0, timer = 0, introT = 0, nPl = 1, shake = 0, nr = ROWS, camY = 0, door = null, rainN = 0, rainT = 0;
@@ -194,15 +212,75 @@ function updHang(e, dt, near) {
   if (tile(hx, hy) === '#' || (above !== '=' && above !== '#')) { e.x -= e.vx * dt; e.dir = -e.dir; }
   if (near && e.cd <= 0 && near.y > e.y && Math.abs(near.x + 10 - (e.x + e.w / 2)) < 40) { e.hang = false; e.sf = 0.5; e.vy = 120; e.cd = 2; }
 }
+// Onde d'urto rasoterra nelle due direzioni.
+function waves(e, sp) { shake = 0.3; beep(70, 0.3, 'sawtooth', 0.08); for (const d of [-1, 1]) bolts.push({ x: e.x + e.w / 2 + d * 20, y: e.y + e.h - 8, vx: d * sp, vy: 0, life: 2.4 }); }
+const toward = (e, near) => { if (near) e.dir = near.x + 10 > e.x + e.w / 2 ? 1 : -1; };
+function walk(e, dt, near, sp) { toward(e, near); e.vx = e.dir * sp; moveBody(e, dt); }
+const MINI_AI = [
+  // 1 Capo Bot: avanza e batte il pavimento.
+  (e, dt, near) => {
+    if (e.act === 'slam') { e.actT -= dt; e.vx = 0; moveBody(e, dt); if (e.actT < 0.3 && !e.did) { e.did = true; waves(e, 230); } if (e.actT <= 0) { e.act = null; e.cd = rnd(1.8, 2.8); } return; }
+    walk(e, dt, near, 62); if (e.cd <= 0) { e.act = 'slam'; e.actT = 0.7; e.did = false; }
+  },
+  // 2 Caposquadra: prende la mira, carica e sbattendo al muro resta stordito.
+  (e, dt, near) => {
+    if (e.act === 'wind') { e.actT -= dt; e.vx = 0; moveBody(e, dt); e.flash = Math.floor(e.actT * 12) % 2 ? 0.05 : 0; if (e.actT <= 0) e.act = 'charge'; return; }
+    if (e.act === 'charge') { e.vx = e.dir * 330; moveBody(e, dt); if (e.hitX) { e.act = 'stun'; e.actT = 1.6; shake = 0.4; beep(60, 0.4, 'sawtooth', 0.08); e.dir = -e.dir; } return; }
+    walk(e, dt, near, 30); if (e.cd <= 0) { e.act = 'wind'; e.actT = 0.8; }
+  },
+  // 3 Vigile Capo: fermo, si teletrasporta e spara un colpo dritto.
+  (e, dt, near) => {
+    e.vx = 0; moveBody(e, dt);
+    if (e.act === 'laser') { e.actT -= dt; if (e.actT < 0.45 && !e.did) { e.did = true; bolts.push({ x: e.x + e.w / 2 + e.dir * 24, y: e.y + 26, vx: e.dir * 420, vy: 0, life: 2.5 }); beep(500, 0.2, 'sawtooth', 0.05); } if (e.actT <= 0) { e.act = null; e.cd = 1.4; } return; }
+    toward(e, near);
+    if (e.cd <= 0) {
+      const spots = [[17, 3], [17, 20], [14, 12], [11, 6], [11, 17]].filter(([r, c]) => !near || Math.abs(c * T - near.x) > 140 || Math.abs(r * T - near.y) > 100), [r, c] = spots[Math.floor(Math.random() * spots.length)];
+      burst(e.x + 20, e.y + 30, 40); e.x = c * T - e.w / 2; e.y = (r + 1) * T - e.h; e.vy = 0; burst(e.x + 20, e.y + 30, 40); toward(e, near); e.act = 'laser'; e.actT = 1.1; e.did = false;
+    }
+  },
+  // 4 Comandante: grandi balzi verso di te, con onda d'urto all'atterraggio.
+  (e, dt, near) => {
+    if (e.act === 'jump') { moveBody(e, dt); if (e.ground) { e.act = null; e.cd = rnd(1.2, 1.8); waves(e, 200); } return; }
+    e.vx = 0; moveBody(e, dt); toward(e, near);
+    if (e.cd <= 0 && e.ground && near) { e.act = 'jump'; e.vy = -760; e.vx = Math.max(-260, Math.min(260, (near.x - e.x) * 1.1)); e.ground = false; beep(200, 0.2, 'square', 0.05); }
+  },
+  // 5 Cavaliere Corrotto: si tiene a distanza e lancia tre bombe a parabola.
+  (e, dt, near) => {
+    if (e.act === 'laser') { e.actT -= dt; e.vx = 0; moveBody(e, dt); if (e.actT < 0.45 && !e.did) { e.did = true; for (const v of [110, 200, 290]) bolts.push({ x: e.x + e.w / 2, y: e.y + 10, vx: e.dir * v, vy: -420, g: 650, life: 3.5 }); beep(160, 0.3, 'square', 0.05); } if (e.actT <= 0) { e.act = null; e.cd = rnd(2, 2.6); } return; }
+    toward(e, near); const d = near ? Math.abs(near.x - e.x) : 250; e.vx = d < 200 ? -e.dir * 75 : d > 320 ? e.dir * 75 : 0; moveBody(e, dt);
+    if (e.cd <= 0) { e.act = 'laser'; e.actT = 0.9; e.did = false; }
+  },
+];
 function updCapo(e, dt, near) {
   const sm = enemies.filter((o) => o !== e && !o.dead && o.t !== 'c' && o.t !== 'boss');   // i "piccoli": munizioni per le sfere, tornano ogni 10 s
   if (sm.length >= 2) e.rsT = 10; else { e.rsT = (e.rsT == null ? 10 : e.rsT) - dt; if (e.rsT <= 0) { e.rsT = 10; const left = sm.some((o) => o.x < W / 2), b = mkEnemy(ZT[zoneOf(lvl)].W[0], 14, left ? 21 : 3); enemies.push(b); burst(b.x + 12, b.y + 14, 30); } }
   if (e.act === 'stun') { e.actT -= dt; e.vx = 0; moveBody(e, dt); if (e.actT <= 0) { e.act = null; e.cd = 1; } return; }
-  if (e.act === 'slam') { e.actT -= dt; e.vx = 0; moveBody(e, dt); if (e.actT < 0.3 && !e.did) { e.did = true; shake = 0.3; beep(70, 0.3, 'sawtooth', 0.08); for (const d of [-1, 1]) bolts.push({ x: e.x + e.w / 2 + d * 20, y: e.y + e.h - 8, vx: d * 230, vy: 0, life: 2.4 }); } if (e.actT <= 0) { e.act = null; e.cd = rnd(1.8, 2.8); } return; }
-  if (e.act === 'laser') { e.actT -= dt; e.vx = 0; moveBody(e, dt); if (e.actT < 0.45 && !e.did) { e.did = true; bolts.push({ x: e.x + e.w / 2 + e.dir * 24, y: e.y + 26, vx: e.dir * 420, vy: 0, life: 2.5 }); beep(500, 0.2, 'sawtooth', 0.05); } if (e.actT <= 0) { e.act = null; e.cd = rnd(1.8, 2.8); } return; }
-  if (near) e.dir = near.x + 10 > e.x + e.w / 2 ? 1 : -1; e.vx = e.dir * 62; moveBody(e, dt);
-  if (e.cd <= 0) { e.did = false; if (Math.random() < 0.55) { e.act = 'slam'; e.actT = 0.7; } else { e.act = 'laser'; e.actT = 0.9; } }
+  MINI_AI[zoneOf(lvl)](e, dt, near);
 }
+const pace = (e, dt, sp) => { e.vx = e.dir * sp; moveBody(e, dt); if (e.hitX) e.dir = -e.dir; };
+const BOSS_MOVE = [
+  (e, dt) => pace(e, dt, 55),   // Firewall: ronda a terra
+  // Forgia-9: salta verso di te e all'atterraggio scatena le onde.
+  (e, dt, near) => {
+    if (e.hop) { moveBody(e, dt); if (e.hitX) e.vx = 0; if (e.ground) { e.hop = false; e.cd = 1.5; waves(e, 190); waves(e, 290); e.sf = 0.5; } return; }
+    e.vx = 0; moveBody(e, dt); if (e.cd <= 0 && e.ground && near) { e.hop = true; e.dir = near.x > e.x ? 1 : -1; e.vy = -620; e.vx = Math.max(-220, Math.min(220, near.x - e.x)); e.ground = false; }
+  },
+  // Panopticon: fluttua su e giù da un muro all'altro.
+  (e, dt) => {
+    e.vy = 0; e.fl = (e.fl || 0) + dt; e.x += e.dir * 80 * dt; if (e.x < T || e.x + e.w > W - T) { e.dir = -e.dir; e.x = Math.max(T, Math.min(W - T - e.w, e.x)); }
+    e.y = (nr - 1) * T - e.h - 70 * (1 - Math.cos(e.fl * 1.3));
+  },
+  // Satellite-X: sparisce, riappare altrove e fa piovere laser.
+  (e, dt, near) => {
+    e.vx = 0; moveBody(e, dt);
+    if (e.cd <= 0 && near) {
+      const xs = [3, 12, 21].map((c) => c * T - e.w / 2 + 16).filter((x) => Math.abs(x - near.x) > 170);
+      burst(e.x + 50, e.y + 50, 60); e.x = Math.max(T, Math.min(W - T - e.w, xs[Math.floor(Math.random() * xs.length)])); e.y = (nr - 1) * T - e.h; e.vy = 0; burst(e.x + 50, e.y + 50, 60);
+      e.cd = 2.8; e.sf = 0.5; beep(260, 0.25, 'sawtooth', 0.05); for (let k = -2; k <= 2; k++) bolts.push({ x: near.x + 10 + k * 56, y: camY + T + 6, vx: 0, vy: 220, life: 3.2 });
+    }
+  },
+  (e, dt) => pace(e, dt, 55),   // A.I.D.A.: ronda, con le sue tre forme
+];
 function updEnemy(e, dt) {
   e.flash = Math.max(0, e.flash - dt); e.sf -= dt; e.vy = Math.min(e.vy + G * dt, 720);
   if (e.ch > 0) { e.chT -= dt; if (e.chT <= 0) e.ch = 0; }
@@ -223,16 +301,14 @@ function updEnemy(e, dt) {
   if (kn === 'p' && e.hang) { updHang(e, dt, near); return; }
   if (kn === 'c') { updCapo(e, dt, near); return; }
   if (kn === 'boss') {
-    e.vx = e.dir * 55; moveBody(e, dt); if (e.hitX) e.dir = -e.dir;
+    BOSS_MOVE[zoneOf(lvl)](e, dt, near);
     e.spawnCd -= dt; if (e.spawnCd <= 0 && enemies.length < 5) { e.spawnCd = 7; const z = zoneOf(lvl), b = mkEnemy(ZT[z].W[ZT[z].W.length - 1], nr - 2, e.dir > 0 ? 1 : 23); enemies.push(b); }
     if (e.form == null) e.form = 0; const fm = e.hp / e.maxHp > 0.66 ? 0 : e.hp / e.maxHp > 0.33 ? 1 : 2; if (zoneOf(lvl) === 4 && fm > e.form) { e.form = fm; e.flash = 0.6; e.cd = 1.5; shake = 0.5; text(e.x - 10, e.y - 10, 'FORMA ' + (fm + 1), '#f6f'); enemies.forEach((o) => { if (o !== e && !o.dead) { o.dead = true; burst(o.x + 12, o.y + 12, 30); } }); }
-    if (e.cd <= 0 && near) {
+    if (zoneOf(lvl) !== 1 && zoneOf(lvl) !== 3 && e.cd <= 0 && near) {
       const z = zoneOf(lvl), cx = e.x + e.w / 2, dr = near.x > e.x ? 1 : -1, ax = near.x - e.x, ay = near.y - e.y, d = Math.hypot(ax, ay) || 1, aim = (a, sp) => { const c = Math.cos(a), sn = Math.sin(a), vx = ax / d * sp, vy = ay / d * sp; bolts.push({ x: cx, y: e.y + 30, vx: vx * c - vy * sn, vy: vx * sn + vy * c, life: 4 }); };
       e.dir = dr; e.sf = 0.5; beep(260, 0.25, 'sawtooth', 0.05);
       if (z === 0) { e.cd = 1.9; for (const a of [-0.3, 0, 0.3]) aim(a, 260); }   // Firewall: tre fiammate
-      else if (z === 1) { e.cd = 2.4; shake = 0.3; beep(70, 0.4, 'sawtooth', 0.08); for (const dd of [-1, 1]) for (let k = 0; k < 2; k++) bolts.push({ x: cx + dd * 36, y: e.y + e.h - 8, vx: dd * (190 + k * 90), vy: 0, life: 2.6 }); }   // Forgia-9: onde d'urto
       else if (z === 2) { e.cd = 2.6; for (let k = 0; k < 7; k++) bolts.push({ x: cx + dr * (20 + k * 24), y: e.y + 34, vx: dr * 340, vy: 0, life: 2.2 }); }   // Panopticon: raggio dell'occhio
-      else if (z === 3) { e.cd = 2.4; for (let k = -2; k <= 2; k++) bolts.push({ x: near.x + 10 + k * 46, y: camY + 8, vx: 0, vy: 250, life: 3 }); }   // Satellite-X: laser dall'alto
       else if (e.form === 0) { e.cd = 1.8; aim(-0.12, 280); aim(0.12, 280); }   // A.I.D.A. forma 1: doppio raggio
       else if (e.form === 1) { e.cd = 2.1; for (let k = 0; k < 4; k++) bolts.push({ x: cx + dr * 30, y: e.y + 30, vx: dr * (150 + k * 55), vy: -380, g: 650, life: 3.5 }); aim(0, 270); }   // forma 2: razzi
       else { e.cd = 1.9; for (let k = 0; k < 12; k++) { const a = k / 12 * 6.283; bolts.push({ x: cx, y: e.y + 40, vx: Math.cos(a) * 200, vy: Math.sin(a) * 200, life: 3 }); } if (Math.random() < 0.6) { e.x = Math.max(40, Math.min(W - 40 - e.w, near.x + rnd(-200, 200))); burst(e.x + 40, e.y + 40, 50); } }   // forma 3: anello glitch + teletrasporto
@@ -370,7 +446,7 @@ function drawBot(e, tm) {
   }
   let fr = 0;
   if (e.t === 'boss') fr = e.flash > 0 ? 2 : e.sf > 0 ? 1 : 0;
-  else if (e.t === 'c') fr = e.flash > 0 ? 5 : e.act === 'stun' ? 6 : e.act === 'slam' ? 2 : e.act === 'laser' ? 4 : Math.floor(tm * 3 + e.t0) % 2;
+  else if (e.t === 'c') fr = e.flash > 0 ? 5 : e.act === 'stun' ? 6 : e.act === 'slam' || e.act === 'wind' || e.act === 'jump' ? 2 : e.act === 'laser' ? 4 : Math.floor(tm * 3 + e.t0) % 2;
   else if (e.flash > 0) fr = D.hit;
   else if ((e.sf > 0 || e.dv > 0 || e.pull || e.act === 'flame' || e.act === 'alarm' || e.act === 'dash' || (e.t === 'p' && !e.hang && !e.ground)) && D.atk != null) fr = D.atk;
   else if (D.wind != null && (e.act === 'wind' || e.act === 'blink' || (['n', 'k', 'h', 'q', 'v'].includes(e.t) && e.cd < 0.5 && e.cd > 0))) fr = D.wind;
