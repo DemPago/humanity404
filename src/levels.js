@@ -64,4 +64,11 @@ const BOSS_P = [
 const MINI_H = ['Salta le onde d\'urto. Una sfera lanciata lo stordisce!', 'Carica a testa bassa: sali in alto e colpiscilo quando sbatte!', 'Si teletrasporta e spara: non restare sulla sua linea!', 'Salta addosso: passagli sotto e schiva l\'onda!', 'Lancia bombe a parabola: avvicinati tra un lancio e l\'altro!'];
 const BOSS_H = ['Soffia, balza e incendia: colpiscilo quando è stordito!', 'Martella, salta e lancia ingranaggi: non stargli addosso!', 'Occhio, spie e scansione: colpiscilo quando si surriscalda!', 'Si teletrasporta: colpiscilo mentre ricarica i pannelli!', 'L\'ultima sfida: A.I.D.A.!'];
 LV.forEach((L, i) => { if (L.mini) { L.plat = MINI_P[zoneOf(i)]; L.hint = MINI_H[zoneOf(i)]; } if (L.boss) { L.plat = BOSS_P[zoneOf(i)]; L.hint = BOSS_H[zoneOf(i)]; } });
+// Quadri passanti, in ogni zona: il 4 ha i buchi, il 6 i varchi nei muri, il 9 entrambi.
+LV.forEach((L, i) => {
+  const q = (i % 10) + 1; if (q !== 4 && q !== 6 && q !== 9) return;
+  if (q !== 6) L.buchi = [[7, 9], [15, 17]];
+  if (q !== 4) L.varchi = [[7, 8], [16, 17]];
+  L.hint = q === 4 ? 'Buchi nel pavimento: chi cade rientra dall\'alto!' : q === 6 ? 'Varchi nei muri: esci da un lato, rientri dall\'altro!' : 'Buchi e varchi: qui non ci sono bordi!';
+});
 const PCOL = [{ name: 'ADAM', body: '#2f7bff', cape: '#1a3fa0' }, { name: 'SALOMON', body: '#3ccf7a', cape: '#1c7a45' }];

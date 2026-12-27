@@ -11,7 +11,7 @@ function tpPosti() {
   const out = [];
   (LV[lvl].plat || []).forEach(([r, a, b]) => { for (let c = a; c <= b; c += 3) out.push([c * T + 16, r * T]); });
   for (let c = 2; c <= 22; c += 4) out.push([c * T + 16, (nr - 1) * T]);
-  return out.filter(([x, y]) => tile(Math.floor(x / T), Math.floor((y - 20) / T)) !== '#');
+  return out.filter(([x, y]) => tile(Math.floor(x / T), Math.floor((y - 20) / T)) !== '#' && tile(Math.floor(x / T), Math.floor(y / T)) !== '.');
 }
 function tpMetti(p, x, y) { p.x = x - p.w / 2; p.y = y - p.h; p.vx = p.vy = 0; p.inv = 2; burst(x, y - 15, 70); }
 function tpUsa(chi) {

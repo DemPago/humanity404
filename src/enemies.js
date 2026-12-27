@@ -100,7 +100,7 @@ function updEnemy(e, dt) {
   if (e.st === 'roll') {
     moveBody(e, dt); if (e.hitX) { e.vx = -e.vx; e.bounce++; beep(150, 0.08, 'square', 0.04); }
     enemies.forEach((o) => { if (o === e || o.dead || o.st === 'held' || !ov(e, o)) return; if (o.t === 'boss') { o.hp -= 4; o.flash = 0.3; if (o.act !== 'leap') { o.act = 'stun'; o.actT = 1.8; } e.bounce = 99; if (o.hp <= 0) bossDown(o, e.owner); } else if (o.t === 'c') { o.hp -= 6; o.flash = 0.3; o.act = 'stun'; o.actT = 2; e.bounce = 99; if (o.hp <= 0) capoDown(o, e.owner); } else killBot(o, e); });
-    if (e.bounce >= 5) { e.dead = true; if (e.owner) { e.owner.score += 100 * 2 ** e.chain; text(e.x, e.y, '+' + 100 * 2 ** e.chain, '#ffd23a'); } pop(e.x + 12, e.y + 13, '#7cf'); burst(e.x + 12, e.y + 14, 50); dropItem(e.x + 12, e.y + 13); }
+    e.rollT -= dt; if (e.bounce >= 5 || (wraps() && e.rollT <= 0)) { e.dead = true; if (e.owner) { e.owner.score += 100 * 2 ** e.chain; text(e.x, e.y, '+' + 100 * 2 ** e.chain, '#ffd23a'); } pop(e.x + 12, e.y + 13, '#7cf'); burst(e.x + 12, e.y + 14, 50); dropItem(e.x + 12, e.y + 13); }
     return;
   }
   if (e.ch > 0 && e.t !== 'boss' && e.t !== 'c') {  // colpito: resta bloccato finche' la carica non svanisce

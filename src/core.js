@@ -20,12 +20,23 @@ const BG = []; for (let i = 1; i <= 5; i++) { const im = new Image(); im.src = '
 let ac = null;
 let muted = false, paused = false, bombsL = [];
 function beep(f, d, type, v) { if (muted) return; try { ac = ac || new AudioContext(); const o = ac.createOscillator(), g = ac.createGain(); o.type = type || 'square'; o.frequency.value = f; g.gain.value = v || 0.04; o.connect(g); g.connect(ac.destination); o.start(); g.gain.exponentialRampToValueAtTime(0.0001, ac.currentTime + d); o.stop(ac.currentTime + d); } catch (e) {} }
-const tile = (c, r) => (c < 0 || c >= COLS || r < 0 ? '#' : r >= nr ? '.' : grid[r][c]);
+// Quadri "passanti": buchi in pavimento e soffitto e/o varchi nei muri. Li' il quadro si richiude su se stesso.
+const wraps = () => !!(LV[lvl] && (LV[lvl].buchi || LV[lvl].varchi));
+const modn = (v, n) => ((v % n) + n) % n;
+const tile = (c, r) => (wraps() ? grid[modn(r, nr)][modn(c, COLS)] : c < 0 || c >= COLS || r < 0 ? '#' : r >= nr ? '.' : grid[r][c]);
+// chi esce da un lato rientra dall'altro (conta il centro)
+function wrapPos(b) {
+  const w = b.w || 0, h = b.h || 0, cx = b.x + w / 2, cy = b.y + h / 2, alt = nr * T;
+  if (cx < 0) b.x += W; else if (cx >= W) b.x -= W;
+  if (cy < 0) b.y += alt; else if (cy >= alt) b.y -= alt;
+}
 function build(L) {
   grid = []; nr = L.rows || ROWS;
   for (let r = 0; r < nr; r++) { const row = []; for (let c = 0; c < COLS; c++) row.push(r === 0 || r === nr - 1 || c === 0 || c === COLS - 1 ? '#' : '.'); grid.push(row); }
   (L.plat || []).forEach(([r, a, b]) => { for (let c = a; c <= b; c++) grid[r][c] = '='; });
   (L.solid || []).forEach(([r, a, b]) => { for (let c = a; c <= b; c++) grid[r][c] = '#'; });
+  (L.buchi || []).forEach(([a, b]) => { for (let c = a; c <= b; c++) grid[0][c] = grid[nr - 1][c] = '.'; });
+  (L.varchi || []).forEach(([a, b]) => { for (let r = a; r <= b; r++) grid[r][0] = grid[r][COLS - 1] = '.'; });
 }
 function moveBody(b, dt) {
   b.hitX = 0; b.x += b.vx * dt;
@@ -36,5 +47,6 @@ function moveBody(b, dt) {
   const l = Math.floor(b.x / T), r2 = Math.floor((b.x + b.w - 0.01) / T);
   if (b.vy > 0) { const row = Math.floor((b.y + b.h) / T); for (let c = l; c <= r2; c++) { const t = tile(c, row); if (t === '#' || (t === '=' && py + b.h <= row * T + 0.5)) { b.y = row * T - b.h; b.vy = 0; b.ground = true; break; } } }
   else if (b.vy < 0) { const row = Math.floor(b.y / T); for (let c = l; c <= r2; c++) if (tile(c, row) === '#') { b.y = (row + 1) * T; b.vy = 0; break; } }
+  if (wraps()) wrapPos(b);
 }
 const ov = (a, b, m) => { m = m || 0; return a.x + m < b.x + b.w - m && a.x + a.w - m > b.x + m && a.y + m < b.y + b.h - m && a.y + a.h - m > b.y + m; };
