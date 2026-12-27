@@ -6,7 +6,7 @@ function mkEnemy(t, r, c) {
 }
 function killBot(e, by) {
   if (e.dead) return; e.dead = true; ghost(sprDef(e).k, sprDef(e).ko, e.x + e.w / 2, e.y + e.h, sprDef(e).th, (by.vx || 0) * 0.6, 1); burst(e.x + 12, e.y + 14, 44); const o = by.owner; by.chain++; const pts = Math.min(1600, 100 * 2 ** (by.chain - 1));
-  if (o) o.score += pts; text(e.x, e.y, '+' + pts, '#ffd23a'); pop(e.x + 12, e.y + 13, '#ff6a3a'); dropItem(e.x + 12, e.y + 13); beep(220, 0.2, 'square', 0.05);
+  if (o) o.score += pts; text(e.x, e.y, '+' + pts, '#ffd23a'); pop(e.x + 12, e.y + 13, '#ff6a3a'); dropItem(e.x + 12, e.y + 13); if (by.st === 'roll') dropFood(e.x + e.w / 2, e.y + e.h / 2, by.chain); beep(220, 0.2, 'square', 0.05);
 }
 function shotHit(e, s) {
   if (e.t === 'boss') { e.hp--; e.flash = 0.1; if (e.hp <= 0) bossDown(e, s.o); return; }

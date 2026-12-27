@@ -1,5 +1,7 @@
 // generato da tools/sheet.py
 window.SP = {
+  food1: { f: 'ch/food1.webp', cols: 5, cw: 148, ch: 113, base: 107, refH: 82 },
+  food2: { f: 'ch/food2.webp', cols: 5, cw: 148, ch: 144, base: 138, refH: 100 },
   gad1: { f: 'ch/gad1.webp', cols: 5, cw: 172, ch: 164, base: 158, refH: 154 },
   gad2: { f: 'ch/gad2.webp', cols: 5, cw: 178, ch: 165, base: 159, refH: 131 },
   portal: { f: 'ch/portal.webp', cols: 1, cw: 204, ch: 204, base: 204, refH: 204 },

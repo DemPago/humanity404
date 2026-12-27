@@ -49,6 +49,8 @@ const AIMED = { fire: 1, laser: 1, eye: 1, sky: 1, rocket: 1 };
 function drawBolt(b, tm) {
   ctx.save(); ctx.translate(b.x, b.y); if (AIMED[b.k]) ctx.rotate(Math.atan2(b.vy, b.vx)); BOLT[b.k](b, tm); ctx.restore();
 }
+// Tutti i piatti nella stessa scala: la cella dello sprite alta 32 px.
+function drawFood(it) { const key = it.f < 5 ? 'food1' : 'food2', m = SP[key]; spr(key, it.f % 5, it.x + 9, it.y + 20, 32 * m.refH / m.ch); }
 function drawPlayer(p, tm) {
   if (p.out) return; if (p.inv > 0 && Math.floor(tm * 14) % 2) return; const key = p.idx ? 'salomon' : 'adam', cx = p.x + p.w / 2, fy = p.y + p.h, f = p.face < 0;
   let fr = 0, run = false; if (state === 'clear' || state === 'win') fr = 11; else if (p.sa > 0) fr = 9; else if (!p.ground) fr = p.vy < 0 ? 6 : 7; else if (Math.abs(p.vx) > 1) { run = true; fr = Math.floor(p.anim) % 8; } else fr = Math.floor(tm * 1.6) % 7 === 0 ? 1 : 0;
@@ -97,7 +99,7 @@ function draw(tm) {
     center('ADAM:  frecce · SU salta · SPAZIO spara/lancia · C bomba', 440, 16, PCOL[0].body); center('SALOMON:  A D · W salta · F spara/lancia · S bomba', 468, 16, PCOL[1].body);
     center('Premi 1 = un giocatore     2 = due giocatori', 540, 20, '#ffd23a'); if (savedBest() > 0) center('C = continua dal quadro ' + lab(savedBest()) + ' (1 giocatore) · V = (2 giocatori)', 570, 15, '#9fd'); spr('adam', 8, 48, 600, 78); spr('salomon', 8, 112, 600, 78); spr('princess', 0, 752, 604, 120); ctx.restore(); return;
   }
-  ctx.save(); ctx.translate(0, -Math.round(camY)); drawTiles(); items.forEach((it) => { if (it.life < 2 && Math.floor(tm * 10) % 2) return; it.t === 'zp' || it.t === 'mr' || it.t === 'pg' ? spr('fx', { zp: 5, mr: 6, pg: 7 }[it.t], it.x + 9, it.y + 24, 28) : spr('ico', { sj: 0, sb: 1, bm: 2, im: 3, life: 4 }[it.t], it.x + 9, it.y + 24, 28); });
+  ctx.save(); ctx.translate(0, -Math.round(camY)); drawTiles(); items.forEach((it) => { if (it.life < 2 && Math.floor(tm * 10) % 2) return; if (it.t === 'food') { drawFood(it); return; } it.t === 'zp' || it.t === 'mr' || it.t === 'pg' ? spr('fx', { zp: 5, mr: 6, pg: 7 }[it.t], it.x + 9, it.y + 24, 28) : spr('ico', { sj: 0, sb: 1, bm: 2, im: 3, life: 4 }[it.t], it.x + 9, it.y + 24, 28); });
   bombsL.forEach((b) => { const bx = b.x + 8, by = b.y + 9; ctx.fillStyle = '#16161e'; ctx.beginPath(); ctx.arc(bx, by, 9, 0, 7); ctx.fill(); ctx.strokeStyle = '#ffb24a'; ctx.lineWidth = 2; ctx.stroke(); ctx.fillStyle = Math.floor(tm * 6) % 2 ? '#ff4a3a' : '#ffd23a'; ctx.beginPath(); ctx.arc(bx + 5, by - 10, 3, 0, 7); ctx.fill(); });
   enemies.forEach((e) => drawBot(e, tm)); players.forEach((p) => drawPlayer(p, tm));
   shots.forEach((s) => spr('fx', 3, s.x, s.y + (s.big ? 16 : 11), s.big ? 46 : 30, s.vx < 0));

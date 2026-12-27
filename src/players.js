@@ -41,6 +41,14 @@ function ghost(key, f, x, y, th, vx, face) { fx.push({ k: 'spr', key, f, x, y, t
 function burst(x, y, th) { fx.push({ k: 'burst', x, y, th: th || 40, life: 0.35, l0: 0.35 }); }
 function pop(x, y, col) { for (let i = 0; i < 14; i++) fx.push({ k: 'p', x, y, vx: rnd(-160, 160), vy: rnd(-220, 60), life: rnd(0.3, 0.7), col }); }
 function text(x, y, s, col) { fx.push({ k: 't', x, y, vy: -40, life: 0.9, s, col: col || '#fff' }); }
+// Serie di uccisioni con una sfera lanciata (come in Snow Bros): dal secondo nemico cade un piatto, sempre piu' ricco.
+// Numeri dei piatti: 0 suppli', 1 cacio e pepe, 2 carbonara, 3 amatriciana, 4 maritozzo, 5 pizza, 6 lasagna, 7 cannolo, 8 gelato, 9 tiramisu'.
+const FOOD = [[500, [0, 4]], [1000, [7, 8]], [2000, [9, 5]], [4000, [1, 3]], [8000, [2, 6]]];
+function dropFood(x, y, chain) {
+  if (chain < 2 || LV[lvl].bonus) return;
+  const [pts, dishes] = FOOD[Math.min(chain - 2, FOOD.length - 1)];
+  items.push({ t: 'food', f: dishes[Math.floor(Math.random() * dishes.length)], pts, x: x - 9, y: y - 9, w: 18, h: 18, vx: 0, vy: -320, life: 9 });
+}
 function dropItem(x, y) { if (Math.random() > 0.28) return; if (LV[lvl].bonus) return; const q = Math.random(), t = q < 0.05 ? 'zp' : q < 0.15 ? 'mr' : q < 0.22 ? 'pg' : ['sj', 'sb', 'bm', 'im'][Math.floor(Math.random() * (Math.random() < 0.15 ? 4 : 3))]; items.push({ t, x: x - 9, y: y - 9, w: 18, h: 18, vx: 0, vy: -200, life: 9 }); }
 // Fulmine: distrugge tutti i nemici sullo schermo (mini-boss e boss esclusi) e i loro colpi.
 function zap(p) {
@@ -61,7 +69,7 @@ function updPlayer(p, dt) {
     else if (e.st === 'walk' && e.act !== 'stun' && !e.ch && ov(p, e, 4)) hurt(p);
   });
   if (door && I.u && state === 'play' && ov(p, door)) { state = 'clear'; timer = 2.2; players.forEach((q) => { q.score += 1000; }); beep(660, 0.4, 'triangle', 0.06); }
-  items.forEach((it) => { if (it.dead || !ov(p, it)) return; it.dead = true; if (it.t === 'sj') p.sjT = 15; if (it.t === 'sb') p.sbT = 15; if (it.t === 'bm') p.bombs = Math.min(3, p.bombs + 2); if (it.t === 'im') p.imT = 20; if (it.t === 'mr') p.oneT = 12; if (it.t === 'zp') zap(p); if (it.t === 'pg') wantBonus = p; if (it.t === 'life') p.lives = Math.min(5, p.lives + 1); p.score += 50; beep(880, 0.15, 'triangle', 0.05); text(p.x - 20, p.y - 10, { sj: 'SUPER SALTO', sb: 'SUPER PALLA', bm: 'BOMBE', im: 'IMMORTALE 20s', life: '+1 VITA', mr: 'UN SOLO COLPO', zp: 'FULMINE!', pg: 'BONUS STAGE!' }[it.t], '#7cf'); });
+  items.forEach((it) => { if (it.dead || !ov(p, it)) return; it.dead = true; if (it.t === 'food') { p.score += it.pts; text(p.x - 10, p.y - 10, '+' + it.pts, '#ffd23a'); beep(1040, 0.12, 'triangle', 0.05); return; } if (it.t === 'sj') p.sjT = 15; if (it.t === 'sb') p.sbT = 15; if (it.t === 'bm') p.bombs = Math.min(3, p.bombs + 2); if (it.t === 'im') p.imT = 20; if (it.t === 'mr') p.oneT = 12; if (it.t === 'zp') zap(p); if (it.t === 'pg') wantBonus = p; if (it.t === 'life') p.lives = Math.min(5, p.lives + 1); p.score += 50; beep(880, 0.15, 'triangle', 0.05); text(p.x - 20, p.y - 10, { sj: 'SUPER SALTO', sb: 'SUPER PALLA', bm: 'BOMBE', im: 'IMMORTALE 20s', life: '+1 VITA', mr: 'UN SOLO COLPO', zp: 'FULMINE!', pg: 'BONUS STAGE!' }[it.t], '#7cf'); });
 }
 // Continua da sala giochi: chi ha finito le vite ha 10 secondi per premere il proprio numero (1 o 2).
 function contStep(dt) {

@@ -15,10 +15,11 @@ SHEETS = [  # nome, file, colonne, righe, scala, modo
     ('ai1', 'aida.jpeg', 4, 3, 0.30, 'x', [0, 1, 2, 3]), ('ai2', 'aida.jpeg', 4, 3, 0.30, 'x', [4, 5, 6, 7]), ('ai3', 'aida.jpeg', 4, 3, 0.30, 'x', [8, 9, 10, 11]),
     ('ico', 'icone.jpeg', 5, 1, 0.30, 'x')]
 WH = 250.0
+THR = 140  # quanto deve essere chiaro un pixel per contare come sfondo
 
 def strip(img):
     a = np.array(img.convert('RGB')).astype(np.float32); mn = a.min(2)
-    lab, n = ndi.label(mn >= 140); edge = set(np.unique(np.concatenate([lab[0], lab[-1], lab[:, 0], lab[:, -1]]))) - {0}
+    lab, n = ndi.label(mn >= THR); edge = set(np.unique(np.concatenate([lab[0], lab[-1], lab[:, 0], lab[:, -1]]))) - {0}
     bg = np.isin(lab, list(edge))
     al = np.where(bg, np.clip((WH - mn) / 110.0, 0, 1), 1.0); al[al < 0.06] = 0
     col = np.where(bg[..., None], (a - WH * (1 - al[..., None])) / np.maximum(al[..., None], 0.05), a)
@@ -116,6 +117,14 @@ def run_auto(name, fn, rows, row, sc, mode, exp=None, sl=None, vs=False, tight=F
     print(name, 'frame', len(boxes), '(run riga', allruns, ') cella', CW, 'x', CH, 'refH', refH)
     return "  %s: { f: 'ch/%s.webp', cols: %d, cw: %d, ch: %d, base: %d, refH: %d }," % (name, name, len(boxes), CW, CH, base, refH)
 
+def run_food():
+    """Piatti: hanno parti molto chiare (pasta, panna), quindi serve una soglia dello sfondo piu' severa."""
+    global THR
+    THR, old = 232, THR
+    out = [run_auto('food%d' % (r + 1), 'piatti.jpeg', 2, r, 0.30, 'x', 5) for r in range(2)]
+    THR = old
+    return out
+
 def run_bonus():
     """Bonus stage: 10 robot (2 righe da 5), portale aperto (ultimo fotogramma) e sfondo."""
     out = [run_auto('gad%d' % (r + 1), 'bonus_oggetti.jpeg', 2, r, 0.30, 'x', 5) for r in range(2)]
@@ -135,7 +144,7 @@ def run_bonus():
     return out
 
 if __name__ == '__main__':
-    meta = [run(*s) for s in SHEETS] + [run_auto(*s) for s in AUTO] + run_bonus()
+    meta = [run(*s) for s in SHEETS] + [run_auto(*s) for s in AUTO] + run_bonus() + run_food()
     for i in range(1, 6):  # sfondi: 1280x720 webp
         Image.open(os.path.join(ROOT, 'sprite-progetti', 'bg%d.jpeg' % i)).convert('RGB').resize((1280, 720), Image.LANCZOS).save(os.path.join(ROOT, 'assets', 'bg', 'z%d.webp' % i), quality=82, method=6)
     open(os.path.join(ROOT, 'src', 'sprites.js'), 'w').write("// generato da tools/sheet.py\nwindow.SP = {\n" + "\n".join(meta) + "\n};\n")
