@@ -1,5 +1,14 @@
 // generato da tools/sheet.py
 window.SP = {
+  forg1: { f: 'ch/forg1.webp', cols: 8, cw: 150, ch: 155, base: 148, refH: 125 },
+  forg2: { f: 'ch/forg2.webp', cols: 8, cw: 170, ch: 180, base: 166, refH: 122 },
+  pan1: { f: 'ch/pan1.webp', cols: 8, cw: 148, ch: 182, base: 160, refH: 144 },
+  pan2: { f: 'ch/pan2.webp', cols: 8, cw: 166, ch: 154, base: 144, refH: 139 },
+  stl1: { f: 'ch/stl1.webp', cols: 8, cw: 148, ch: 141, base: 121, refH: 99 },
+  stl2: { f: 'ch/stl2.webp', cols: 8, cw: 162, ch: 176, base: 141, refH: 98 },
+  aid1: { f: 'ch/aid1.webp', cols: 6, cw: 198, ch: 156, base: 148, refH: 139 },
+  aid2: { f: 'ch/aid2.webp', cols: 6, cw: 202, ch: 173, base: 166, refH: 153 },
+  aid3: { f: 'ch/aid3.webp', cols: 6, cw: 210, ch: 164, base: 158, refH: 150 },
   cerb1: { f: 'ch/cerb1.webp', cols: 8, cw: 178, ch: 134, base: 128, refH: 122 },
   cerb2: { f: 'ch/cerb2.webp', cols: 8, cw: 172, ch: 152, base: 146, refH: 116 },
   food1: { f: 'ch/food1.webp', cols: 5, cw: 148, ch: 113, base: 107, refH: 82 },

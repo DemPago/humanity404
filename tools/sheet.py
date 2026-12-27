@@ -16,6 +16,7 @@ SHEETS = [  # nome, file, colonne, righe, scala, modo
     ('ico', 'icone.jpeg', 5, 1, 0.30, 'x')]
 WH = 250.0
 THR = 140  # quanto deve essere chiaro un pixel per contare come sfondo
+CLEAN = []    # modo 'g': colonne senza effetti, da cui si ricava la griglia
 HOLES = None  # funzione (ys, xs, H, W) -> bool: dove bucare anche le zone bianche chiuse dal contorno
 
 def strip(img):
@@ -75,6 +76,11 @@ AUTO = [  # nome, file, righe, riga, scala, modo, n.frame attesi nella riga, sli
 
 def run_auto(name, fn, rows, row, sc, mode, exp=None, sl=None, vs=False, tight=False):
     arr = strip(Image.open(os.path.join(ROOT, 'sprite-progetti', fn))); H, W = arr.shape[:2]; rh = H / rows
+    if mode == 'g':  # separa le pose che si toccano: taglio nel punto piu' sottile tra una e l'altra
+        band = arr[int(row * rh):int((row + 1) * rh), :, 3]; dens = (band > 25).sum(axis=0); nz = np.nonzero(dens)[0]; pitch = (nz[-1] - nz[0]) / exp
+        for i in range(1, exp):
+            lo, hi = int(nz[0] + pitch * (i - 0.25)), int(nz[0] + pitch * (i + 0.25)); zero = [x for x in range(lo, hi) if dens[x] == 0]
+            if not zero: cut = lo + int(np.argmin(dens[lo:hi])); band[:, cut - 5:cut + 6] = 0
     lab, n = ndi.label(ndi.binary_dilation(arr[..., 3] > 25, iterations=4)); cy = np.array(ndi.center_of_mass(arr[..., 3] > 25, lab, range(1, n + 1)))[:, 0]
     mine = [k + 1 for k in range(n) if min(rows - 1, int(cy[k] // rh)) == row]
     m = np.isin(lab, mine) & (arr[..., 3] > 40); prof = m.any(axis=0); xs = np.nonzero(prof)[0]
@@ -92,6 +98,17 @@ def run_auto(name, fn, rows, row, sc, mode, exp=None, sl=None, vs=False, tight=F
         while len(runs) < exp:  # taglia il piu' largo nella valle di densita'
             k = int(np.argmax([r[1] - r[0] for r in runs])); x0, x1 = runs[k]; lo, hi = x0 + (x1 - x0) // 4, x1 - (x1 - x0) // 4
             cut = lo + int(np.argmin(dens[lo:hi + 1])); runs[k:k + 1] = [(x0, cut), (cut + 1, x1)]
+    if mode == 'g':  # le pose sono i pezzi grandi; viti, scintille e stelline vanno al pezzo grande piu' vicino
+        ob = ndi.find_objects(lab); size = {k: int(m[ob[k - 1]][lab[ob[k - 1]] == k].sum()) for k in mine}
+        big = sorted(sorted(mine, key=lambda k: -size[k])[:exp], key=lambda k: ob[k - 1][1].start)
+        ext = [[ob[k - 1][1].start, ob[k - 1][1].stop - 1] for k in big]
+        core = [tuple(e) for e in ext]
+        for k in mine:
+            if k in big or size[k] == 0: continue
+            a0, a1 = ob[k - 1][1].start, ob[k - 1][1].stop - 1
+            j = int(np.argmin([max(c0 - a1, a0 - c1, 0) for c0, c1 in core])); ext[j] = [min(ext[j][0], a0), max(ext[j][1], a1)]
+        assert min(size[k] for k in big) > 0.25 * max(size[k] for k in big), '%s: pose che si toccano' % name
+        runs = [tuple(e) for e in ext]
     allruns = len(runs)
     if sl: runs = runs[sl[0]:sl[1]]
     boxes = []
@@ -107,6 +124,9 @@ def run_auto(name, fn, rows, row, sc, mode, exp=None, sl=None, vs=False, tight=F
             boxes.append((bx0, y0, bx1 + 1, y1 + 1, hx))
     if mode == 'l':  # ancora al bordo sinistro (la coda): le fiamme davanti non spostano il corpo
         half = (boxes[0][2] - boxes[0][0]) / 2; boxes = [(a, b, c, d, a + half) for (a, b, c, d, _) in boxes]
+    if mode == 'g':  # foglio a griglia regolare: stessa posizione nella cella, in orizzontale (pose pulite) e in verticale
+        k, q = np.polyfit(CLEAN, [(boxes[i][0] + boxes[i][2]) / 2 for i in CLEAN], 1)
+        boxes = [(a, b, c, d, k * i + q) for i, (a, b, c, d, _) in enumerate(boxes)]
     keepmask = np.zeros(m.shape, bool)
     for (x0, y0, x1, y1, _) in boxes: keepmask[y0:y1, x0:x1] = True
     arr2 = arr.copy(); arr2[..., 3] = np.where(np.isin(lab, mine) & keepmask, arr[..., 3], 0)
@@ -115,11 +135,15 @@ def run_auto(name, fn, rows, row, sc, mode, exp=None, sl=None, vs=False, tight=F
         fr = fr.resize((nw, nh), Image.LANCZOS).convert('RGBA'); fr.save(os.path.join(ROOT, 'assets', 'ch', name + '.webp'), quality=90, method=6); print(name, nw, 'x', nh)
         return "  %s: { f: 'ch/%s.webp', tw: %d, th: %d }," % (name, name, nw, nh)
     L = max(b[4] - b[0] for b in boxes) * sc; R = max(b[2] - b[4] for b in boxes) * sc; Hh = max(b[3] - b[1] for b in boxes) * sc
-    hw = int(np.ceil(max(L, R))) + 4; CW, CH = hw * 2, int(np.ceil(Hh)) + 10; base = CH - 6
+    floor = boxes[0][3]  # solo modo 'g': i piedi del primo fotogramma sono il pavimento della riga
+    below = int(np.ceil(max(0, max(b[3] for b in boxes) - floor) * sc)) if mode == 'g' else 0
+    if mode == 'g': Hh = (floor - min(b[1] for b in boxes)) * sc
+    hw = int(np.ceil(max(L, R))) + 4; CW, CH = hw * 2, int(np.ceil(Hh)) + 10 + below; base = CH - 6 - below
     out = Image.new('RGBA', (CW * len(boxes), CH), (0, 0, 0, 0)); refH = 0
     for i, (x0, y0, x1, y1, hx) in enumerate(boxes):
         fr = Image.fromarray(arr2[y0:y1, x0:x1], 'RGBA').convert('RGBa'); nw, nh = max(1, round((x1 - x0) * sc)), max(1, round((y1 - y0) * sc))
-        fr = fr.resize((nw, nh), Image.LANCZOS).convert('RGBA'); out.alpha_composite(fr, (int(round(CW / 2 - (hx - x0) * sc)) + i * CW, base - nh))
+        fr = fr.resize((nw, nh), Image.LANCZOS).convert('RGBA'); dy = int(round((y1 - floor) * sc)) if mode == 'g' else 0
+        out.alpha_composite(fr, (int(round(CW / 2 - (hx - x0) * sc)) + i * CW, base - nh + dy))
         if i == 0: refH = nh
     out.save(os.path.join(ROOT, 'assets', 'ch', name + '.webp'), quality=90, method=6)
     print(name, 'frame', len(boxes), '(run riga', allruns, ') cella', CW, 'x', CH, 'refH', refH)
@@ -132,6 +156,24 @@ def run_cerbero():
     HOLES = lambda ys, xs, H, W: not (ys.mean() > H / 2 and 0.61 < xs.mean() / W < 0.74)
     out = [run_auto('cerb%d' % (r + 1), 'cerbero.jpeg', 2, r, 0.48, 'l', 8) for r in range(2)]
     HOLES = None
+    return out
+
+# Boss con pose complete: nome, file, righe del foglio, pose per riga, scala
+BOSSES = [('forg', 'forgia.jpeg', 2, 8, 0.45), ('pan', 'panopticon.jpeg', 2, 8, 0.45), ('stl', 'satellite.jpeg', 2, 8, 0.45), ('aid', 'aida_nuovo.jpeg', 3, 6, 0.42)]
+
+def run_bosses():
+    """Riga = un foglio (<nome>1, <nome>2...). La posa 'colpito' e' bianca di suo e l'ologramma di A.I.D.A. pure: li' niente buchi."""
+    global THR, HOLES, CLEAN
+    out, old = [], THR
+    for name, fn, rows, cols, sc in BOSSES:
+        for r in range(rows):
+            THR = 225
+            CLEAN = [0, 1, 5] if name == 'aid' else list(range(6))
+            hit = None if r == 0 else 5
+            if name == 'aid': hit, HOLES = 4, None
+            HOLES = None if (name == 'aid' and r == 2) else (lambda ys, xs, H, W, hit=hit, cols=cols: len(ys) > 500 and (hit is None or not (hit / cols < xs.mean() / W < (hit + 1) / cols)))
+            out.append(run_auto('%s%d' % (name, r + 1), fn, rows, r, sc, 'g', cols))
+    THR, HOLES = old, None
     return out
 
 def run_food():
@@ -161,7 +203,7 @@ def run_bonus():
     return out
 
 if __name__ == '__main__':
-    meta = [run(*s) for s in SHEETS] + [run_auto(*s) for s in AUTO] + run_bonus() + run_food() + run_cerbero()
+    meta = [run(*s) for s in SHEETS] + [run_auto(*s) for s in AUTO] + run_bonus() + run_food() + run_cerbero() + run_bosses()
     for i in range(1, 6):  # sfondi: 1280x720 webp
         Image.open(os.path.join(ROOT, 'sprite-progetti', 'bg%d.jpeg' % i)).convert('RGB').resize((1280, 720), Image.LANCZOS).save(os.path.join(ROOT, 'assets', 'bg', 'z%d.webp' % i), quality=82, method=6)
     open(os.path.join(ROOT, 'src', 'sprites.js'), 'w').write("// generato da tools/sheet.py\nwindow.SP = {\n" + "\n".join(meta) + "\n};\n")

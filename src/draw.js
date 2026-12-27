@@ -42,10 +42,12 @@ const BOLT = {
   // blocchi di pixel che sfarfallano
   glitch: (b, t) => { const k = Math.floor(t * 16 + b.x) % 3; ctx.fillStyle = ['#ff2ad0', '#2affff', '#fff'][k]; ctx.fillRect(-6, -6, 12, 12); ctx.fillStyle = ['#2affff', '#fff', '#ff2ad0'][k]; ctx.fillRect(-10 + k * 4, -3, 8, 4); ctx.fillRect(2 - k * 3, 3, 9, 3); },
   bomb: (b, t) => { ctx.rotate(t * 6); for (let i = 0; i < 6; i++) { ctx.rotate(Math.PI / 3); poly('#b070ff', [[-3, -6], [0, -12], [3, -6]]); } disc(0, 0, 7, '#3a1a5a'); disc(0, 0, 3, Math.floor(t * 8) % 2 ? '#ff5a5a' : '#ffd23a'); },
+  // tre archi: la sferzata della chela di Forgia-9
+  slash: () => { ctx.lineCap = 'round'; for (const [r, w, c] of [[20, 5, '#ffb02a'], [13, 4, '#ffe9a0'], [7, 3, '#fff']]) { ctx.strokeStyle = c; ctx.lineWidth = w; ctx.beginPath(); ctx.arc(-6, 0, r, -1.1, 1.1); ctx.stroke(); } },
   gear: (b, t) => { ctx.rotate(t * 10); ctx.fillStyle = '#b8c4d8'; for (let i = 0; i < 4; i++) { ctx.rotate(Math.PI / 4); ctx.fillRect(-9, -2.5, 18, 5); } disc(0, 0, 6, '#b8c4d8'); disc(0, 0, 2.5, '#3a4458'); },
 };
 // Questi puntano nella direzione del movimento; gli altri restano dritti o girano da soli.
-const AIMED = { fire: 1, laser: 1, eye: 1, sky: 1, rocket: 1 };
+const AIMED = { slash: 1, fire: 1, laser: 1, eye: 1, sky: 1, rocket: 1 };
 function drawBolt(b, tm) {
   ctx.save(); ctx.translate(b.x, b.y); if (AIMED[b.k]) ctx.rotate(Math.atan2(b.vy, b.vx)); BOLT[b.k](b, tm); ctx.restore();
 }
@@ -59,13 +61,13 @@ function drawPlayer(p, tm) {
   if (p.sjT > 0 || p.sbT > 0) { ctx.strokeStyle = p.sjT > 0 ? '#7cf' : '#fa5'; ctx.globalAlpha = 0.55; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(cx, p.y + 14, 24, 0, 7); ctx.stroke(); ctx.globalAlpha = 1; }
   if (p.imT > 0 && (p.imT > 3 || Math.floor(tm * 10) % 2)) { const g = ctx.createRadialGradient(cx, p.y + 14, 6, cx, p.y + 14, 30 + Math.sin(tm * 8) * 3); g.addColorStop(0, 'rgba(255,230,120,0)'); g.addColorStop(1, 'rgba(255,215,80,.55)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(cx, p.y + 14, 34, 0, 7); ctx.fill(); }
 }
-// Cerbero: [foglio, fotogramma] per ogni mossa; altrimenti camminata.
-const CERB = { stun: [2, 6], roar: [2, 1], breath: [2, 2], ground: [2, 3], burn: [2, 3], turn: [2, 0], tail: [2, 4], crouch: [1, 6], leap: [1, 7] };
-function drawCerbero(e, tm, cx, fy, flip) {
-  let [s, f] = CERB[e.act] || (Math.abs(e.vx) > 1 ? [1, Math.floor(tm * 9) % 6] : [2, 0]);
-  if (e.flash > 0.15) [s, f] = [2, 5];                 // travolto da una sfera o da una bomba
+// Boss: posa della mossa in corso, altrimenti animazione di moto o posa ferma (tabella BOSSES).
+function drawBoss(e, tm, cx, fy, flip) {
+  const a = bossArt(), moving = Math.abs(e.vx) > 1 || (!a.fermo && a.key === 'pan') || (a.key === 'aid' && (e.form || 0) !== 1);
+  let [s, f] = a.acts[e.act] || (moving ? a.walk[Math.floor(tm * (a.key === 'aid' ? 3 : 9)) % a.walk.length] : a.idle);
+  if (e.flash > 0.15) [s, f] = a.hit;                  // travolto da una sfera o da una bomba
   if (e.flash > 0 && e.flash <= 0.15) ctx.globalAlpha = 0.65;   // colpo normale: lampeggio leggero
-  spr('cerb' + s, f, cx, fy, bossTh(e), flip); ctx.globalAlpha = 1;
+  spr(bossSheet(e, s), f, cx, fy, a.th, flip); ctx.globalAlpha = 1;
 }
 function drawBot(e, tm) {
   const D = sprDef(e), cx = e.x + e.w / 2, fy = e.y + e.h + 1, f = e.dir < 0, z = zoneOf(lvl);
@@ -76,8 +78,7 @@ function drawBot(e, tm) {
     return;
   }
   let fr = 0;
-  if (e.t === 'boss' && z === 0) { drawCerbero(e, tm, cx, fy, f); return; }
-  if (e.t === 'boss') fr = e.flash > 0 ? 2 : e.sf > 0 ? 1 : 0;
+  if (e.t === 'boss') { drawBoss(e, tm, cx, fy, f); return; }
   else if (e.t === 'c') fr = e.flash > 0 ? 5 : e.act === 'stun' ? 6 : e.act === 'slam' || e.act === 'wind' || e.act === 'jump' ? 2 : e.act === 'laser' ? 4 : Math.floor(tm * 3 + e.t0) % 2;
   else if (e.flash > 0) fr = D.hit;
   else if ((e.sf > 0 || e.dv > 0 || e.pull || e.act === 'flame' || e.act === 'alarm' || e.act === 'dash' || (e.t === 'p' && !e.hang && !e.ground)) && D.atk != null) fr = D.atk;
@@ -85,8 +86,8 @@ function drawBot(e, tm) {
   else if (D.air != null && !e.ground) fr = (e.t === 'j' && LV[lvl].zombie && e.vy > 0) ? 2 : D.air;
   else fr = D.walk ? D.walk[Math.floor(tm * 8 + e.t0) % D.walk.length] : D.idle;
   const bob = e.t === 'd' || e.t === 'y' || e.t === 'v' ? Math.sin(tm * 6 + e.t0) * 2 : (e.t === 'p' || e.t === 'a') && Math.abs(e.vx) > 1 ? Math.abs(Math.sin(tm * 10 + e.t0)) * 1.5 : 0;
-  const tint = LV[lvl].zombie && z === 4 && e.t !== 'boss' ? 'hue-rotate(250deg) saturate(1.4)' : null; if (tint) ctx.filter = tint;
-  const th = e.t === 'boss' ? bossTh(e) : e.t === 'c' ? 76 : D.th, key = e.t === 'boss' ? bossKey(e) : e.t === 'c' ? MK[z] : D.k;
+  const tint = LV[lvl].zombie && z === 4 ? 'hue-rotate(250deg) saturate(1.4)' : null; if (tint) ctx.filter = tint;
+  const th = e.t === 'c' ? 76 : D.th, key = e.t === 'c' ? MK[z] : D.k;
   if (e.t === 'p' && e.hang) spr(key, fr, cx, fy, th, f, Math.PI, th / 2); else spr(key, fr, cx, fy - bob, th, f);
   ctx.filter = 'none';
   if (e.ch > 0) { ctx.globalAlpha = 0.2 + e.ch * 0.15; spr('fx', 0, cx, e.y + e.h + 6, 40, 0, 0, 20); ctx.globalAlpha = 1; }

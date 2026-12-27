@@ -15,11 +15,9 @@ function shotHit(e, s) {
   if (e.st !== 'walk') return; e.ch++; e.chT = 3; e.flash = 0.12; beep(500 + e.ch * 120, 0.08, 'triangle', 0.05);
   if (s.o.oneT > 0 || e.ch >= (e.t === 't' ? 4 : 3) - (s.o.sbT > 0 ? 1 : 0)) { e.st = 'ball'; e.ballT = 7; e.vx = 0; e.owner = s.o; }
 }
-const MK = ['capo', 'm2', 'm3', 'm4', 'm5'], BK = ['cerb2', 'bfg', 'bpa', 'bsx'];
-function bossKey(e) { const z = zoneOf(lvl); if (z < 4) return BK[z]; const r = e.hp / e.maxHp; return r > 0.66 ? 'ai1' : r > 0.33 ? 'ai2' : 'ai3'; }
-function bossTh(e) { return [96, 112, 108, 102, 112][zoneOf(lvl)]; }
+const MK = ['capo', 'm2', 'm3', 'm4', 'm5'];
 function capoDown(e, o) { e.dead = true; enemies.forEach((x) => { if (x !== e && !x.dead) { x.dead = true; burst(x.x + 12, x.y + 14, 30); } }); fx.push({ k: 'spr', key: MK[zoneOf(lvl)], f: 7, x: e.x + e.w / 2, y: e.y + e.h, th: 72, vx: 0, vy: 0, rot: 0, vr: 0, face: false, life: 2.5, still: true, }); o.score += 2000; burst(e.x + 20, e.y + 30, 90); for (let i = 0; i < 5; i++) pop(e.x + rnd(0, e.w), e.y + rnd(0, e.h), '#ffd23a'); items.push({ t: 'life', x: e.x + 12, y: e.y + 20, w: 18, h: 18, vx: 0, vy: -250, life: 12 }); beep(100, 0.6, 'sawtooth', 0.07); }
-function bossDown(e, o) { e.dead = true; fx.push({ k: 'spr', key: bossKey(e), f: zoneOf(lvl) === 0 ? 7 : 3, x: e.x + e.w / 2, y: e.y + e.h, th: bossTh(e), vx: 0, vy: 0, rot: 0, vr: 0, face: e.dir < 0, life: 99, still: true }); o.score += 5000; for (let i = 0; i < 6; i++) pop(e.x + rnd(0, e.w), e.y + rnd(0, e.h), '#ff9a3a'); beep(80, 0.8, 'sawtooth', 0.08); enemies.forEach((x) => { if (x !== e) x.dead = true; }); if (LV[lvl].final) { state = 'win'; timer = 0; } else { state = 'frag'; timer = 4.5; } }
+function bossDown(e, o) { e.dead = true; const a = bossArt(); fx.push({ k: 'spr', key: bossSheet(e, a.dead[0]), f: a.dead[1], x: e.x + e.w / 2, y: e.y + e.h, th: a.th, vx: 0, vy: 0, rot: 0, vr: 0, face: e.dir < 0, life: 99, still: true }); o.score += 5000; for (let i = 0; i < 6; i++) pop(e.x + rnd(0, e.w), e.y + rnd(0, e.h), '#ff9a3a'); beep(80, 0.8, 'sawtooth', 0.08); enemies.forEach((x) => { if (x !== e) x.dead = true; }); if (LV[lvl].final) { state = 'win'; timer = 0; } else { state = 'frag'; timer = 4.5; } }
 function wake(e) { e.st = 'walk'; e.ch = 0; e.bx = 0; e.dv = 0; e.ret = false; if (e.t === 'p') e.hang = false; }
 // Drone: percorso a quote diverse, cosi' passa sempre a un'altezza raggiungibile. A e' il punto di partenza, B quello opposto;
 // il secondo numero e' la quota in righe (positiva = piu' in alto). Spara un colpo alla fine di ogni tratta orizzontale.
@@ -94,57 +92,6 @@ function updCapo(e, dt, near) {
   if (e.act === 'stun') { e.actT -= dt; e.vx = 0; moveBody(e, dt); if (e.actT <= 0) { e.act = null; e.cd = 1; } return; }
   MINI_AI[zoneOf(lvl)](e, dt, near);
 }
-const pace = (e, dt, sp) => { e.vx = e.dir * sp; moveBody(e, dt); if (e.hitX) e.dir = -e.dir; };
-// Firewall (cerbero): alterna soffio, balzo e fuoco a terra; di coda se gli arrivi alle spalle.
-// Dopo il balzo (o se lo travolge una sfera) resta stordito: e' il momento per colpirlo.
-function cerbero(e, dt, near) {
-  const cx = e.x + e.w / 2, fuoco = (x, y, vx, vy, life) => bolts.push({ x, y, vx, vy, life, k: 'fire' });
-  const fine = (pausa) => { e.act = null; e.cd = pausa; };
-  if (e.act === 'leap') { moveBody(e, dt); if (e.hitX) e.vx = 0; if (e.ground) { shake = 0.4; waves(e, 210); e.act = 'stun'; e.actT = 1.3; } return; }
-  e.vx = 0; e.tailCd = (e.tailCd || 0) - dt;
-  if (e.act) {
-    e.actT -= dt; moveBody(e, dt);
-    if (e.actT > 0) return;
-    if (e.act === 'roar') {   // tre fiammate dalle tre teste, verso di te
-      e.act = 'breath'; e.actT = 0.6; beep(160, 0.5, 'sawtooth', 0.07);
-      if (near) { const x = cx + e.dir * 58, y = e.y + 36, ang = Math.atan2(near.y - y, near.x - x); for (const a of [-0.3, 0, 0.3]) fuoco(x, y, Math.cos(ang + a) * 260, Math.sin(ang + a) * 260, 3); }
-    } else if (e.act === 'crouch') { e.act = 'leap'; e.vy = -640; e.vx = near ? Math.max(-270, Math.min(270, (near.x - cx) * 1.3)) : e.dir * 180; e.ground = false; beep(200, 0.25, 'square', 0.06); }
-    else if (e.act === 'ground') { for (const v of [180, 300]) fuoco(cx + e.dir * 50, e.y + e.h - 10, e.dir * v, 0, 1.6); beep(120, 0.5, 'sawtooth', 0.07); e.act = 'burn'; e.actT = 0.5; }
-    else if (e.act === 'turn') { e.act = 'tail'; e.actT = 0.35; fuoco(cx - e.dir * 50, e.y + e.h - 26, -e.dir * 230, 0, 0.45); beep(300, 0.2, 'square', 0.05); }
-    else fine(e.act === 'stun' ? 0.5 : rnd(1, 1.7));
-    return;
-  }
-  if (near) {
-    const dietro = (near.x - cx) * e.dir < -30 && Math.abs(near.x - cx) < 150 && Math.abs(near.y - e.y - 50) < 80;
-    if (dietro && e.tailCd <= 0) { e.act = 'turn'; e.actT = 0.3; e.tailCd = 3.5; moveBody(e, dt); return; }
-    toward(e, near);
-  }
-  e.vx = near && Math.abs(near.x - cx) > 110 ? e.dir * (e.hp < e.maxHp / 2 ? 95 : 60) : 0; moveBody(e, dt);
-  if (e.cd <= 0 && near && e.ground) { e.mossa = ((e.mossa || 0) % 3) + 1; e.act = ['roar', 'crouch', 'ground'][e.mossa - 1]; e.actT = e.act === 'crouch' ? 0.55 : 0.7; if (e.act === 'roar') beep(90, 0.6, 'sawtooth', 0.08); }
-}
-const BOSS_MOVE = [
-  cerbero,
-  // Forgia-9: salta verso di te e all'atterraggio scatena le onde.
-  (e, dt, near) => {
-    if (e.hop) { moveBody(e, dt); if (e.hitX) e.vx = 0; if (e.ground) { e.hop = false; e.cd = 1.5; waves(e, 190); waves(e, 290); e.sf = 0.5; } return; }
-    e.vx = 0; moveBody(e, dt); if (e.cd <= 0 && e.ground && near) { e.hop = true; e.dir = near.x > e.x ? 1 : -1; e.vy = -620; e.vx = Math.max(-220, Math.min(220, near.x - e.x)); e.ground = false; }
-  },
-  // Panopticon: fluttua su e giù da un muro all'altro.
-  (e, dt) => {
-    e.vy = 0; e.fl = (e.fl || 0) + dt; e.x += e.dir * 80 * dt; if (e.x < T || e.x + e.w > W - T) { e.dir = -e.dir; e.x = Math.max(T, Math.min(W - T - e.w, e.x)); }
-    e.y = (nr - 1) * T - e.h - 70 * (1 - Math.cos(e.fl * 1.3));
-  },
-  // Satellite-X: sparisce, riappare altrove e fa piovere laser.
-  (e, dt, near) => {
-    e.vx = 0; moveBody(e, dt);
-    if (e.cd <= 0 && near) {
-      const xs = [3, 12, 21].map((c) => c * T - e.w / 2 + 16).filter((x) => Math.abs(x - near.x) > 170);
-      burst(e.x + 50, e.y + 50, 60); e.x = Math.max(T, Math.min(W - T - e.w, xs[Math.floor(Math.random() * xs.length)])); e.y = (nr - 1) * T - e.h; e.vy = 0; burst(e.x + 50, e.y + 50, 60);
-      e.cd = 2.8; e.sf = 0.5; beep(260, 0.25, 'sawtooth', 0.05); for (let k = -2; k <= 2; k++) bolts.push({ x: near.x + 10 + k * 56, y: camY + T + 6, vx: 0, vy: 220, life: 3.2, k: 'sky' });
-    }
-  },
-  (e, dt) => pace(e, dt, 55),   // A.I.D.A.: ronda, con le sue tre forme
-];
 function updEnemy(e, dt) {
   e.flash = Math.max(0, e.flash - dt); e.sf -= dt; e.vy = Math.min(e.vy + G * dt, 720);
   if (e.ch > 0) { e.chT -= dt; if (e.chT <= 0) e.ch = 0; }
@@ -152,7 +99,7 @@ function updEnemy(e, dt) {
   if (e.st === 'ball') { e.vx = 0; moveBody(e, dt); e.ballT -= dt; if (e.ballT <= 0) { wake(e); burst(e.x + 12, e.y + 14, 44); } return; }
   if (e.st === 'roll') {
     moveBody(e, dt); if (e.hitX) { e.vx = -e.vx; e.bounce++; beep(150, 0.08, 'square', 0.04); }
-    enemies.forEach((o) => { if (o === e || o.dead || o.st === 'held' || !ov(e, o)) return; if (o.t === 'boss') { o.hp -= 4; o.flash = 0.3; if (zoneOf(lvl) === 0 && o.act !== 'leap') { o.act = 'stun'; o.actT = 1.8; } e.bounce = 99; if (o.hp <= 0) bossDown(o, e.owner); } else if (o.t === 'c') { o.hp -= 6; o.flash = 0.3; o.act = 'stun'; o.actT = 2; e.bounce = 99; if (o.hp <= 0) capoDown(o, e.owner); } else killBot(o, e); });
+    enemies.forEach((o) => { if (o === e || o.dead || o.st === 'held' || !ov(e, o)) return; if (o.t === 'boss') { o.hp -= 4; o.flash = 0.3; if (o.act !== 'leap') { o.act = 'stun'; o.actT = 1.8; } e.bounce = 99; if (o.hp <= 0) bossDown(o, e.owner); } else if (o.t === 'c') { o.hp -= 6; o.flash = 0.3; o.act = 'stun'; o.actT = 2; e.bounce = 99; if (o.hp <= 0) capoDown(o, e.owner); } else killBot(o, e); });
     if (e.bounce >= 5) { e.dead = true; if (e.owner) { e.owner.score += 100 * 2 ** e.chain; text(e.x, e.y, '+' + 100 * 2 ** e.chain, '#ffd23a'); } pop(e.x + 12, e.y + 13, '#7cf'); burst(e.x + 12, e.y + 14, 50); dropItem(e.x + 12, e.y + 13); }
     return;
   }
@@ -165,17 +112,9 @@ function updEnemy(e, dt) {
   if (kn === 'p' && e.hang) { updHang(e, dt, near); return; }
   if (kn === 'c') { updCapo(e, dt, near); return; }
   if (kn === 'boss') {
-    BOSS_MOVE[zoneOf(lvl)](e, dt, near);
+    bossArt().ai(e, dt, near);
     e.spawnCd -= dt; if (e.spawnCd <= 0 && enemies.length < 5) { e.spawnCd = 7; const z = zoneOf(lvl), b = mkEnemy(ZT[z].W[ZT[z].W.length - 1], nr - 2, e.dir > 0 ? 1 : 23); enemies.push(b); }
-    if (e.form == null) e.form = 0; const fm = e.hp / e.maxHp > 0.66 ? 0 : e.hp / e.maxHp > 0.33 ? 1 : 2; if (zoneOf(lvl) === 4 && fm > e.form) { e.form = fm; e.flash = 0.6; e.cd = 1.5; shake = 0.5; text(e.x - 10, e.y - 10, 'FORMA ' + (fm + 1), '#f6f'); enemies.forEach((o) => { if (o !== e && !o.dead) { o.dead = true; burst(o.x + 12, o.y + 12, 30); } }); }
-    if (zoneOf(lvl) !== 0 && zoneOf(lvl) !== 1 && zoneOf(lvl) !== 3 && e.cd <= 0 && near) {
-      const z = zoneOf(lvl), cx = e.x + e.w / 2, dr = near.x > e.x ? 1 : -1, ax = near.x - e.x, ay = near.y - e.y, d = Math.hypot(ax, ay) || 1, aim = (a, sp) => { const c = Math.cos(a), sn = Math.sin(a), vx = ax / d * sp, vy = ay / d * sp; bolts.push({ x: cx, y: e.y + 30, vx: vx * c - vy * sn, vy: vx * sn + vy * c, life: 4, k: 'plasma' }); };
-      e.dir = dr; e.sf = 0.5; beep(260, 0.25, 'sawtooth', 0.05);
-      if (z === 2) { e.cd = 2.6; for (let k = 0; k < 7; k++) bolts.push({ x: cx + dr * (20 + k * 24), y: e.y + 34, vx: dr * 340, vy: 0, life: 2.2, k: 'eye' }); }   // Panopticon: raggio dell'occhio
-      else if (e.form === 0) { e.cd = 1.8; aim(-0.12, 280); aim(0.12, 280); }   // A.I.D.A. forma 1: doppio raggio
-      else if (e.form === 1) { e.cd = 2.1; for (let k = 0; k < 4; k++) bolts.push({ x: cx + dr * 30, y: e.y + 30, vx: dr * (150 + k * 55), vy: -380, g: 650, life: 3.5, k: 'rocket' }); aim(0, 270); }   // forma 2: razzi
-      else { e.cd = 1.9; for (let k = 0; k < 12; k++) { const a = k / 12 * 6.283; bolts.push({ x: cx, y: e.y + 40, vx: Math.cos(a) * 200, vy: Math.sin(a) * 200, life: 3, k: 'glitch' }); } if (Math.random() < 0.6) { e.x = Math.max(40, Math.min(W - 40 - e.w, near.x + rnd(-200, 200))); burst(e.x + 40, e.y + 40, 50); } }   // forma 3: anello glitch + teletrasporto
-    }
+    if (e.form == null) e.form = 0; const fm = e.hp / e.maxHp > 0.66 ? 0 : e.hp / e.maxHp > 0.33 ? 1 : 2; if (zoneOf(lvl) === 4 && fm > e.form) { e.form = fm; e.act = null; e.fl = 0; e.flash = 0.6; e.cd = 1.5; shake = 0.5; text(e.x - 10, e.y - 10, 'FORMA ' + (fm + 1), '#f6f'); enemies.forEach((o) => { if (o !== e && !o.dead) { o.dead = true; burst(o.x + 12, o.y + 12, 30); } }); }
     return;
   }
   const zb = !!LV[lvl].zombie;
@@ -228,7 +167,7 @@ const ET = {
   k: { k: 'cam', th: 36, walk: [0], wind: 4, atk: 5, hit: 6, ko: 7 }, r: { k: 'car', th: 22, walk: [0, 1, 2, 3], wind: 4, atk: 5, hit: 6, ko: 7 }, t: { k: 'sem', th: 44, walk: [0, 1, 2, 3], wind: 4, atk: 5, hit: 6, ko: 7 },
   y: { k: 'sat', th: 28, walk: [0, 1, 2, 3], wind: 4, atk: 5, hit: 6, ko: 7 }, g: { k: 'mag', th: 34, walk: [0, 1, 2, 3], wind: 4, atk: 5, hit: 6, ko: 7 }, h: { k: 'astro', th: 38, walk: [0, 1, 2, 3], wind: 4, atk: 5, hit: 6, ko: 7 },
   v: { k: 'ghost', th: 32, walk: [0, 1, 2, 3], wind: 4, atk: 5, hit: 6, ko: 7 }, x: { k: 'glitch', th: 38, walk: [0, 1, 2, 3], wind: 4, atk: 5, hit: 6, ko: 7 }, q: { k: 'repl', th: 30, walk: [0, 1, 2, 3], wind: 4, atk: 5, hit: 6, ko: 7 },
-  boss: { k: 'bfw', th: 100 }, c: { k: 'capo', th: 72 },
+  c: { k: 'capo', th: 72 },
 };
 const ZD = { w: { k: 'zwalk', th: 34, walk: [0, 1, 2, 3, 4], hit: 5, ko: 6 }, j: { k: 'zjump', th: 28, idle: 0, air: 1, hit: 3, ko: 4 }, s: { k: 'zspit', th: 36, idle: 0, atk: 1, hit: 3, ko: 4 } };
 const KERN = { g0: 'w', g1: 'j', g2: 'w', g3: 'w', g4: 'j', g5: 'j', g6: 'w', g7: 'w', g8: 'j', g9: 'w', t: 's', h: 's', q: 's', y: 'd', v: 'd' };
