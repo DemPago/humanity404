@@ -431,9 +431,9 @@ function drawTiles() {
 }
 function drawPlayer(p, tm) {
   if (p.out) return; if (p.inv > 0 && Math.floor(tm * 14) % 2) return; const key = p.idx ? 'salomon' : 'adam', cx = p.x + p.w / 2, fy = p.y + p.h, f = p.face < 0;
-  let fr = 0; if (state === 'clear' || state === 'win') fr = 11; else if (p.sa > 0) fr = 9; else if (!p.ground) fr = p.vy < 0 ? 6 : 7; else if (Math.abs(p.vx) > 1) fr = 2 + (Math.floor(p.anim) % 4); else fr = Math.floor(tm * 1.6) % 7 === 0 ? 1 : 0;
+  let fr = 0, run = false; if (state === 'clear' || state === 'win') fr = 11; else if (p.sa > 0) fr = 9; else if (!p.ground) fr = p.vy < 0 ? 6 : 7; else if (Math.abs(p.vx) > 1) { run = true; fr = Math.floor(p.anim) % 8; } else fr = Math.floor(tm * 1.6) % 7 === 0 ? 1 : 0;
   if (p.inv > 0) { ctx.globalAlpha = 0.5; spr('fx', 0, cx, fy + 8, 64, 0, 0, 32); ctx.globalAlpha = 1; }
-  spr(key, fr, cx, fy + 1, 46, f);
+  spr(run ? key + 'run' : key, fr, cx, fy + 1, 46, f);
   if (p.sjT > 0 || p.sbT > 0) { ctx.strokeStyle = p.sjT > 0 ? '#7cf' : '#fa5'; ctx.globalAlpha = 0.55; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(cx, p.y + 14, 24, 0, 7); ctx.stroke(); ctx.globalAlpha = 1; }
   if (p.imT > 0 && (p.imT > 3 || Math.floor(tm * 10) % 2)) { const g = ctx.createRadialGradient(cx, p.y + 14, 6, cx, p.y + 14, 30 + Math.sin(tm * 8) * 3); g.addColorStop(0, 'rgba(255,230,120,0)'); g.addColorStop(1, 'rgba(255,215,80,.55)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(cx, p.y + 14, 34, 0, 7); ctx.fill(); }
 }

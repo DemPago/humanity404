@@ -1,5 +1,7 @@
 // generato da tools/sheet.py
 window.SP = {
+  adamrun: { f: 'ch/adamrun.webp', cols: 8, cw: 130, ch: 121, base: 115, refH: 108 },
+  salomonrun: { f: 'ch/salomonrun.webp', cols: 8, cw: 138, ch: 126, base: 120, refH: 113 },
   adam: { f: 'ch/adam.webp', cols: 4, cw: 236, ch: 142, base: 136, refH: 128 },
   salomon: { f: 'ch/salomon.webp', cols: 4, cw: 210, ch: 140, base: 134, refH: 127 },
   walker: { f: 'ch/walker.webp', cols: 4, cw: 210, ch: 214, base: 208, refH: 170 },

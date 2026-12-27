@@ -56,6 +56,7 @@ def run(name, fn, cols, rows, sc, mode, pick=None):
     return "  %s: { f: 'ch/%s.webp', cols: %d, cw: %d, ch: %d, base: %d, refH: %d }," % (name, name, ncols, CW, CH, base, refH)
 
 AUTO = [  # nome, file, righe, riga, scala, modo, n.frame attesi nella riga, slice, spezza-in-verticale, ritaglio stretto
+    ('adamrun', 'adam_run.jpeg', 3, 0, 0.30, 'c', 8), ('salomonrun', 'salomon_run.jpeg', 3, 0, 0.30, 'c', 8),
     ('weld', 'fabbrica.jpeg', 3, 0, 0.30, 'c', 7), ('press', 'fabbrica.jpeg', 3, 1, 0.30, 'c', 7), ('belt', 'fabbrica.jpeg', 3, 2, 0.30, 'c', 7),
     ('zwalk', 'zombie.jpeg', 3, 0, 0.30, 'c', 7), ('zjump', 'zombie.jpeg', 3, 1, 0.30, 'c', 5), ('zspit', 'zombie.jpeg', 3, 2, 0.30, 'c', 6, (0, 5)), ('slime', 'zombie.jpeg', 3, 2, 0.30, 'x', 6, (5, 6), True),
     ('cam', 'citta.jpeg', 3, 0, 0.30, 'c', 8), ('car', 'citta.jpeg', 3, 1, 0.30, 'c', 8), ('sem', 'citta.jpeg', 3, 2, 0.30, 'c', 8),
