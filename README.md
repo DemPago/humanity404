@@ -12,6 +12,6 @@ Gioca: https://dempago.github.io/humanity404/
 - Finite le vite: conto alla rovescia di 10 secondi, premi 1 (Adam) o 2 (Salomon) per continuare.
 - 5 zone x 10 quadri (X-1…X-10): 6 normali, mini-boss, zombie, torre con porta, tre piani, boss.
 
-Struttura: in `src/` script semplici caricati in ordine da `index.html` (`core`, `levels`, `players`, `enemies`, `bonus`, `draw`, `main`), `src/sprites.js` (generato), `tools/sheet.py` (ritaglia i fogli sprite in `assets/`), fogli originali in `sprite-progetti/` (non versionati).
+Struttura: in `src/` script semplici caricati in ordine da `index.html` (`core`, `levels`, `players`, `enemies`, `bosses`, `bonus`, `draw`, `main`), `src/sprites.js` (generato), `tools/sheet.py` (ritaglia i fogli sprite in `assets/`), fogli originali in `sprite-progetti/` (non versionati).
 Verifica: `node tests/smoke.js` gioca tutti i quadri con i bot.
 Test rapidi: `?lvl=2-5` salta al quadro, `?bonus=1` apre il bonus stage, `?auto=1&p=2` bot automatici, `?sim=SECONDI`.
