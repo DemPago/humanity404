@@ -103,30 +103,12 @@ function startLevel(n) {
   players.forEach((p) => { if (!p.out) spawn(p); });
   if (Q.get('tp') && L.door) players.forEach((p) => { p.x = L.door[1] * T + 6; p.y = L.door[0] * T - p.h - 2; });
   enemies.forEach((e) => { if (e.t === 'boss') e.hp = e.maxHp = L.bhp || 50; if (e.t === 'c') e.hp = e.maxHp = L.chp || 26; });
-  saveGame(n);
+  try { const b = Math.max(n, Number((JSON.parse(localStorage.getItem('h404') || '{}')).best) || 0); localStorage.setItem('h404', JSON.stringify({ best: b })); } catch (e) {}
   door = L.door ? { x: L.door[1] * T, y: L.door[0] * T - 44, w: 32, h: 44 } : null; rainN = 0; rainT = 2.5; camY = Math.max(0, nr * T - H);
   state = 'play'; introT = 2.2;
 }
-// Salvataggio: "best" è il quadro più alto raggiunto, "save" è la partita da riprendere (presa all'inizio del quadro).
-function loadSave() { try { return JSON.parse(localStorage.getItem('h404')) || {}; } catch (e) { return {}; } }
-function saveGame(n) {
-  const d = loadSave(); d.best = Math.max(n, Number(d.best) || 0);
-  // Il primo quadro non sovrascrive: avviare per sbaglio una nuova partita non cancella quella salvata.
-  if (n > 0) d.save = { lvl: n, players: players.map((p) => ({ lives: p.lives, score: p.score, bombs: p.bombs })) };
-  try { localStorage.setItem('h404', JSON.stringify(d)); } catch (e) {}
-}
-function savedLvl() { const d = loadSave(); return d.save && LV[d.save.lvl] ? d.save.lvl : Number(d.best) || 0; }
-function continueGame(n) {
-  const d = loadSave(), sv = d.save && d.save.players || [];
-  // Chi era rimasto senza vite (o il secondo giocatore nuovo) riparte con 3.
-  newGame(n, savedLvl(), sv.map((q) => ({ lives: q.lives > 0 ? q.lives : 3, score: q.score || 0, bombs: q.bombs || 0 })));
-}
-function retryLevel() {
-  const d = loadSave(), sv = d.save && d.save.lvl === lvl && d.save.players || [];
-  players = players.map((old, i) => Object.assign(mkPlayer(i), { score: sv[i] ? sv[i].score : 0, bombs: sv[i] ? sv[i].bombs : 0 }));
-  startLevel(lvl);
-}
-function newGame(n, from, stats) { nPl = n; players = []; for (let i = 0; i < n; i++) players.push(Object.assign(mkPlayer(i), stats && stats[i])); if (Q.get('pu')) players.forEach((q) => { q.bombs = 3; q.sjT = q.sbT = q.imT = 60; }); const m = (Q.get('lvl') || '').match(/^(\d+)-(\d+)$/); startLevel(from != null ? from : m ? (m[1] - 1) * 10 + (m[2] - 1) : Number(Q.get('lvl')) || 0); }
+function savedBest() { try { return Number((JSON.parse(localStorage.getItem('h404') || '{}')).best) || 0; } catch (e) { return 0; } }
+function newGame(n, from) { nPl = n; players = []; for (let i = 0; i < n; i++) players.push(mkPlayer(i)); if (Q.get('pu')) players.forEach((q) => { q.bombs = 3; q.sjT = q.sbT = q.imT = 60; }); const m = (Q.get('lvl') || '').match(/^(\d+)-(\d+)$/); startLevel(from != null ? from : m ? (m[1] - 1) * 10 + (m[2] - 1) : Number(Q.get('lvl')) || 0); }
 
 // ---------- input ----------
 function nearestE(p, pref) { let best = null, bd = 1e9; enemies.forEach((e) => { if (e.dead || e.st === 'held') return; const d = Math.abs(e.x - p.x) + Math.abs(e.y - p.y) * 1.5 - (pref && e.st === 'ball' ? 200 : 0); if (d < bd) { bd = d; best = e; } }); return best; }
@@ -142,7 +124,7 @@ function input(p) {
 // ---------- logica ----------
 function hurt(p) {
   if (p.inv > 0 || p.imT > 0 || p.out) return; if (p.hold) { p.hold.st = 'ball'; p.hold.vy = -200; p.hold = null; } ghost(p.idx ? 'salomon' : 'adam', 10, p.x + 10, p.y + 30, 46, -p.face * 120, p.face); p.lives--; shake = 0.25; beep(120, 0.4, 'sawtooth', 0.06); pop(p.x + 11, p.y + 14, '#7cf');
-  if (p.lives <= 0) { p.out = true; return; } spawn(p); p.sjT = p.sbT = 0;
+  if (p.lives <= 0) { p.out = true; p.cont = 10; return; } spawn(p); p.sjT = p.sbT = 0;
 }
 function detonate(b, p) {
   if (b.dead) return; b.dead = true; if (p) p.bomb = null; const cx = b.x + 8, cy = b.y + 8, R = 105, by = { owner: p, chain: 0, vx: 0 };
@@ -295,13 +277,24 @@ function updEnemy(e, dt) {
   const wasG = e.ground; moveBody(e, dt); if (e.hitX) e.dir = -e.dir;
   if (e.ground && wasG && kn !== 'j' && kn !== 'm') { const ahead = tile(Math.floor((e.x + e.w / 2 + e.dir * 18) / T), Math.floor((e.y + e.h + 4) / T)); if (ahead === '.' && Math.random() < 0.5) e.dir = -e.dir; }
 }
+// Continua da sala giochi: chi ha finito le vite ha 10 secondi per premere il proprio numero (1 o 2).
+function contStep(dt) {
+  players.forEach((p) => {
+    if (!p.out || !(p.cont > 0)) return;
+    p.cont -= dt;
+    if (hit['Digit' + (p.idx + 1)] || hit['Numpad' + (p.idx + 1)]) { p.out = false; p.cont = 0; p.lives = 3; p.sjT = p.sbT = 0; spawn(p); beep(660, 0.3, 'triangle', 0.06); }
+  });
+}
 function update(dt) {
   if (hit.KeyM) muted = !muted;
   if (hit.KeyP && (state === 'play' || state === 'clear')) paused = !paused;
   if (paused) return;
-  if (state === 'title') { if (hit.Digit1 || hit.Enter) newGame(1, 0); if (hit.Digit2) newGame(2, 0); if (savedLvl() > 0) { if (hit.KeyC) continueGame(1); if (hit.KeyV) continueGame(2); } return; }
-  if (state === 'over' || state === 'win') { timer += dt; if (timer > 1) { if (hit.Enter) state = 'title'; else if (hit.KeyC && state === 'over') retryLevel(); } return; }
+  if (state === 'title') { if (hit.Digit1 || hit.Enter) newGame(1, 0); if (hit.Digit2) newGame(2, 0); if (savedBest() > 0) { if (hit.KeyC) newGame(1, savedBest()); if (hit.KeyV) newGame(2, savedBest()); } return; }
+  if (state === 'over' || state === 'win') { timer += dt; if (timer > 1 && hit.Enter) state = 'title'; return; }
   if (state === 'clear' || state === 'frag') { timer -= dt; if (timer <= 0) startLevel(lvl + 1); fxStep(dt); updCam(dt); return; }
+  contStep(dt);
+  // Tutti a terra: il gioco si ferma finché qualcuno continua o il conto arriva a zero.
+  if (players.every((p) => p.out)) { if (!players.some((p) => p.cont > 0)) { state = 'over'; timer = 0; } return; }
   introT -= dt; shake = Math.max(0, shake - dt);
   players.forEach((p) => updPlayer(p, dt)); enemies.forEach((e) => { if (!e.dead) updEnemy(e, dt); }); if (LV[lvl].rain) rainStep(dt); updCam(dt);
   bombsL.forEach((b) => { b.vy = Math.min(b.vy + G * dt, 700); moveBody(b, dt); b.t += dt; if (b.t > 8) detonate(b, b.o); }); bombsL = bombsL.filter((b) => !b.dead);
@@ -309,7 +302,7 @@ function update(dt) {
   bolts.forEach((b) => { if (b.g) b.vy += b.g * dt; b.x += b.vx * dt; b.y += b.vy * dt; b.life -= dt; if (tile(Math.floor(b.x / T), Math.floor(b.y / T)) === '#') b.life = 0; players.forEach((p) => { if (!p.out && b.life > 0 && ov({ x: b.x - 5, y: b.y - 5, w: 10, h: 10 }, p)) { b.life = 0; hurt(p); } }); });
   items.forEach((it) => { it.life -= dt; it.vy = Math.min(it.vy + G * dt, 500); it.vx = 0; moveBody(it, dt); if (it.life <= 0) it.dead = true; });
   shots = shots.filter((s) => s.life > 0); bolts = bolts.filter((b) => b.life > 0); items = items.filter((i) => !i.dead); enemies = enemies.filter((e) => !e.dead); fxStep(dt);
-  if (players.every((p) => p.out)) { state = 'over'; timer = 0; return; }
+  if (players.every((p) => p.out)) return;
   if (state === 'play' && !LV[lvl].boss && !LV[lvl].door && enemies.length === 0) { state = 'clear'; timer = 2.2; players.forEach((p) => { p.score += 500; }); beep(660, 0.4, 'triangle', 0.06); }
 }
 function rainStep(dt) {
@@ -401,7 +394,7 @@ function draw(tm) {
     center('HUMANITY 404', 120, 56, '#5fe0ff'); center('Principessa non trovata', 156, 18, '#8aa');
     ['L\'Intelligenza Artificiale A.I.D.A. ha rapito la principessa HUMANITY.', 'Solo i principi ADAM e SALOMON, con la loro sfera blu', 'di energia cinetica, possono entrare nella rete e salvarla.', '', 'Colpisci i robot finché finiscono in una sfera: toccala per raccoglierla,', 'poi lanciala quando vuoi! Entro 7 secondi, o il bot si risveglia.'].forEach((s, i) => center(s, 230 + i * 26, 17, '#cde'));
     center('ADAM:  frecce · SU salta · SPAZIO spara/lancia · GIÙ bomba', 440, 16, PCOL[0].body); center('SALOMON:  A D · W salta · F spara/lancia · S bomba', 468, 16, PCOL[1].body);
-    center('Premi 1 = un giocatore     2 = due giocatori', 540, 20, '#ffd23a'); if (savedLvl() > 0) center('C = continua dal quadro ' + lab(savedLvl()) + ' (1 giocatore) · V = (2 giocatori)', 570, 15, '#9fd'); spr('adam', 8, 48, 600, 78); spr('salomon', 8, 112, 600, 78); spr('princess', 0, 752, 604, 120); ctx.restore(); return;
+    center('Premi 1 = un giocatore     2 = due giocatori', 540, 20, '#ffd23a'); if (savedBest() > 0) center('C = continua dal quadro ' + lab(savedBest()) + ' (1 giocatore) · V = (2 giocatori)', 570, 15, '#9fd'); spr('adam', 8, 48, 600, 78); spr('salomon', 8, 112, 600, 78); spr('princess', 0, 752, 604, 120); ctx.restore(); return;
   }
   ctx.save(); ctx.translate(0, -Math.round(camY)); drawTiles(); items.forEach((it) => { if (it.life < 2 && Math.floor(tm * 10) % 2) return; spr('ico', { sj: 0, sb: 1, bm: 2, im: 3, life: 4 }[it.t], it.x + 9, it.y + 24, 28); });
   bombsL.forEach((b) => { const bx = b.x + 8, by = b.y + 9; ctx.fillStyle = '#16161e'; ctx.beginPath(); ctx.arc(bx, by, 9, 0, 7); ctx.fill(); ctx.strokeStyle = '#ffb24a'; ctx.lineWidth = 2; ctx.stroke(); ctx.fillStyle = Math.floor(tm * 6) % 2 ? '#ff4a3a' : '#ffd23a'; ctx.beginPath(); ctx.arc(bx + 5, by - 10, 3, 0, 7); ctx.fill(); });
@@ -414,8 +407,13 @@ function draw(tm) {
   if (introT > 0 && state === 'play') { ctx.globalAlpha = Math.min(1, introT); if (lvl % 10 === 0) center('ZONA ' + (zoneOf(lvl) + 1) + ' · ' + ZN[zoneOf(lvl)].n.toUpperCase(), H / 2 - 70, 22, '#ffd23a'); center(lab(lvl) + '  ' + LV[lvl].name, H / 2 - 20, 32, '#5fe0ff'); center(LV[lvl].boss ? 'Colpiscila finché cede. Attenzione ai suoi colpi!' : (LV[lvl].hint || 'Intrappola, raccogli e lancia le sfere'), H / 2 + 20, 18, '#cde'); ctx.globalAlpha = 1; }
   if (state === 'clear') center('QUADRO COMPLETATO!', H / 2, 40, '#ffd23a');
   if (state === 'frag') { ctx.fillStyle = 'rgba(0,10,30,.72)'; ctx.fillRect(0, 0, W, H); const z = zoneOf(lvl); center('ZONA ' + (z + 1) + ' COMPLETATA', H / 2 - 90, 34, '#5fe0ff'); center(ZN[z].n, H / 2 - 56, 20, '#cde'); center('FRAMMENTO RECUPERATO:', H / 2 - 8, 22, '#fff'); center(ZN[z].f.toUpperCase(), H / 2 + 34, 44, '#ffd23a'); spr('princess', 0, W / 2, H - 20, 150 + 22 * z); }
-  if (state === 'over') { ctx.fillStyle = 'rgba(0,0,0,.6)'; ctx.fillRect(0, 0, W, H); center('GAME OVER', H / 2 - 10, 54, '#f55'); center('A.I.D.A. ha vinto... per ora.', H / 2 + 36, 18, '#cde'); center('C = continua dal quadro ' + lab(lvl) + ' · INVIO = titolo', H / 2 + 66, 18, '#9fd'); }
+  if (state === 'over') { ctx.fillStyle = 'rgba(0,0,0,.6)'; ctx.fillRect(0, 0, W, H); center('GAME OVER', H / 2 - 10, 54, '#f55'); center('A.I.D.A. ha vinto... per ora. Premi INVIO', H / 2 + 36, 18, '#cde'); }
   if (state === 'win') { ctx.fillStyle = 'rgba(0,10,30,.75)'; ctx.fillRect(0, 0, W, H); center('A.I.D.A. SPENTA!', H / 2 - 70, 46, '#5fe0ff'); center('La principessa HUMANITY è libera.', H / 2 - 20, 22, '#fff'); center('Grazie, Adam e Salomon!', H / 2 + 14, 20, '#ffd23a'); center('Punteggio: ' + players.map((p) => PCOL[p.idx].name + ' ' + p.score).join('   '), H / 2 + 60, 16, '#cde'); center('INVIO per ricominciare', H / 2 + 100, 16, '#8aa'); spr('princess', 0, 100, 440, 230); }
+  if (state === 'play' && players.length && players.every((p) => p.out)) {
+    ctx.fillStyle = 'rgba(0,0,0,.6)'; ctx.fillRect(0, 0, W, H); center('CONTINUA?', H / 2 - 60, 46, '#ffd23a');
+    center(String(Math.ceil(Math.max(0, ...players.map((p) => p.cont || 0)))), H / 2 + 30, 80, '#fff');
+    center(players.filter((p) => p.cont > 0).map((p) => 'Premi ' + (p.idx + 1) + ' = ' + PCOL[p.idx].name).join('     '), H / 2 + 80, 20, '#9fd');
+  } else if (state === 'play') players.forEach((p) => { if (p.out && p.cont > 0) center(PCOL[p.idx].name + ': premi ' + (p.idx + 1) + ' per continuare (' + Math.ceil(p.cont) + ')', 60 + p.idx * 24, 18, '#ffd23a'); });
   if (paused) { ctx.fillStyle = 'rgba(0,0,0,.55)'; ctx.fillRect(0, 0, W, H); center('PAUSA', H / 2, 54, '#fff'); center('P = riprendi · M = suono ' + (muted ? 'spento' : 'acceso'), H / 2 + 40, 18, '#9fd'); }
   ctx.restore();
 }
