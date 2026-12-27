@@ -168,7 +168,7 @@ function updPlayer(p, dt) {
   enemies.forEach((e) => {
     if (e.dead || !ov(p, e)) return;
     if (e.st === 'ball') { if (!p.hold) { e.st = 'held'; e.owner = p; p.hold = e; p.hc = 0.25; beep(520, 0.1, 'triangle', 0.05); } }
-    else if (e.st === 'walk' && e.act !== 'stun' && ov(p, e, 4)) hurt(p);
+    else if (e.st === 'walk' && e.act !== 'stun' && !e.ch && ov(p, e, 4)) hurt(p);
   });
   if (door && I.u && state === 'play' && ov(p, door)) { state = 'clear'; timer = 2.2; players.forEach((q) => { q.score += 1000; }); beep(660, 0.4, 'triangle', 0.06); }
   items.forEach((it) => { if (it.dead || !ov(p, it)) return; it.dead = true; if (it.t === 'sj') p.sjT = 15; if (it.t === 'sb') p.sbT = 15; if (it.t === 'bm') p.bombs = Math.min(3, p.bombs + 2); if (it.t === 'im') p.imT = 20; if (it.t === 'life') p.lives = Math.min(5, p.lives + 1); p.score += 50; beep(880, 0.15, 'triangle', 0.05); text(p.x - 20, p.y - 10, { sj: 'SUPER SALTO', sb: 'SUPER PALLA', bm: 'BOMBE', im: 'IMMORTALE 20s', life: '+1 VITA' }[it.t], '#7cf'); });
@@ -299,7 +299,7 @@ function update(dt) {
   players.forEach((p) => updPlayer(p, dt)); enemies.forEach((e) => { if (!e.dead) updEnemy(e, dt); }); if (LV[lvl].rain) rainStep(dt); updCam(dt);
   bombsL.forEach((b) => { b.vy = Math.min(b.vy + G * dt, 700); moveBody(b, dt); b.t += dt; if (b.t > 8) detonate(b, b.o); }); bombsL = bombsL.filter((b) => !b.dead);
   shots.forEach((s) => { s.x += s.vx * dt; s.life -= dt; if (tile(Math.floor(s.x / T), Math.floor(s.y / T)) === '#') s.life = 0; enemies.forEach((e) => { if (!e.dead && s.life > 0 && ov({ x: s.x - (s.big ? 11 : 6), y: s.y - (s.big ? 11 : 6), w: s.big ? 22 : 12, h: s.big ? 22 : 12 }, e)) { shotHit(e, s); s.life = 0; } }); });
-  bolts.forEach((b) => { if (b.g) b.vy += b.g * dt; b.x += b.vx * dt; b.y += b.vy * dt; b.life -= dt; if (tile(Math.floor(b.x / T), Math.floor(b.y / T)) === '#') b.life = 0; players.forEach((p) => { if (!p.out && b.life > 0 && ov({ x: b.x - 5, y: b.y - 5, w: 10, h: 10 }, p)) { b.life = 0; hurt(p); } }); });
+  bolts.forEach((b) => { if (b.g) b.vy += b.g * dt; b.x += b.vx * dt; b.y += b.vy * dt; b.life -= dt; if (tile(Math.floor(b.x / T), Math.floor(b.y / T)) === '#') b.life = 0; shots.forEach((s) => { const r = s.big ? 23 : 18; if (b.life > 0 && s.life > 0 && Math.abs(s.x - b.x) < r && Math.abs(s.y - b.y) < r) { s.life = b.life = 0; pop(b.x, b.y, '#9cf'); beep(900, 0.05, 'square', 0.03); } }); players.forEach((p) => { if (!p.out && b.life > 0 && ov({ x: b.x - 5, y: b.y - 5, w: 10, h: 10 }, p)) { b.life = 0; hurt(p); } }); });
   items.forEach((it) => { it.life -= dt; it.vy = Math.min(it.vy + G * dt, 500); it.vx = 0; moveBody(it, dt); if (it.life <= 0) it.dead = true; });
   shots = shots.filter((s) => s.life > 0); bolts = bolts.filter((b) => b.life > 0); items = items.filter((i) => !i.dead); enemies = enemies.filter((e) => !e.dead); fxStep(dt);
   if (players.every((p) => p.out)) return;

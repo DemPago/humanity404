@@ -5,6 +5,7 @@ Platform arcade a schermata singola (browser), ispirato alla meccanica di Snow B
 Gioca: https://dempago.github.io/humanity404/
 
 - Adam: frecce, SU salta, SPAZIO spara/lancia · Salomon: A D, W salta, F spara/lancia
+- I tuoi colpi annullano quelli nemici. Un robot che stai congelando non fa male al contatto.
 - Colpisci i robot 3 volte: diventano una sfera. Toccala per raccoglierla, lanciala entro 7 secondi.
 - P pausa · M suono · C/V continua dal quadro salvato
 - Finite le vite: conto alla rovescia di 10 secondi, premi 1 (Adam) o 2 (Salomon) per continuare.
