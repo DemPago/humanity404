@@ -1,0 +1,225 @@
+'use strict';
+// HUMANITY 404 — prototipo. Grafica provvisoria disegnata a codice: gli sprite veri si agganciano dopo.
+(() => {
+const T = 32, COLS = 25, ROWS = 19, W = T * COLS, H = T * ROWS, G = 1600;
+const cv = document.getElementById('c'), ctx = cv.getContext('2d'); cv.width = W; cv.height = H;
+const Q = new URLSearchParams(location.search);
+const keys = {}, hit = {};
+addEventListener('keydown', (e) => { if (e.code.startsWith('Arrow') || e.code === 'Space') e.preventDefault(); if (!keys[e.code]) hit[e.code] = true; keys[e.code] = true; });
+addEventListener('keyup', (e) => { keys[e.code] = false; });
+const CTRL = [{ l: 'ArrowLeft', r: 'ArrowRight', j: 'ArrowUp', s: 'Space' }, { l: 'KeyA', r: 'KeyD', j: 'KeyW', s: 'KeyF' }];
+const rnd = (a, b) => a + Math.random() * (b - a);
+const IMG = {}; for (const k in window.SP) { const im = new Image(); im.src = 'assets/' + SP[k].f + '?v=1'; IMG[k] = im; }
+// disegna il frame f dello sheet 'key': piedi in (cx,fy), altezza di riferimento th; flip orizzontale, rotazione attorno al perno piv
+function spr(key, f, cx, fy, th, flip, rot, piv) {
+  const s = SP[key], im = IMG[key]; if (!im.complete || !im.naturalWidth) return; const k = th / s.refH;
+  ctx.save(); ctx.translate(cx, fy); if (rot) { ctx.translate(0, -piv); ctx.rotate(rot); ctx.translate(0, piv); } ctx.scale(flip ? -k : k, k);
+  ctx.drawImage(im, (f % s.cols) * s.cw, Math.floor(f / s.cols) * s.ch, s.cw, s.ch, -s.cw / 2, -s.base, s.cw, s.ch); ctx.restore();
+}
+let ac = null;
+function beep(f, d, type, v) { try { ac = ac || new AudioContext(); const o = ac.createOscillator(), g = ac.createGain(); o.type = type || 'square'; o.frequency.value = f; g.gain.value = v || 0.04; o.connect(g); g.connect(ac.destination); o.start(); g.gain.exponentialRampToValueAtTime(0.0001, ac.currentTime + d); o.stop(ac.currentTime + d); } catch (e) {} }
+
+// ---------- livelli: piattaforme '=' (si attraversano da sotto), blocchi '#', nemici w=walker j=jumper s=shooter ----------
+const LV = [
+  { name: 'Periferia della rete', plat: [[14, 3, 21], [10, 1, 9], [10, 15, 23], [6, 3, 21], [2, 1, 9], [2, 15, 23]], en: [['w', 13, 6], ['w', 13, 18], ['w', 9, 4], ['w', 5, 12]] },
+  { name: 'Server farm', plat: [[14, 3, 21], [10, 1, 9], [10, 15, 23], [6, 3, 21], [2, 1, 9], [2, 15, 23]], en: [['w', 13, 6], ['j', 13, 18], ['w', 9, 4], ['j', 9, 20], ['w', 5, 12], ['j', 1, 3]] },
+  { name: 'Cavi e sentinelle', plat: [[15, 1, 8], [15, 16, 23], [11, 6, 18], [7, 1, 8], [7, 16, 23], [3, 6, 18]], solid: [[17, 11, 13], [16, 11, 13]], en: [['s', 14, 4], ['s', 14, 20], ['w', 10, 10], ['j', 10, 15], ['w', 6, 3], ['j', 6, 20], ['w', 2, 10]] },
+  { name: 'Il nucleo della rete', plat: [[15, 2, 10], [15, 14, 22], [11, 1, 6], [11, 18, 23], [11, 9, 15], [7, 3, 21], [3, 1, 8], [3, 16, 23]], solid: [[17, 12, 12], [16, 12, 12]], en: [['s', 14, 5], ['s', 14, 20], ['w', 10, 3], ['j', 10, 20], ['w', 10, 12], ['s', 6, 6], ['j', 6, 18], ['w', 2, 4], ['w', 2, 20]] },
+  { name: 'A.I.D.A. — la Mente', boss: true, plat: [[14, 2, 7], [14, 17, 22], [10, 9, 15]], en: [] },
+];
+const PCOL = [{ name: 'ADAM', body: '#2f7bff', cape: '#1a3fa0' }, { name: 'SALOMON', body: '#3ccf7a', cape: '#1c7a45' }];
+
+let grid = [], players = [], enemies = [], shots = [], bolts = [], items = [], fx = [], state = 'title', lvl = 0, timer = 0, introT = 0, nPl = 1, shake = 0;
+const tile = (c, r) => (c < 0 || c >= COLS || r < 0 ? '#' : r >= ROWS ? '.' : grid[r][c]);
+function build(L) {
+  grid = [];
+  for (let r = 0; r < ROWS; r++) { const row = []; for (let c = 0; c < COLS; c++) row.push(r === 0 || r === ROWS - 1 || c === 0 || c === COLS - 1 ? '#' : '.'); grid.push(row); }
+  (L.plat || []).forEach(([r, a, b]) => { for (let c = a; c <= b; c++) grid[r][c] = '='; });
+  (L.solid || []).forEach(([r, a, b]) => { for (let c = a; c <= b; c++) grid[r][c] = '#'; });
+}
+function moveBody(b, dt) {
+  b.hitX = 0; b.x += b.vx * dt;
+  const top = Math.floor(b.y / T), bot = Math.floor((b.y + b.h - 0.01) / T);
+  if (b.vx > 0) { const c = Math.floor((b.x + b.w) / T); for (let r = top; r <= bot; r++) if (tile(c, r) === '#') { b.x = c * T - b.w - 0.001; b.hitX = 1; break; } }
+  else if (b.vx < 0) { const c = Math.floor(b.x / T); for (let r = top; r <= bot; r++) if (tile(c, r) === '#') { b.x = (c + 1) * T + 0.001; b.hitX = -1; break; } }
+  const py = b.y; b.y += b.vy * dt; b.ground = false;
+  const l = Math.floor(b.x / T), r2 = Math.floor((b.x + b.w - 0.01) / T);
+  if (b.vy > 0) { const row = Math.floor((b.y + b.h) / T); for (let c = l; c <= r2; c++) { const t = tile(c, row); if (t === '#' || (t === '=' && py + b.h <= row * T + 0.5)) { b.y = row * T - b.h; b.vy = 0; b.ground = true; break; } } }
+  else if (b.vy < 0) { const row = Math.floor(b.y / T); for (let c = l; c <= r2; c++) if (tile(c, row) === '#') { b.y = (row + 1) * T; b.vy = 0; break; } }
+}
+const ov = (a, b, m) => { m = m || 0; return a.x + m < b.x + b.w - m && a.x + a.w - m > b.x + m && a.y + m < b.y + b.h - m && a.y + a.h - m > b.y + m; };
+
+// ---------- creazione ----------
+function mkPlayer(i) { return { idx: i, x: 0, y: 0, w: 20, h: 30, sa: 0, vx: 0, vy: 0, face: i ? -1 : 1, ground: false, lives: 3, score: 0, inv: 0, shotCd: 0, spdT: 0, rngT: 0, powT: 0, out: false, anim: 0 }; }
+function spawn(p) { p.x = (p.idx ? 22 : 2) * T + 5; p.y = (ROWS - 1) * T - p.h; p.vx = p.vy = 0; p.inv = 2.5; }
+function mkEnemy(t, r, c) {
+  const w = t === 'boss' ? 84 : 24, h = t === 'boss' ? 96 : t === 'j' ? 28 : 30;
+  return { t, x: c * T + (T - w) / 2, y: (r + 1) * T - h, w, h, vx: 0, vy: 0, dir: Math.random() < 0.5 ? -1 : 1, st: 'walk', ch: 0, chT: 0, ballT: 0, cd: rnd(1, 2.5), bounce: 0, sf: 0, hp: t === 'boss' ? 50 : 1, maxHp: 50, flash: 0, ground: false, chain: 0, owner: null, t0: Math.random() * 9, spawnCd: 5 };
+}
+function startLevel(n) {
+  lvl = n; const L = LV[n]; build(L);
+  enemies = L.boss ? [mkEnemy('boss', ROWS - 2, 12)] : L.en.map(([t, r, c]) => mkEnemy(t, r, c));
+  shots = []; bolts = []; items = []; fx = [];
+  players.forEach((p) => { if (!p.out) spawn(p); });
+  state = 'play'; introT = 2.2;
+}
+function newGame(n) { nPl = n; players = []; for (let i = 0; i < n; i++) players.push(mkPlayer(i)); startLevel(Number(Q.get('lvl')) || 0); }
+
+// ---------- input ----------
+function nearestE(p, pref) { let best = null, bd = 1e9; enemies.forEach((e) => { if (e.dead) return; const d = Math.abs(e.x - p.x) + Math.abs(e.y - p.y) * 1.5 - (pref && e.st === 'ball' ? 200 : 0); if (d < bd) { bd = d; best = e; } }); return best; }
+function input(p) {
+  if (Q.get('auto')) {
+    const t = nearestE(p, true); if (!t) return {}; const dx = t.x - p.x, dy = t.y + t.h - (p.y + p.h);
+    const want = t.st === 'ball' ? 0 : 120;
+    return { l: dx < -want - 6, r: dx > want + 6, j: dy < -40 && p.ground && Math.random() < 0.08, s: t.st === 'walk' && Math.abs(dy) < 30 && Math.abs(dx) < 240 };
+  }
+  const k = CTRL[p.idx]; return { l: keys[k.l], r: keys[k.r], j: hit[k.j], s: keys[k.s] };
+}
+
+// ---------- logica ----------
+function hurt(p) {
+  if (p.inv > 0 || p.out) return; ghost(p.idx ? 'salomon' : 'adam', 10, p.x + 10, p.y + 30, 46, -p.face * 120, p.face); p.lives--; shake = 0.25; beep(120, 0.4, 'sawtooth', 0.06); pop(p.x + 11, p.y + 14, '#7cf');
+  if (p.lives <= 0) { p.out = true; return; } spawn(p); p.spdT = p.rngT = p.powT = 0;
+}
+function ghost(key, f, x, y, th, vx, face) { fx.push({ k: 'spr', key, f, x, y, th, vx, vy: -330, rot: 0, vr: vx < 0 ? -6 : 6, face: face < 0, life: 1.1 }); }
+function burst(x, y, th) { fx.push({ k: 'burst', x, y, th: th || 40, life: 0.35, l0: 0.35 }); }
+function pop(x, y, col) { for (let i = 0; i < 14; i++) fx.push({ k: 'p', x, y, vx: rnd(-160, 160), vy: rnd(-220, 60), life: rnd(0.3, 0.7), col }); }
+function text(x, y, s, col) { fx.push({ k: 't', x, y, vy: -40, life: 0.9, s, col: col || '#fff' }); }
+function dropItem(x, y) { if (Math.random() > 0.28) return; const t = ['spd', 'rng', 'pow', 'life'][Math.floor(Math.random() * (Math.random() < 0.1 ? 4 : 3))]; items.push({ t, x: x - 9, y: y - 9, w: 18, h: 18, vx: 0, vy: -200, life: 9 }); }
+function killBot(e, by) {
+  if (e.dead) return; e.dead = true; ghost(EK[e.t][0], e.t === 'w' ? 7 : e.t === 'j' ? 3 : 7, e.x + 12, e.y + 30, EK[e.t][1], (by.vx || 0) * 0.6, 1); burst(e.x + 12, e.y + 14, 44); const o = by.owner; by.chain++; const pts = Math.min(1600, 100 * 2 ** (by.chain - 1));
+  if (o) o.score += pts; text(e.x, e.y, '+' + pts, '#ffd23a'); pop(e.x + 12, e.y + 13, '#ff6a3a'); dropItem(e.x + 12, e.y + 13); beep(220, 0.2, 'square', 0.05);
+}
+function shotHit(e, s) {
+  if (e.t === 'boss') { e.hp--; e.flash = 0.1; if (e.hp <= 0) bossDown(e, s.o); return; }
+  if (e.st !== 'walk') return; e.ch++; e.chT = 3; e.flash = 0.12; beep(500 + e.ch * 120, 0.08, 'triangle', 0.05);
+  if (e.ch >= (s.o.powT > 0 ? 2 : 3)) { e.st = 'ball'; e.ballT = 7; e.vx = 0; e.owner = s.o; }
+}
+function bossDown(e, o) { e.dead = true; fx.push({ k: 'spr', key: 'boss', f: 3, x: e.x + e.w / 2, y: e.y + e.h, th: 100, vx: 0, vy: 0, rot: 0, vr: 0, face: false, life: 99, still: true }); o.score += 5000; for (let i = 0; i < 6; i++) pop(e.x + rnd(0, e.w), e.y + rnd(0, e.h), '#ff9a3a'); beep(80, 0.8, 'sawtooth', 0.08); enemies.forEach((x) => { if (x !== e) x.dead = true; }); state = 'win'; timer = 0; }
+function updPlayer(p, dt) {
+  if (p.out) return; const I = input(p), sp = p.spdT > 0 ? 235 : 165;
+  p.inv = Math.max(0, p.inv - dt); p.sa -= dt; p.shotCd -= dt; p.spdT -= dt; p.rngT -= dt; p.powT -= dt;
+  p.vx = (I.r ? sp : 0) - (I.l ? sp : 0); if (I.r && !I.l) p.face = 1; if (I.l && !I.r) p.face = -1; if (p.vx) p.anim += dt * 12;
+  if (I.j && p.ground) { p.vy = -690; beep(330, 0.1, 'triangle', 0.03); }
+  p.vy = Math.min(p.vy + G * dt, 720); moveBody(p, dt);
+  if (I.s && p.shotCd <= 0) { p.shotCd = 0.26; p.sa = 0.22; shots.push({ x: p.x + 11 + p.face * 12, y: p.y + 13, vx: p.face * 470, life: p.rngT > 0 ? 0.6 : 0.3, o: p }); beep(700, 0.07, 'square', 0.03); }
+  enemies.forEach((e) => {
+    if (e.dead || !ov(p, e)) return;
+    if (e.st === 'ball') { e.st = 'roll'; e.owner = p; e.vx = (p.x + 11 < e.x + e.w / 2 ? 1 : -1) * 330; e.bounce = 0; e.chain = 0; beep(180, 0.15, 'square', 0.05); }
+    else if (e.st === 'walk' && ov(p, e, 4)) hurt(p);
+  });
+  items.forEach((it) => { if (it.dead || !ov(p, it)) return; it.dead = true; if (it.t === 'spd') p.spdT = 12; if (it.t === 'rng') p.rngT = 12; if (it.t === 'pow') p.powT = 12; if (it.t === 'life') p.lives = Math.min(5, p.lives + 1); p.score += 50; beep(880, 0.15, 'triangle', 0.05); text(p.x, p.y - 10, it.t === 'life' ? '+1 VITA' : 'POTENZIATO', '#7cf'); });
+}
+function updEnemy(e, dt) {
+  e.flash = Math.max(0, e.flash - dt); e.sf -= dt; e.vy = Math.min(e.vy + G * dt, 720);
+  if (e.ch > 0) { e.chT -= dt; if (e.chT <= 0) e.ch = 0; }
+  if (e.st === 'ball') { e.vx = 0; moveBody(e, dt); e.ballT -= dt; if (e.ballT <= 0) { e.st = 'walk'; e.ch = 0; } return; }
+  if (e.st === 'roll') {
+    moveBody(e, dt); if (e.hitX) { e.vx = -e.vx; e.bounce++; beep(150, 0.08, 'square', 0.04); }
+    enemies.forEach((o) => { if (o === e || o.dead || !ov(e, o)) return; if (o.t === 'boss') { o.hp -= 4; o.flash = 0.3; e.bounce = 99; if (o.hp <= 0) bossDown(o, e.owner); } else killBot(o, e); });
+    if (e.bounce >= 5) { e.dead = true; if (e.owner) { e.owner.score += 100 * 2 ** e.chain; text(e.x, e.y, '+' + 100 * 2 ** e.chain, '#ffd23a'); } pop(e.x + 12, e.y + 13, '#7cf'); burst(e.x + 12, e.y + 14, 50); dropItem(e.x + 12, e.y + 13); }
+    return;
+  }
+  const pl = players.filter((p) => !p.out), near = pl.sort((a, b) => Math.abs(a.x - e.x) - Math.abs(b.x - e.x))[0];
+  e.cd -= dt;
+  if (e.t === 'boss') {
+    e.vx = e.dir * 55; moveBody(e, dt); if (e.hitX) e.dir = -e.dir;
+    e.spawnCd -= dt; if (e.spawnCd <= 0 && enemies.length < 5) { e.spawnCd = 7; const b = mkEnemy('w', ROWS - 2, e.dir > 0 ? 1 : 23); enemies.push(b); }
+    if (e.cd <= 0 && near) { e.cd = 1.8; e.sf = 0.35; const ax = near.x - e.x, ay = near.y - e.y, d = Math.hypot(ax, ay) || 1; for (const a of [-0.3, 0, 0.3]) { const c = Math.cos(a), s = Math.sin(a), vx = ax / d * 260, vy = ay / d * 260; bolts.push({ x: e.x + e.w / 2, y: e.y + 30, vx: vx * c - vy * s, vy: vx * s + vy * c, life: 4 }); } beep(260, 0.2, 'sawtooth', 0.04); }
+    return;
+  }
+  if (e.t === 'w') {
+    e.vx = e.dir * 62; if (e.ground && near && near.y + 28 < e.y - 10 && Math.abs(near.x - e.x) < 40 && Math.random() < 0.02) e.vy = -690;
+  } else if (e.t === 'j') {
+    e.vx = e.ground ? 0 : e.dir * 95; if (e.ground && e.cd <= 0) { e.cd = rnd(0.8, 1.6); e.vy = -(near && near.y < e.y - 40 ? 690 : 460); if (near) e.dir = near.x > e.x ? 1 : -1; }
+  } else if (e.t === 's') {
+    e.vx = e.cd < 0.5 ? 0 : e.dir * 42;
+    if (e.cd <= 0 && near) { e.cd = rnd(2, 3); e.sf = 0.3; const d = near.x > e.x ? 1 : -1; e.dir = d; bolts.push({ x: e.x + 12, y: e.y + 12, vx: d * 240, vy: 0, life: 3 }); beep(300, 0.1, 'sawtooth', 0.03); }
+  }
+  const wasG = e.ground; moveBody(e, dt); if (e.hitX) e.dir = -e.dir;
+  if (e.ground && wasG && e.t !== 'j') { const ahead = tile(Math.floor((e.x + e.w / 2 + e.dir * 18) / T), Math.floor((e.y + e.h + 4) / T)); if (ahead === '.' && Math.random() < 0.5) e.dir = -e.dir; }
+}
+function update(dt) {
+  if (state === 'title') { if (hit.Digit1 || hit.Enter) newGame(1); if (hit.Digit2) newGame(2); return; }
+  if (state === 'over' || state === 'win') { timer += dt; if (timer > 1 && hit.Enter) state = 'title'; return; }
+  if (state === 'clear') { timer -= dt; if (timer <= 0) startLevel(lvl + 1); fxStep(dt); return; }
+  introT -= dt; shake = Math.max(0, shake - dt);
+  players.forEach((p) => updPlayer(p, dt)); enemies.forEach((e) => { if (!e.dead) updEnemy(e, dt); });
+  shots.forEach((s) => { s.x += s.vx * dt; s.life -= dt; if (tile(Math.floor(s.x / T), Math.floor(s.y / T)) === '#') s.life = 0; enemies.forEach((e) => { if (!e.dead && s.life > 0 && ov({ x: s.x - 6, y: s.y - 6, w: 12, h: 12 }, e)) { shotHit(e, s); s.life = 0; } }); });
+  bolts.forEach((b) => { b.x += b.vx * dt; b.y += b.vy * dt; b.life -= dt; if (tile(Math.floor(b.x / T), Math.floor(b.y / T)) === '#') b.life = 0; players.forEach((p) => { if (!p.out && b.life > 0 && ov({ x: b.x - 5, y: b.y - 5, w: 10, h: 10 }, p)) { b.life = 0; hurt(p); } }); });
+  items.forEach((it) => { it.life -= dt; it.vy = Math.min(it.vy + G * dt, 500); it.vx = 0; moveBody(it, dt); if (it.life <= 0) it.dead = true; });
+  shots = shots.filter((s) => s.life > 0); bolts = bolts.filter((b) => b.life > 0); items = items.filter((i) => !i.dead); enemies = enemies.filter((e) => !e.dead); fxStep(dt);
+  if (players.every((p) => p.out)) { state = 'over'; timer = 0; return; }
+  if (state === 'play' && !LV[lvl].boss && enemies.length === 0) { state = 'clear'; timer = 2.2; players.forEach((p) => { p.score += 500; }); beep(660, 0.4, 'triangle', 0.06); }
+}
+function fxStep(dt) { fx.forEach((f) => { f.life -= dt; if (f.still) return; f.x += (f.vx || 0) * dt; f.y += f.vy * dt; if (f.k === 'p' || f.k === 'spr') f.vy += (f.k === 'p' ? 700 : 900) * dt; if (f.k === 'spr') f.rot += f.vr * dt; }); fx = fx.filter((f) => f.life > 0); }
+
+// ---------- disegno (provvisorio) ----------
+const rain = Array.from({ length: 36 }, (_, i) => ({ x: i * 22 + 6, y: Math.random() * H, s: rnd(20, 60), t: Array.from({ length: 22 }, () => (Math.random() < 0.5 ? '0' : '1')).join('\n') }));
+function drawBG(tm) {
+  const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#07122a'); g.addColorStop(1, '#0b0820'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  ctx.font = '12px monospace'; ctx.fillStyle = 'rgba(60,200,255,.07)'; rain.forEach((r) => { const y = (r.y + tm * r.s) % (H + 300) - 300; r.t.split('\n').forEach((ch, i) => ctx.fillText(ch, r.x, y + i * 16)); });
+  ctx.strokeStyle = 'rgba(60,160,255,.06)'; ctx.lineWidth = 1; for (let x = 0; x < W; x += T) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); } for (let y = 0; y < H; y += T) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
+}
+function drawTiles() {
+  for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
+    const t = grid[r][c], x = c * T, y = r * T;
+    if (t === '#') { ctx.fillStyle = '#1b2440'; ctx.fillRect(x, y, T, T); ctx.fillStyle = '#26335c'; ctx.fillRect(x + 2, y + 2, T - 4, T - 4); ctx.strokeStyle = '#3fd0ff'; ctx.globalAlpha = 0.5; ctx.strokeRect(x + 0.5, y + 0.5, T - 1, T - 1); ctx.globalAlpha = 1; ctx.fillStyle = '#3fd0ff'; ctx.fillRect(x + 6, y + 14, 8, 2); ctx.fillRect(x + 14, y + 14, 2, 8); }
+    else if (t === '=') { ctx.fillStyle = '#2d3a6b'; ctx.fillRect(x, y, T, 10); ctx.fillStyle = '#5fe0ff'; ctx.fillRect(x, y, T, 3); ctx.fillStyle = 'rgba(95,224,255,.25)'; ctx.fillRect(x, y + 3, T, 3); }
+  }
+}
+function drawPlayer(p, tm) {
+  if (p.out) return; if (p.inv > 0 && Math.floor(tm * 14) % 2) return; const key = p.idx ? 'salomon' : 'adam', cx = p.x + p.w / 2, fy = p.y + p.h, f = p.face < 0;
+  let fr = 0; if (state === 'clear' || state === 'win') fr = 11; else if (p.sa > 0) fr = 9; else if (!p.ground) fr = p.vy < 0 ? 6 : 7; else if (Math.abs(p.vx) > 1) fr = 2 + (Math.floor(p.anim) % 4); else fr = Math.floor(tm * 1.6) % 7 === 0 ? 1 : 0;
+  if (p.inv > 0) { ctx.globalAlpha = 0.5; spr('fx', 0, cx, fy + 8, 64, 0, 0, 32); ctx.globalAlpha = 1; }
+  spr(key, fr, cx, fy + 1, 46, f);
+  if (p.powT > 0 || p.rngT > 0 || p.spdT > 0) { ctx.strokeStyle = '#7cf'; ctx.globalAlpha = 0.5; ctx.beginPath(); ctx.arc(cx, p.y + 14, 24, 0, 7); ctx.stroke(); ctx.globalAlpha = 1; }
+}
+const EK = { w: ['walker', 34], j: ['js', 26], s: ['js', 26], boss: ['boss', 100] };
+function drawBot(e, tm) {
+  const [key, th] = EK[e.t], cx = e.x + e.w / 2, fy = e.y + e.h + 1, f = e.dir < 0; let fr = 0;
+  const FR = { w: { walk: 0, ball: 5, hit: 6 }, j: { walk: 0, ball: 2, hit: 3 }, s: { walk: 4, ball: 6, hit: 7 }, boss: { walk: 0, ball: 0, hit: 2 } }[e.t];
+  if (e.st === 'ball' || e.st === 'roll') {
+    const wob = e.st === 'ball' && e.ballT < 2 ? Math.sin(tm * 40) * 2 : 0; spr(key, FR.ball, cx + wob, e.y + e.h + 5, th, 0, e.st === 'roll' ? tm * 10 * Math.sign(e.vx) : 0, 19); return;
+  }
+  if (e.t === 'w') fr = e.flash > 0 ? FR.hit : Math.floor(tm * 8 + e.t0) % 4;
+  else if (e.t === 'j') fr = e.flash > 0 ? FR.hit : e.ground ? 0 : 1;
+  else if (e.t === 's') fr = e.flash > 0 ? FR.hit : e.sf > 0 ? 5 : 4;
+  else fr = e.flash > 0 ? 2 : e.sf > 0 ? 1 : 0;
+  spr(key, fr, cx, fy, th, f);
+  if (e.ch > 0) { ctx.globalAlpha = 0.2 + e.ch * 0.15; spr('fx', 0, cx, e.y + e.h + 6, 40, 0, 0, 20); ctx.globalAlpha = 1; }
+}
+function drawHUD() {
+  ctx.font = 'bold 16px monospace'; ctx.textBaseline = 'middle';
+  players.forEach((p, i) => { const x = i ? W - 250 : 12; ctx.fillStyle = PCOL[i].body; ctx.fillText(PCOL[i].name, x, 16); ctx.fillStyle = '#fff'; ctx.fillText(String(p.score).padStart(7, '0'), x + 80, 16); ctx.fillStyle = '#ff5a7a'; ctx.fillText('♥'.repeat(Math.max(0, p.lives)), x + 160, 16); });
+  ctx.fillStyle = '#8fe'; ctx.textAlign = 'center'; ctx.fillText('QUADRO ' + (lvl + 1) + (LV[lvl].boss ? ' · BOSS' : ''), W / 2, 16); ctx.textAlign = 'left';
+  const b = enemies.find((e) => e.t === 'boss'); if (b) { ctx.fillStyle = '#300'; ctx.fillRect(W / 2 - 150, H - 28, 300, 10); ctx.fillStyle = '#f33'; ctx.fillRect(W / 2 - 150, H - 28, 300 * Math.max(0, b.hp) / b.maxHp, 10); }
+}
+function center(s, y, size, col) { ctx.font = 'bold ' + size + 'px monospace'; ctx.fillStyle = col || '#fff'; ctx.textAlign = 'center'; ctx.fillText(s, W / 2, y); ctx.textAlign = 'left'; }
+function draw(tm) {
+  ctx.save(); if (shake > 0) ctx.translate(rnd(-3, 3), rnd(-3, 3)); drawBG(tm);
+  if (state === 'title') {
+    center('HUMANITY 404', 120, 56, '#5fe0ff'); center('Principessa non trovata', 156, 18, '#8aa');
+    ['L\'Intelligenza Artificiale A.I.D.A. ha rapito la principessa HUMANITY.', 'Solo i principi ADAM e SALOMON, con la loro sfera blu', 'di energia cinetica, possono entrare nella rete e salvarla.', '', 'Colpisci i robot finché restano intrappolati nella sfera,', 'poi spingila: rotola e travolge tutti i bot sul suo cammino!'].forEach((s, i) => center(s, 230 + i * 26, 17, '#cde'));
+    center('ADAM:  frecce · SU salta · SPAZIO spara', 440, 16, PCOL[0].body); center('SALOMON:  A D · W salta · F spara', 468, 16, PCOL[1].body);
+    center('Premi 1 = un giocatore     2 = due giocatori', 540, 20, '#ffd23a'); spr('adam', 8, 48, 600, 78); spr('salomon', 8, 112, 600, 78); spr('princess', 0, 752, 604, 120); ctx.restore(); return;
+  }
+  drawTiles(); items.forEach((it) => { if (it.life < 2 && Math.floor(tm * 10) % 2) return; spr('fx', { spd: 5, rng: 6, pow: 7, life: 8 }[it.t], it.x + 9, it.y + 9 + 13, 26 * 143 / 143 * 0.95 / 0.95); });
+  enemies.forEach((e) => drawBot(e, tm)); players.forEach((p) => drawPlayer(p, tm));
+  shots.forEach((s) => spr('fx', 3, s.x, s.y + 11, 30, s.vx < 0));
+  bolts.forEach((b) => spr('fx', 4, b.x, b.y + 9, 24, b.vx < 0, Math.atan2(b.vy, Math.abs(b.vx)) * (b.vx < 0 ? -1 : 1), 9));
+  fx.forEach((f) => { if (f.k === 'spr') { ctx.globalAlpha = Math.min(1, f.life * 2); spr(f.key, f.f, f.x, f.y, f.th, f.face, f.rot, f.th * 0.5); ctx.globalAlpha = 1; } else if (f.k === 'burst') { const a = 1 - f.life / f.l0; ctx.globalAlpha = 1 - a * a; spr('fx', 9, f.x, f.y + f.th * (0.25 + a * 0.2), f.th * (0.6 + a * 0.9)); ctx.globalAlpha = 1; } else if (f.k === 'p') { ctx.fillStyle = f.col; ctx.globalAlpha = Math.min(1, f.life * 2); ctx.fillRect(f.x, f.y, 4, 4); ctx.globalAlpha = 1; } else { ctx.font = 'bold 14px monospace'; ctx.fillStyle = f.col; ctx.fillText(f.s, f.x, f.y); } });
+  drawHUD();
+  if (introT > 0 && state === 'play') { ctx.globalAlpha = Math.min(1, introT); center(LV[lvl].name, H / 2 - 20, 34, '#5fe0ff'); center(LV[lvl].boss ? 'Colpiscila finché cede. Attenzione ai suoi colpi!' : 'Intrappola i bot e travolgili', H / 2 + 20, 18, '#cde'); ctx.globalAlpha = 1; }
+  if (state === 'clear') center('QUADRO COMPLETATO!', H / 2, 40, '#ffd23a');
+  if (state === 'over') { ctx.fillStyle = 'rgba(0,0,0,.6)'; ctx.fillRect(0, 0, W, H); center('GAME OVER', H / 2 - 10, 54, '#f55'); center('A.I.D.A. ha vinto... per ora. Premi INVIO', H / 2 + 36, 18, '#cde'); }
+  if (state === 'win') { ctx.fillStyle = 'rgba(0,10,30,.75)'; ctx.fillRect(0, 0, W, H); center('A.I.D.A. SPENTA!', H / 2 - 70, 46, '#5fe0ff'); center('La principessa HUMANITY è libera.', H / 2 - 20, 22, '#fff'); center('Grazie, Adam e Salomon!', H / 2 + 14, 20, '#ffd23a'); center('Punteggio: ' + players.map((p) => PCOL[p.idx].name + ' ' + p.score).join('   '), H / 2 + 60, 16, '#cde'); center('INVIO per ricominciare', H / 2 + 100, 16, '#8aa'); spr('princess', 0, 100, 440, 230); }
+  ctx.restore();
+}
+let last = performance.now();
+function frame(t) { const dt = Math.min(0.033, (t - last) / 1000); last = t; update(dt); draw(t / 1000); for (const k in hit) delete hit[k]; requestAnimationFrame(frame); }
+if (Q.get('p') || Q.get('auto')) newGame(Number(Q.get('p')) || 1);
+if (Q.get('sim')) for (let i = 0; i < Number(Q.get('sim')) * 60; i++) update(1 / 60);
+if (Q.get('dbg')) setInterval(() => console.log('DBG ' + JSON.stringify({ st: state, introT: +introT.toFixed(2), tm: Math.round(performance.now()), pl: players.map((p) => [Math.round(p.x), Math.round(p.y), p.inv.toFixed(1), p.out, p.lives]), en: enemies.length })), 1000);
+requestAnimationFrame(frame);
+})();
