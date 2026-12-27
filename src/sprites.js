@@ -1,5 +1,6 @@
 // generato da tools/sheet.py
 window.SP = {
+  cont: { f: 'ch/cont.webp', cols: 6, cw: 250, ch: 469, base: 463, refH: 459 },
   forg1: { f: 'ch/forg1.webp', cols: 8, cw: 150, ch: 155, base: 148, refH: 125 },
   forg2: { f: 'ch/forg2.webp', cols: 8, cw: 170, ch: 180, base: 166, refH: 122 },
   pan1: { f: 'ch/pan1.webp', cols: 8, cw: 148, ch: 182, base: 160, refH: 144 },

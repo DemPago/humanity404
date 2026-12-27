@@ -100,6 +100,13 @@ function drawHUD() {
   if (LV[lvl].rain) { ctx.fillStyle = '#ffb27a'; ctx.fillText('ONDATA ' + Math.min(4, Math.ceil(rainN / 5)) + '/4 · SALI ALLA PORTA', W / 2, 46); } ctx.textAlign = 'left';
   const b = enemies.find((e) => e.t === 'boss'); if (b) { ctx.fillStyle = '#300'; ctx.fillRect(W / 2 - 150, H - 28, 300, 10); ctx.fillStyle = '#f33'; ctx.fillRect(W / 2 - 150, H - 28, 300 * Math.max(0, b.hp) / b.maxHp, 10); }
 }
+// Principessa in gabbia: un disegno ogni due secondi (9, 7, 5, 3, 1) e l'ultimo per il game over.
+// La cifra del display e' scritta sopra quella disegnata, cosi' compaiono anche i numeri pari.
+function drawCage(n) {
+  const fy = 546, th = 450, y = fy - th * 0.879;
+  spr('cont', n > 0 ? Math.min(4, Math.max(0, Math.floor((9 - n) / 2))) : 5, W / 2, fy, th);
+  ctx.fillStyle = '#1b0508'; ctx.fillRect(W / 2 - 30, y - 17, 60, 34); center(String(n), y + 11, 32, '#ff4a3a');
+}
 function center(s, y, size, col) { ctx.font = 'bold ' + size + 'px monospace'; ctx.fillStyle = col || '#fff'; ctx.textAlign = 'center'; ctx.fillText(s, W / 2, y); ctx.textAlign = 'left'; }
 function draw(tm) {
   ctx.save(); if (shake > 0) ctx.translate(rnd(-3, 3), rnd(-3, 3)); drawBG(tm);
@@ -125,12 +132,11 @@ function draw(tm) {
   if (introT > 0 && state === 'play') { ctx.globalAlpha = Math.min(1, introT); if (lvl % 10 === 0) center('ZONA ' + (zoneOf(lvl) + 1) + ' · ' + ZN[zoneOf(lvl)].n.toUpperCase(), H / 2 - 70, 22, '#ffd23a'); center(lab(lvl) + '  ' + LV[lvl].name, H / 2 - 20, 32, '#5fe0ff'); center(LV[lvl].hint || 'Intrappola, raccogli e lancia le sfere', H / 2 + 20, 18, '#cde'); ctx.globalAlpha = 1; }
   if (state === 'clear') center('QUADRO COMPLETATO!', H / 2, 40, '#ffd23a');
   if (state === 'frag') { ctx.fillStyle = 'rgba(0,10,30,.72)'; ctx.fillRect(0, 0, W, H); const z = zoneOf(lvl); center('ZONA ' + (z + 1) + ' COMPLETATA', H / 2 - 90, 34, '#5fe0ff'); center(ZN[z].n, H / 2 - 56, 20, '#cde'); center('FRAMMENTO RECUPERATO:', H / 2 - 8, 22, '#fff'); center(ZN[z].f.toUpperCase(), H / 2 + 34, 44, '#ffd23a'); spr('princess', 0, W / 2, H - 20, 150 + 22 * z); }
-  if (state === 'over') { ctx.fillStyle = 'rgba(0,0,0,.6)'; ctx.fillRect(0, 0, W, H); center('GAME OVER', H / 2 - 10, 54, '#f55'); center('A.I.D.A. ha vinto... per ora. Premi INVIO', H / 2 + 36, 18, '#cde'); }
+  if (state === 'over') { ctx.fillStyle = 'rgba(0,0,0,.75)'; ctx.fillRect(0, 0, W, H); drawCage(0); center('A.I.D.A. ha vinto... per ora. Premi INVIO', 585, 18, '#cde'); }
   if (state === 'win') { ctx.fillStyle = 'rgba(0,10,30,.75)'; ctx.fillRect(0, 0, W, H); center('A.I.D.A. SPENTA!', H / 2 - 70, 46, '#5fe0ff'); center('La principessa HUMANITY è libera.', H / 2 - 20, 22, '#fff'); center('Grazie, Adam e Salomon!', H / 2 + 14, 20, '#ffd23a'); center('Punteggio: ' + players.map((p) => PCOL[p.idx].name + ' ' + p.score).join('   '), H / 2 + 60, 16, '#cde'); center('INVIO per ricominciare', H / 2 + 100, 16, '#8aa'); spr('princess', 0, 100, 440, 230); }
   if (state === 'play' && players.length && players.every((p) => p.out)) {
-    ctx.fillStyle = 'rgba(0,0,0,.6)'; ctx.fillRect(0, 0, W, H); center('CONTINUA?', H / 2 - 60, 46, '#ffd23a');
-    center(String(Math.ceil(Math.max(0, ...players.map((p) => p.cont || 0)))), H / 2 + 30, 80, '#fff');
-    center(nPl === 1 ? 'Premi 1 per continuare' : players.filter((p) => p.cont > 0).map((p) => PCOL[p.idx].name + ': premi ' + (p.idx + 1)).join('     '), H / 2 + 80, 20, '#9fd');
+    ctx.fillStyle = 'rgba(0,0,0,.75)'; ctx.fillRect(0, 0, W, H); drawCage(Math.ceil(Math.max(0, ...players.map((p) => p.cont || 0))));
+    center(nPl === 1 ? 'Premi 1 per continuare' : players.filter((p) => p.cont > 0).map((p) => PCOL[p.idx].name + ': premi ' + (p.idx + 1)).join('     '), 582, 20, '#9fd');
   } else if (state === 'play') players.forEach((p) => { if (p.out && p.cont > 0) center(PCOL[p.idx].name + ': premi ' + (p.idx + 1) + ' per continuare (' + Math.ceil(p.cont) + ')', 60 + p.idx * 24, 18, '#ffd23a'); });
   if (paused) { ctx.fillStyle = 'rgba(0,0,0,.55)'; ctx.fillRect(0, 0, W, H); center('PAUSA', H / 2, 54, '#fff'); center('P = riprendi · M = suono ' + (muted ? 'spento' : 'acceso') + ' · N = musica ' + (musicOn ? 'accesa' : 'spenta'), H / 2 + 40, 18, '#9fd'); }
   ctx.restore();
