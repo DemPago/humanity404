@@ -27,7 +27,7 @@ function updDrone(e, dt, near) {
   if (!e.bx) { const d = e.x + e.w / 2 < W / 2 ? 1 : -1; e.bx = e.x; e.by = e.y; e.ax = e.x; e.tx = Math.max(T, Math.min(W - T - e.w, e.x + d * 260)); e.wait = 0; }
   if (e.wait > 0) {
     e.wait -= dt; if (near) e.dir = near.x > e.x ? 1 : -1;
-    if (!e.shot && e.wait <= 0.4 && near) { e.shot = true; const dx = near.x - e.x, dy = near.y - e.y, d = Math.hypot(dx, dy) || 1; e.sf = 0.4; bolts.push({ x: e.x + 15, y: e.y + 14, vx: dx / d * 250, vy: dy / d * 250, life: 3 }); beep(350, 0.12, 'sawtooth', 0.03); }
+    if (!e.shot && e.wait <= 0.4 && near) { e.shot = true; const dx = near.x - e.x, dy = near.y - e.y, d = Math.hypot(dx, dy) || 1; e.sf = 0.4; bolts.push({ x: e.x + 15, y: e.y + 14, vx: dx / d * 250, vy: dy / d * 250, life: 3, k: 'drone' }); beep(350, 0.12, 'sawtooth', 0.03); }
     return;
   }
   const dir = e.tx > e.x ? 1 : -1, nx = e.x + dir * Math.min(110 * dt, Math.abs(e.tx - e.x)); e.dir = dir;
@@ -42,7 +42,7 @@ function updHang(e, dt, near) {
   if (near && e.cd <= 0 && near.y > e.y && Math.abs(near.x + 10 - (e.x + e.w / 2)) < 40) { e.hang = false; e.sf = 0.5; e.vy = 120; e.cd = 2; }
 }
 // Onde d'urto rasoterra nelle due direzioni.
-function waves(e, sp) { shake = 0.3; beep(70, 0.3, 'sawtooth', 0.08); for (const d of [-1, 1]) bolts.push({ x: e.x + e.w / 2 + d * 20, y: e.y + e.h - 8, vx: d * sp, vy: 0, life: 2.4 }); }
+function waves(e, sp) { shake = 0.3; beep(70, 0.3, 'sawtooth', 0.08); for (const d of [-1, 1]) bolts.push({ x: e.x + e.w / 2 + d * 20, y: e.y + e.h - 8, vx: d * sp, vy: 0, life: 2.4, k: 'wave' }); }
 const toward = (e, near) => { if (near) e.dir = near.x + 10 > e.x + e.w / 2 ? 1 : -1; };
 function walk(e, dt, near, sp) { toward(e, near); e.vx = e.dir * sp; moveBody(e, dt); }
 const MINI_AI = [
@@ -60,7 +60,7 @@ const MINI_AI = [
   // 3 Vigile Capo: fermo, si teletrasporta e spara un colpo dritto.
   (e, dt, near) => {
     e.vx = 0; moveBody(e, dt);
-    if (e.act === 'laser') { e.actT -= dt; if (e.actT < 0.45 && !e.did) { e.did = true; bolts.push({ x: e.x + e.w / 2 + e.dir * 24, y: e.y + 26, vx: e.dir * 420, vy: 0, life: 2.5 }); beep(500, 0.2, 'sawtooth', 0.05); } if (e.actT <= 0) { e.act = null; e.cd = 1.4; } return; }
+    if (e.act === 'laser') { e.actT -= dt; if (e.actT < 0.45 && !e.did) { e.did = true; bolts.push({ x: e.x + e.w / 2 + e.dir * 24, y: e.y + 26, vx: e.dir * 420, vy: 0, life: 2.5, k: 'laser' }); beep(500, 0.2, 'sawtooth', 0.05); } if (e.actT <= 0) { e.act = null; e.cd = 1.4; } return; }
     toward(e, near);
     if (e.cd <= 0) {
       const spots = [[17, 3], [17, 20], [14, 12], [11, 6], [11, 17]].filter(([r, c]) => !near || Math.abs(c * T - near.x) > 140 || Math.abs(r * T - near.y) > 100), [r, c] = spots[Math.floor(Math.random() * spots.length)];
@@ -75,7 +75,7 @@ const MINI_AI = [
   },
   // 5 Cavaliere Corrotto: si tiene a distanza e lancia tre bombe a parabola.
   (e, dt, near) => {
-    if (e.act === 'laser') { e.actT -= dt; e.vx = 0; moveBody(e, dt); if (e.actT < 0.45 && !e.did) { e.did = true; for (const v of [110, 200, 290]) bolts.push({ x: e.x + e.w / 2, y: e.y + 10, vx: e.dir * v, vy: -420, g: 650, life: 3.5 }); beep(160, 0.3, 'square', 0.05); } if (e.actT <= 0) { e.act = null; e.cd = rnd(2, 2.6); } return; }
+    if (e.act === 'laser') { e.actT -= dt; e.vx = 0; moveBody(e, dt); if (e.actT < 0.45 && !e.did) { e.did = true; for (const v of [110, 200, 290]) bolts.push({ x: e.x + e.w / 2, y: e.y + 10, vx: e.dir * v, vy: -420, g: 650, life: 3.5, k: 'bomb' }); beep(160, 0.3, 'square', 0.05); } if (e.actT <= 0) { e.act = null; e.cd = rnd(2, 2.6); } return; }
     toward(e, near); const d = near ? Math.abs(near.x - e.x) : 250; e.vx = d < 200 ? -e.dir * 75 : d > 320 ? e.dir * 75 : 0; moveBody(e, dt);
     if (e.cd <= 0) { e.act = 'laser'; e.actT = 0.9; e.did = false; }
   },
@@ -105,7 +105,7 @@ const BOSS_MOVE = [
     if (e.cd <= 0 && near) {
       const xs = [3, 12, 21].map((c) => c * T - e.w / 2 + 16).filter((x) => Math.abs(x - near.x) > 170);
       burst(e.x + 50, e.y + 50, 60); e.x = Math.max(T, Math.min(W - T - e.w, xs[Math.floor(Math.random() * xs.length)])); e.y = (nr - 1) * T - e.h; e.vy = 0; burst(e.x + 50, e.y + 50, 60);
-      e.cd = 2.8; e.sf = 0.5; beep(260, 0.25, 'sawtooth', 0.05); for (let k = -2; k <= 2; k++) bolts.push({ x: near.x + 10 + k * 56, y: camY + T + 6, vx: 0, vy: 220, life: 3.2 });
+      e.cd = 2.8; e.sf = 0.5; beep(260, 0.25, 'sawtooth', 0.05); for (let k = -2; k <= 2; k++) bolts.push({ x: near.x + 10 + k * 56, y: camY + T + 6, vx: 0, vy: 220, life: 3.2, k: 'sky' });
     }
   },
   (e, dt) => pace(e, dt, 55),   // A.I.D.A.: ronda, con le sue tre forme
@@ -134,13 +134,13 @@ function updEnemy(e, dt) {
     e.spawnCd -= dt; if (e.spawnCd <= 0 && enemies.length < 5) { e.spawnCd = 7; const z = zoneOf(lvl), b = mkEnemy(ZT[z].W[ZT[z].W.length - 1], nr - 2, e.dir > 0 ? 1 : 23); enemies.push(b); }
     if (e.form == null) e.form = 0; const fm = e.hp / e.maxHp > 0.66 ? 0 : e.hp / e.maxHp > 0.33 ? 1 : 2; if (zoneOf(lvl) === 4 && fm > e.form) { e.form = fm; e.flash = 0.6; e.cd = 1.5; shake = 0.5; text(e.x - 10, e.y - 10, 'FORMA ' + (fm + 1), '#f6f'); enemies.forEach((o) => { if (o !== e && !o.dead) { o.dead = true; burst(o.x + 12, o.y + 12, 30); } }); }
     if (zoneOf(lvl) !== 1 && zoneOf(lvl) !== 3 && e.cd <= 0 && near) {
-      const z = zoneOf(lvl), cx = e.x + e.w / 2, dr = near.x > e.x ? 1 : -1, ax = near.x - e.x, ay = near.y - e.y, d = Math.hypot(ax, ay) || 1, aim = (a, sp) => { const c = Math.cos(a), sn = Math.sin(a), vx = ax / d * sp, vy = ay / d * sp; bolts.push({ x: cx, y: e.y + 30, vx: vx * c - vy * sn, vy: vx * sn + vy * c, life: 4 }); };
+      const z = zoneOf(lvl), cx = e.x + e.w / 2, dr = near.x > e.x ? 1 : -1, ax = near.x - e.x, ay = near.y - e.y, d = Math.hypot(ax, ay) || 1, aim = (a, sp) => { const c = Math.cos(a), sn = Math.sin(a), vx = ax / d * sp, vy = ay / d * sp; bolts.push({ x: cx, y: e.y + 30, vx: vx * c - vy * sn, vy: vx * sn + vy * c, life: 4, k: z === 0 ? 'fire' : 'plasma' }); };
       e.dir = dr; e.sf = 0.5; beep(260, 0.25, 'sawtooth', 0.05);
       if (z === 0) { e.cd = 1.9; for (const a of [-0.3, 0, 0.3]) aim(a, 260); }   // Firewall: tre fiammate
-      else if (z === 2) { e.cd = 2.6; for (let k = 0; k < 7; k++) bolts.push({ x: cx + dr * (20 + k * 24), y: e.y + 34, vx: dr * 340, vy: 0, life: 2.2 }); }   // Panopticon: raggio dell'occhio
+      else if (z === 2) { e.cd = 2.6; for (let k = 0; k < 7; k++) bolts.push({ x: cx + dr * (20 + k * 24), y: e.y + 34, vx: dr * 340, vy: 0, life: 2.2, k: 'eye' }); }   // Panopticon: raggio dell'occhio
       else if (e.form === 0) { e.cd = 1.8; aim(-0.12, 280); aim(0.12, 280); }   // A.I.D.A. forma 1: doppio raggio
-      else if (e.form === 1) { e.cd = 2.1; for (let k = 0; k < 4; k++) bolts.push({ x: cx + dr * 30, y: e.y + 30, vx: dr * (150 + k * 55), vy: -380, g: 650, life: 3.5 }); aim(0, 270); }   // forma 2: razzi
-      else { e.cd = 1.9; for (let k = 0; k < 12; k++) { const a = k / 12 * 6.283; bolts.push({ x: cx, y: e.y + 40, vx: Math.cos(a) * 200, vy: Math.sin(a) * 200, life: 3 }); } if (Math.random() < 0.6) { e.x = Math.max(40, Math.min(W - 40 - e.w, near.x + rnd(-200, 200))); burst(e.x + 40, e.y + 40, 50); } }   // forma 3: anello glitch + teletrasporto
+      else if (e.form === 1) { e.cd = 2.1; for (let k = 0; k < 4; k++) bolts.push({ x: cx + dr * 30, y: e.y + 30, vx: dr * (150 + k * 55), vy: -380, g: 650, life: 3.5, k: 'rocket' }); aim(0, 270); }   // forma 2: razzi
+      else { e.cd = 1.9; for (let k = 0; k < 12; k++) { const a = k / 12 * 6.283; bolts.push({ x: cx, y: e.y + 40, vx: Math.cos(a) * 200, vy: Math.sin(a) * 200, life: 3, k: 'glitch' }); } if (Math.random() < 0.6) { e.x = Math.max(40, Math.min(W - 40 - e.w, near.x + rnd(-200, 200))); burst(e.x + 40, e.y + 40, 50); } }   // forma 3: anello glitch + teletrasporto
     }
     return;
   }
@@ -159,14 +159,14 @@ function updEnemy(e, dt) {
   else if (kn === 'a') { e.vx = e.dir * 45; e.turnT = (e.turnT || rnd(2, 4)) - dt; if (e.turnT <= 0) { e.dir = -e.dir; e.turnT = rnd(2.5, 4.5); } }
   else if (kn === 'f') {  // saldatore: si ferma e sputa fiamme corte
     if (e.act === 'wind') { e.vx = 0; e.actT -= dt; if (e.actT <= 0) { e.act = 'flame'; e.actT = 0.6; e.did = false; } }
-    else if (e.act === 'flame') { e.vx = 0; e.actT -= dt; if (!e.did) { e.did = true; for (const k of [1, 2, 3]) bolts.push({ x: e.x + e.w / 2 + e.dir * (14 + k * 20), y: e.y + e.h - 12, vx: e.dir * 20, vy: 0, life: 0.55 }); beep(180, 0.4, 'sawtooth', 0.05); } if (e.actT <= 0) { e.act = null; e.cd = rnd(2.5, 3.5); } }
+    else if (e.act === 'flame') { e.vx = 0; e.actT -= dt; if (!e.did) { e.did = true; for (const k of [1, 2, 3]) bolts.push({ x: e.x + e.w / 2 + e.dir * (14 + k * 20), y: e.y + e.h - 12, vx: e.dir * 20, vy: 0, life: 0.55, k: 'fire' }); beep(180, 0.4, 'sawtooth', 0.05); } if (e.actT <= 0) { e.act = null; e.cd = rnd(2.5, 3.5); } }
     else { e.vx = e.dir * 55; if (e.cd <= 0 && near && Math.abs(near.y - e.y) < 50 && Math.abs(near.x - e.x) < 170) { e.act = 'wind'; e.actT = 0.45; e.dir = near.x > e.x ? 1 : -1; } }
   } else if (kn === 'm') {  // pressa: salta e all'atterraggio crea onde d'urto
-    if (e.ground && e.air) { e.air = false; e.sf = 0.4; shake = 0.2; beep(80, 0.3, 'sawtooth', 0.07); for (const d of [-1, 1]) bolts.push({ x: e.x + e.w / 2 + d * 18, y: e.y + e.h - 8, vx: d * 220, vy: 0, life: 2 }); }
+    if (e.ground && e.air) { e.air = false; e.sf = 0.4; shake = 0.2; beep(80, 0.3, 'sawtooth', 0.07); for (const d of [-1, 1]) bolts.push({ x: e.x + e.w / 2 + d * 18, y: e.y + e.h - 8, vx: d * 220, vy: 0, life: 2, k: 'wave' }); }
     e.vx = e.ground ? 0 : e.dir * 80; if (e.ground && e.cd <= 0) { e.cd = rnd(1.8, 2.8); e.vy = -(near && near.y < e.y - 40 ? 610 : 480); e.air = true; if (near) e.dir = near.x > e.x ? 1 : -1; }
   } else if (kn === 'n') {  // carro-nastro: lancia ingranaggi ad arco
     e.vx = e.cd < 0.6 ? 0 : e.dir * 35;
-    if (e.cd <= 0 && near) { e.cd = rnd(2.8, 3.8); e.sf = 0.35; const d = near.x > e.x ? 1 : -1; e.dir = d; bolts.push({ x: e.x + e.w / 2 + d * 14, y: e.y + 4, vx: d * Math.min(250, Math.abs(near.x - e.x) * 1.2 + 60), vy: -300, g: 900, life: 3 }); beep(240, 0.12, 'square', 0.04); }
+    if (e.cd <= 0 && near) { e.cd = rnd(2.8, 3.8); e.sf = 0.35; const d = near.x > e.x ? 1 : -1; e.dir = d; bolts.push({ x: e.x + e.w / 2 + d * 14, y: e.y + 4, vx: d * Math.min(250, Math.abs(near.x - e.x) * 1.2 + 60), vy: -300, g: 900, life: 3, k: 'gear' }); beep(240, 0.12, 'square', 0.04); }
   } else if (kn === 'k') {  // telecamera: se ti vede chiama un rinforzo
     e.vx = e.act === 'alarm' ? 0 : e.dir * 40;
     if (e.act === 'alarm') { e.actT -= dt; if (e.actT <= 0) { e.act = null; e.cd = 4; } }

@@ -4,7 +4,7 @@
 'use strict';
 const fs = require('fs'), path = require('path'), vm = require('vm'), crypto = require('crypto'), assert = require('assert');
 const root = path.resolve(process.argv[2] || path.join(__dirname, '..'));
-const hash = crypto.createHash('sha256');
+const hash = crypto.createHash('sha256'), stato = crypto.createHash('sha256');
 const log = (...a) => hash.update(a.map((v) => (typeof v === 'number' ? v.toFixed(3) : typeof v === 'string' ? v : '*')).join(',') + ';');
 
 // Finto canvas: ogni chiamata e proprieta' impostata finisce nell'impronta.
@@ -40,14 +40,14 @@ const report = vm.runInContext(`(() => {
       for (const k in hit) delete hit[k];
       if (bonus && bonus.intro <= 0 && bonus.t > 29.98) out.bonus++;
       if (state === 'clear') out.clear++;
-      if (f % 50 === 0) log(JSON.stringify(snap()));
+      if (f % 50 === 0) logState(JSON.stringify(snap()));
       for (const p of players) if (!Number.isFinite(p.x + p.y)) throw new Error('posizione non valida, quadro ' + n);
       if (state === 'over' || state === 'win') break;
     }
   }
   state = 'title'; draw(1);
   return out;
-})()`, Object.assign(sandbox, { log }));
+})()`, Object.assign(sandbox, { logState: (s) => stato.update(s) }));
 assert.strictEqual(report.levels, 50);
 assert(report.bonus > 0 && report.clear > 0, 'bonus stage o fine quadro mai raggiunti');
-console.log('OK', files.join(' '), JSON.stringify(report), '\nimpronta', hash.digest('hex').slice(0, 16));
+console.log('OK', files.join(' '), JSON.stringify(report), '\nstato', stato.digest('hex').slice(0, 16), '· disegno', hash.digest('hex').slice(0, 16));

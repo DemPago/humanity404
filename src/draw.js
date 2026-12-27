@@ -22,6 +22,33 @@ function drawTiles() {
   if (LV[lvl].rain) CPS.forEach((row, i) => { const [, a, b] = cpPlat(i), x = (a + b + 1) / 2 * T, y = row * T; ctx.fillStyle = '#cde'; ctx.fillRect(x - 1, y - 30, 2, 30); ctx.fillStyle = i < cp ? '#3ccf7a' : '#ff8a5a'; ctx.beginPath(); ctx.moveTo(x + 1, y - 30); ctx.lineTo(x + 19, y - 24); ctx.lineTo(x + 1, y - 18); ctx.fill(); });
   if (door) { const g = ctx.createLinearGradient(0, door.y, 0, door.y + door.h); g.addColorStop(0, '#ffe27a'); g.addColorStop(1, '#ff9a3a'); ctx.shadowColor = '#ffcc55'; ctx.shadowBlur = 16; ctx.fillStyle = '#2a2140'; ctx.fillRect(door.x - 3, door.y - 3, door.w + 6, door.h + 3); ctx.fillStyle = g; ctx.fillRect(door.x + 2, door.y + 2, door.w - 4, door.h - 2); ctx.shadowBlur = 0; ctx.fillStyle = '#2a2140'; ctx.font = 'bold 18px monospace'; ctx.textAlign = 'center'; ctx.fillText('↑', door.x + door.w / 2, door.y + 24); ctx.textAlign = 'left'; }
 }
+// Aspetto dei colpi nemici: uno per tipo di attacco, tutto disegnato a codice.
+const WAVE_COL = ['#5fc8ff', '#ff8a2a', '#c78bff', '#6dffb0', '#ff5ad0'];
+function disc(x, y, r, col) { ctx.fillStyle = col; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); }
+function poly(col, pts) { ctx.fillStyle = col; ctx.beginPath(); pts.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y))); ctx.fill(); }
+// raggio: scia lunga dietro la testa (la testa e' il punto che colpisce)
+function ray(len, w, col) { ctx.lineCap = 'round'; for (const [lw, c, a] of [[w * 2.4, col, 0.35], [w, col, 1], [w * 0.4, '#fff', 1]]) { ctx.globalAlpha = a; ctx.strokeStyle = c; ctx.lineWidth = lw; ctx.beginPath(); ctx.moveTo(-len, 0); ctx.lineTo(0, 0); ctx.stroke(); } ctx.globalAlpha = 1; }
+const BOLT = {
+  // fiamma: lingue che guizzano
+  fire: (b, t) => { const f = Math.sin(t * 40 + b.x) * 3; poly('#ff4a1a', [[9, 0], [2, -9], [-16 - f, -5], [-8, 0], [-19 + f, 5], [2, 9]]); disc(1, 0, 6, '#ff9a2a'); disc(3, 0, 3, '#ffe9a0'); },
+  // onda d'urto: cresta seghettata rasoterra, del colore della zona
+  wave: (b, t) => { const c = WAVE_COL[zoneOf(lvl)], h = 12 + Math.sin(t * 30 + b.x) * 3; poly(c, [[-14, 8], [-8, -h * 0.5], [-4, 2], [2, -h], [6, 0], [10, -h * 0.6], [13, 8]]); poly('#fff', [[-4, 8], [1, -h * 0.45], [6, 8]]); },
+  laser: () => ray(30, 5, '#ffe14a'),                 // Vigile Capo
+  eye: () => ray(20, 7, '#ff2a4a'),                   // Panopticon
+  sky: () => { ray(44, 6, '#3ad8ff'); disc(0, 0, 6, '#d8f8ff'); },   // Satellite-X, dall'alto
+  plasma: (b, t) => { disc(0, 0, 10 + Math.sin(t * 25 + b.x) * 1.5, 'rgba(255,70,220,.35)'); disc(0, 0, 6, '#ff46dc'); disc(0, 0, 3, '#fff'); },
+  drone: (b, t) => { disc(0, 0, 6, '#2affb0'); disc(0, 0, 3, '#eafff6'); ctx.strokeStyle = '#2affb0'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(0, 0, 9, t * 12, t * 12 + 3); ctx.stroke(); },
+  rocket: (b, t) => { poly('#ffb02a', [[-9, -3], [-18 - Math.sin(t * 50) * 3, 0], [-9, 3]]); poly('#c8d0e0', [[-9, -5], [5, -5], [12, 0], [5, 5], [-9, 5]]); poly('#ff4a4a', [[-9, -5], [-13, -9], [-4, -5]]); poly('#ff4a4a', [[-9, 5], [-13, 9], [-4, 5]]); poly('#ff4a4a', [[5, -5], [12, 0], [5, 5]]); },
+  // blocchi di pixel che sfarfallano
+  glitch: (b, t) => { const k = Math.floor(t * 16 + b.x) % 3; ctx.fillStyle = ['#ff2ad0', '#2affff', '#fff'][k]; ctx.fillRect(-6, -6, 12, 12); ctx.fillStyle = ['#2affff', '#fff', '#ff2ad0'][k]; ctx.fillRect(-10 + k * 4, -3, 8, 4); ctx.fillRect(2 - k * 3, 3, 9, 3); },
+  bomb: (b, t) => { ctx.rotate(t * 6); for (let i = 0; i < 6; i++) { ctx.rotate(Math.PI / 3); poly('#b070ff', [[-3, -6], [0, -12], [3, -6]]); } disc(0, 0, 7, '#3a1a5a'); disc(0, 0, 3, Math.floor(t * 8) % 2 ? '#ff5a5a' : '#ffd23a'); },
+  gear: (b, t) => { ctx.rotate(t * 10); ctx.fillStyle = '#b8c4d8'; for (let i = 0; i < 4; i++) { ctx.rotate(Math.PI / 4); ctx.fillRect(-9, -2.5, 18, 5); } disc(0, 0, 6, '#b8c4d8'); disc(0, 0, 2.5, '#3a4458'); },
+};
+// Questi puntano nella direzione del movimento; gli altri restano dritti o girano da soli.
+const AIMED = { fire: 1, laser: 1, eye: 1, sky: 1, rocket: 1 };
+function drawBolt(b, tm) {
+  ctx.save(); ctx.translate(b.x, b.y); if (AIMED[b.k]) ctx.rotate(Math.atan2(b.vy, b.vx)); BOLT[b.k](b, tm); ctx.restore();
+}
 function drawPlayer(p, tm) {
   if (p.out) return; if (p.inv > 0 && Math.floor(tm * 14) % 2) return; const key = p.idx ? 'salomon' : 'adam', cx = p.x + p.w / 2, fy = p.y + p.h, f = p.face < 0;
   let fr = 0, run = false; if (state === 'clear' || state === 'win') fr = 11; else if (p.sa > 0) fr = 9; else if (!p.ground) fr = p.vy < 0 ? 6 : 7; else if (Math.abs(p.vx) > 1) { run = true; fr = Math.floor(p.anim) % 8; } else fr = Math.floor(tm * 1.6) % 7 === 0 ? 1 : 0;
@@ -74,7 +101,7 @@ function draw(tm) {
   bombsL.forEach((b) => { const bx = b.x + 8, by = b.y + 9; ctx.fillStyle = '#16161e'; ctx.beginPath(); ctx.arc(bx, by, 9, 0, 7); ctx.fill(); ctx.strokeStyle = '#ffb24a'; ctx.lineWidth = 2; ctx.stroke(); ctx.fillStyle = Math.floor(tm * 6) % 2 ? '#ff4a3a' : '#ffd23a'; ctx.beginPath(); ctx.arc(bx + 5, by - 10, 3, 0, 7); ctx.fill(); });
   enemies.forEach((e) => drawBot(e, tm)); players.forEach((p) => drawPlayer(p, tm));
   shots.forEach((s) => spr('fx', 3, s.x, s.y + (s.big ? 16 : 11), s.big ? 46 : 30, s.vx < 0));
-  bolts.forEach((b) => { const rt = Math.atan2(b.vy, Math.abs(b.vx)) * (b.vx < 0 ? -1 : 1); if (b.slime) spr('slime', 0, b.x, b.y + 7, 14, b.vx < 0, rt, 7); else spr('fx', 4, b.x, b.y + 9, 24, b.vx < 0, rt, 9); });
+  bolts.forEach((b) => { if (BOLT[b.k]) { drawBolt(b, tm); return; } const rt = Math.atan2(b.vy, Math.abs(b.vx)) * (b.vx < 0 ? -1 : 1); if (b.slime) spr('slime', 0, b.x, b.y + 7, 14, b.vx < 0, rt, 7); else spr('fx', 4, b.x, b.y + 9, 24, b.vx < 0, rt, 9); });
   fx.forEach((f) => { if (f.k === 'spr') { ctx.globalAlpha = Math.min(1, f.life * 2); if (f.tint) ctx.filter = f.tint; spr(f.key, f.f, f.x, f.y, f.th, f.face, f.rot, f.th * 0.5); ctx.filter = 'none'; ctx.globalAlpha = 1; } else if (f.k === 'burst') { const a = 1 - f.life / f.l0; ctx.globalAlpha = 1 - a * a; spr('fx', 9, f.x, f.y + f.th * (0.25 + a * 0.2), f.th * (0.6 + a * 0.9)); ctx.globalAlpha = 1; } else if (f.k === 'p') { ctx.fillStyle = f.col; ctx.globalAlpha = Math.min(1, f.life * 2); ctx.fillRect(f.x, f.y, 4, 4); ctx.globalAlpha = 1; } else { ctx.font = 'bold 14px monospace'; ctx.fillStyle = f.col; ctx.fillText(f.s, f.x, f.y); } });
   ctx.restore();
   drawHUD();
