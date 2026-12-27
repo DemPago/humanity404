@@ -1,0 +1,13 @@
+# HUMANITY 404
+
+Platform arcade a schermata singola (browser), ispirato alla meccanica di Snow Bros ma originale: i principi **Adam** e **Salomon** entrano nella rete per salvare la principessa **Humanity**, rapita dall'IA **A.I.D.A.**
+
+Gioca: https://dempago.github.io/humanity404/
+
+- Adam: frecce, SU salta, SPAZIO spara/lancia · Salomon: A D, W salta, F spara/lancia
+- Colpisci i robot 3 volte: diventano una sfera. Toccala per raccoglierla, lanciala entro 7 secondi.
+- P pausa · M suono · C/V continua dal quadro salvato
+- 5 zone x 10 quadri (X-1…X-10): 6 normali, mini-boss, zombie, torre con porta, tre piani, boss.
+
+Struttura: `src/game.js` (tutto il gioco), `src/sprites.js` (generato), `tools/sheet.py` (ritaglia i fogli sprite in `assets/`), fogli originali in `sprite-progetti/` (non versionati).
+Test rapidi: `?lvl=2-5` salta al quadro, `?auto=1&p=2` bot automatici, `?sim=SECONDI`.

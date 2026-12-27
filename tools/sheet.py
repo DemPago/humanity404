@@ -52,6 +52,67 @@ def run(name, fn, cols, rows, sc, mode, pick=None):
     print(name, 'cella', CW, 'x', CH, 'refH', refH, 'frames', len(boxes))
     return "  %s: { f: 'ch/%s.webp', cols: %d, cw: %d, ch: %d, base: %d, refH: %d }," % (name, name, ncols, CW, CH, base, refH)
 
+AUTO = [  # nome, file, righe, riga, scala, modo, n.frame attesi nella riga, slice, spezza-in-verticale, ritaglio stretto
+    ('weld', 'fabbrica.jpeg', 3, 0, 0.30, 'c', 7), ('press', 'fabbrica.jpeg', 3, 1, 0.30, 'c', 7), ('belt', 'fabbrica.jpeg', 3, 2, 0.30, 'c', 7),
+    ('zwalk', 'zombie.jpeg', 3, 0, 0.30, 'c', 7), ('zjump', 'zombie.jpeg', 3, 1, 0.30, 'c', 5), ('zspit', 'zombie.jpeg', 3, 2, 0.30, 'c', 6, (0, 5)), ('slime', 'zombie.jpeg', 3, 2, 0.30, 'x', 6, (5, 6), True),
+    ('cam', 'citta.jpeg', 3, 0, 0.30, 'c', 8), ('car', 'citta.jpeg', 3, 1, 0.30, 'c', 8), ('sem', 'citta.jpeg', 3, 2, 0.30, 'c', 8),
+    ('sat', 'orbita.jpeg', 3, 0, 0.30, 'c', 8), ('mag', 'orbita.jpeg', 3, 1, 0.30, 'c', 8), ('astro', 'orbita.jpeg', 3, 2, 0.30, 'c', 8),
+    ('zvig', 'zvar.jpeg', 3, 0, 0.30, 'c', 7), ('zimp', 'zvar.jpeg', 3, 1, 0.30, 'c', 7), ('zast', 'zvar.jpeg', 3, 2, 0.30, 'c', 7),
+    ('ghost', 'nucleo.jpeg', 3, 0, 0.30, 'c', 8), ('glitch', 'nucleo.jpeg', 3, 1, 0.30, 'c', 8), ('repl', 'nucleo.jpeg', 3, 2, 0.30, 'c', 8)] + \
+    [('blk%d' % (i + 1), 'tiles.jpeg', 5, i, 0.30, 'x', 2, (0, 1), False, True) for i in range(5)] + [('pl%d' % (i + 1), 'tiles.jpeg', 5, i, 0.30, 'x', 2, (1, 2), False, True) for i in range(5)]
+
+def run_auto(name, fn, rows, row, sc, mode, exp=None, sl=None, vs=False, tight=False):
+    arr = strip(Image.open(os.path.join(ROOT, 'sprite-progetti', fn))); H, W = arr.shape[:2]; rh = H / rows
+    lab, n = ndi.label(ndi.binary_dilation(arr[..., 3] > 25, iterations=4)); cy = np.array(ndi.center_of_mass(arr[..., 3] > 25, lab, range(1, n + 1)))[:, 0]
+    mine = [k + 1 for k in range(n) if min(rows - 1, int(cy[k] // rh)) == row]
+    m = np.isin(lab, mine) & (arr[..., 3] > 40); prof = m.any(axis=0); xs = np.nonzero(prof)[0]
+    def mkruns(GAP):
+        rr = []; st = pv = xs[0]
+        for x in xs[1:]:
+            if x - pv > GAP: rr.append((st, pv)); st = x
+            pv = x
+        rr.append((st, pv)); return rr
+    runs = mkruns(36)
+    if exp:
+        runs = mkruns(2); dens = ndi.uniform_filter1d(m.sum(axis=0).astype(float), 15)
+        while len(runs) > exp:  # unisce i due pezzi piu' vicini
+            g = [runs[i + 1][0] - runs[i][1] for i in range(len(runs) - 1)]; k = int(np.argmin(g)); runs[k:k + 2] = [(runs[k][0], runs[k + 1][1])]
+        while len(runs) < exp:  # taglia il piu' largo nella valle di densita'
+            k = int(np.argmax([r[1] - r[0] for r in runs])); x0, x1 = runs[k]; lo, hi = x0 + (x1 - x0) // 4, x1 - (x1 - x0) // 4
+            cut = lo + int(np.argmin(dens[lo:hi + 1])); runs[k:k + 1] = [(x0, cut), (cut + 1, x1)]
+    allruns = len(runs)
+    if sl: runs = runs[sl[0]:sl[1]]
+    boxes = []
+    for (x0, x1) in runs:
+        sub = m[:, x0:x1 + 1]; yy = np.nonzero(sub.any(axis=1))[0]
+        parts = [(yy.min(), yy.max())]
+        if vs:  # spezza dove c'e' il vuoto verticale piu' grande
+            gaps = np.diff(yy); g = int(np.argmax(gaps)); parts = [(yy[0], yy[g]), (yy[g + 1], yy[-1])]
+        for (y0, y1) in parts:
+            ss = m[y0:y1 + 1, x0:x1 + 1]; yy2, xx2 = np.nonzero(ss); bx0, bx1 = xx2.min() + x0, xx2.max() + x0
+            top = yy2 < yy2.min() + 0.35 * (yy2.max() - yy2.min() + 1)
+            hx = float(np.median(xx2[top]) + x0) if mode == 'c' else (bx0 + bx1) / 2
+            boxes.append((bx0, y0, bx1 + 1, y1 + 1, hx))
+    keepmask = np.zeros(m.shape, bool)
+    for (x0, y0, x1, y1, _) in boxes: keepmask[y0:y1, x0:x1] = True
+    arr2 = arr.copy(); arr2[..., 3] = np.where(np.isin(lab, mine) & keepmask, arr[..., 3], 0)
+    if tight:
+        x0, y0, x1, y1, hx = boxes[0]; fr = Image.fromarray(arr2[y0:y1, x0:x1], 'RGBA').convert('RGBa'); nw, nh = max(1, round((x1 - x0) * sc)), max(1, round((y1 - y0) * sc))
+        fr = fr.resize((nw, nh), Image.LANCZOS).convert('RGBA'); fr.save(os.path.join(ROOT, 'assets', 'ch', name + '.webp'), quality=90, method=6); print(name, nw, 'x', nh)
+        return "  %s: { f: 'ch/%s.webp', tw: %d, th: %d }," % (name, name, nw, nh)
+    L = max(b[4] - b[0] for b in boxes) * sc; R = max(b[2] - b[4] for b in boxes) * sc; Hh = max(b[3] - b[1] for b in boxes) * sc
+    hw = int(np.ceil(max(L, R))) + 4; CW, CH = hw * 2, int(np.ceil(Hh)) + 10; base = CH - 6
+    out = Image.new('RGBA', (CW * len(boxes), CH), (0, 0, 0, 0)); refH = 0
+    for i, (x0, y0, x1, y1, hx) in enumerate(boxes):
+        fr = Image.fromarray(arr2[y0:y1, x0:x1], 'RGBA').convert('RGBa'); nw, nh = max(1, round((x1 - x0) * sc)), max(1, round((y1 - y0) * sc))
+        fr = fr.resize((nw, nh), Image.LANCZOS).convert('RGBA'); out.alpha_composite(fr, (int(round(CW / 2 - (hx - x0) * sc)) + i * CW, base - nh))
+        if i == 0: refH = nh
+    out.save(os.path.join(ROOT, 'assets', 'ch', name + '.webp'), quality=90, method=6)
+    print(name, 'frame', len(boxes), '(run riga', allruns, ') cella', CW, 'x', CH, 'refH', refH)
+    return "  %s: { f: 'ch/%s.webp', cols: %d, cw: %d, ch: %d, base: %d, refH: %d }," % (name, name, len(boxes), CW, CH, base, refH)
+
 if __name__ == '__main__':
-    meta = [run(*s) for s in SHEETS]
+    meta = [run(*s) for s in SHEETS] + [run_auto(*s) for s in AUTO]
+    for i in range(1, 6):  # sfondi: 1280x720 webp
+        Image.open(os.path.join(ROOT, 'sprite-progetti', 'bg%d.jpeg' % i)).convert('RGB').resize((1280, 720), Image.LANCZOS).save(os.path.join(ROOT, 'assets', 'bg', 'z%d.webp' % i), quality=82, method=6)
     open(os.path.join(ROOT, 'src', 'sprites.js'), 'w').write("// generato da tools/sheet.py\nwindow.SP = {\n" + "\n".join(meta) + "\n};\n")
