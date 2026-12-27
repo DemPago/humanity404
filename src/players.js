@@ -1,7 +1,7 @@
 'use strict';
 // HUMANITY 404 — protagonisti, comandi, bombe, oggetti e "Continua".
 // ---------- creazione ----------
-function mkPlayer(i) { return { idx: i, x: 0, y: 0, w: 20, h: 30, sa: 0, hold: null, hc: 0, vx: 0, vy: 0, face: i ? -1 : 1, ground: false, lives: 3, score: 0, inv: 0, shotCd: 0, sjT: 0, sbT: 0, oneT: 0, imT: 0, bombs: 0, bomb: null, out: false, anim: 0 }; }
+function mkPlayer(i) { return { idx: i, x: 0, y: 0, w: 20, h: 30, sa: 0, hold: null, hc: 0, vx: 0, vy: 0, face: i ? -1 : 1, ground: false, lives: 3, score: 0, inv: 0, shotCd: 0, sjT: 0, sbT: 0, oneT: 0, imT: 0, bombs: 0, bomb: null, out: false, anim: 0, gift: 0, tpNext: TP_OGNI }; }
 // Torri: tre checkpoint (righe delle piattaforme). Ognuno fa cadere un'ondata e diventa il punto di rientro.
 const CPS = [33, 24, 15];
 let cp = 0;
@@ -69,7 +69,7 @@ function updPlayer(p, dt) {
     else if (e.st === 'walk' && e.act !== 'stun' && !e.ch && ov(p, e, 4)) hurt(p);
   });
   if (door && I.u && state === 'play' && ov(p, door)) { state = 'clear'; timer = 2.2; players.forEach((q) => { q.score += 1000; }); beep(660, 0.4, 'triangle', 0.06); }
-  items.forEach((it) => { if (it.dead || !ov(p, it)) return; it.dead = true; if (it.t === 'food') { p.score += it.pts; text(p.x - 10, p.y - 10, '+' + it.pts, '#ffd23a'); beep(1040, 0.12, 'triangle', 0.05); return; } if (it.t === 'sj') p.sjT = 15; if (it.t === 'sb') p.sbT = 15; if (it.t === 'bm') p.bombs = Math.min(3, p.bombs + 2); if (it.t === 'im') p.imT = 20; if (it.t === 'mr') p.oneT = 12; if (it.t === 'zp') zap(p); if (it.t === 'pg') wantBonus = p; if (it.t === 'life') p.lives = Math.min(5, p.lives + 1); p.score += 50; beep(880, 0.15, 'triangle', 0.05); text(p.x - 20, p.y - 10, { sj: 'SUPER SALTO', sb: 'SUPER PALLA', bm: 'BOMBE', im: 'IMMORTALE 20s', life: '+1 VITA', mr: 'UN SOLO COLPO', zp: 'FULMINE!', pg: 'BONUS STAGE!' }[it.t], '#7cf'); });
+  items.forEach((it) => { if (it.dead || !ov(p, it)) return; it.dead = true; if (it.t === 'food') { p.score += it.pts; if (it.gift) p.gift += it.pts; text(p.x - 10, p.y - 10, '+' + it.pts, '#ffd23a'); beep(1040, 0.12, 'triangle', 0.05); return; } if (it.t === 'sj') p.sjT = 15; if (it.t === 'sb') p.sbT = 15; if (it.t === 'bm') p.bombs = Math.min(3, p.bombs + 2); if (it.t === 'im') p.imT = 20; if (it.t === 'mr') p.oneT = 12; if (it.t === 'zp') zap(p); if (it.t === 'pg') wantBonus = p; if (it.t === 'life') p.lives = Math.min(5, p.lives + 1); p.score += 50; beep(880, 0.15, 'triangle', 0.05); text(p.x - 20, p.y - 10, { sj: 'SUPER SALTO', sb: 'SUPER PALLA', bm: 'BOMBE', im: 'IMMORTALE 20s', life: '+1 VITA', mr: 'UN SOLO COLPO', zp: 'FULMINE!', pg: 'BONUS STAGE!' }[it.t], '#7cf'); });
 }
 // Continua da sala giochi: chi ha finito le vite ha 10 secondi per premere il proprio numero (1 o 2).
 function contStep(dt) {

@@ -6,7 +6,7 @@ function startLevel(n) {
   lvl = n; const L = LV[n]; build(L);
   enemies = L.boss ? [mkEnemy('boss', nr - 2, 12)] : L.en.map(([t, r, c]) => mkEnemy(t, r, c));
   shots = []; bolts = []; items = []; fx = []; bombsL = []; players.forEach((q) => { q.bomb = null; q.hold = null; });
-  cp = 0;
+  cp = 0; tp = null;
   players.forEach((p) => { if (!p.out) spawn(p); });
   if (Q.get('tp') && L.door) players.forEach((p) => { p.x = L.door[1] * T + 6; p.y = L.door[0] * T - p.h - 2; });
   enemies.forEach((e) => { if (e.t === 'boss') { const a = BOSSES[zoneOf(n)]; e.w = a.w; e.h = a.h; e.y = (nr - 1) * T - e.h; e.x = (W - e.w) / 2; }
@@ -17,7 +17,7 @@ function startLevel(n) {
   if (Q.get('bonus')) items.push({ t: 'pg', x: 2 * T + 5, y: players[0].y, w: 18, h: 18, vx: 0, vy: 0, life: 9 });
 }
 function savedBest() { try { return Number((JSON.parse(localStorage.getItem('h404') || '{}')).best) || 0; } catch (e) { return 0; } }
-function newGame(n, from) { nPl = n; players = []; for (let i = 0; i < n; i++) players.push(mkPlayer(i)); if (Q.get('pu')) players.forEach((q) => { q.bombs = 3; q.sjT = q.sbT = q.imT = 60; }); const m = (Q.get('lvl') || '').match(/^(\d+)-(\d+)$/); startLevel(from != null ? from : m ? (m[1] - 1) * 10 + (m[2] - 1) : Number(Q.get('lvl')) || 0); }
+function newGame(n, from) { nPl = n; tpUsi = 0; players = []; for (let i = 0; i < n; i++) players.push(mkPlayer(i)); if (Q.get('pu')) players.forEach((q) => { q.bombs = 3; q.sjT = q.sbT = q.imT = 60; }); const m = (Q.get('lvl') || '').match(/^(\d+)-(\d+)$/); startLevel(from != null ? from : m ? (m[1] - 1) * 10 + (m[2] - 1) : Number(Q.get('lvl')) || 0); }
 function update(dt) {
   if (hit.KeyM) muted = !muted;
   if (hit.KeyN) musicOn = !musicOn;
@@ -31,7 +31,7 @@ function update(dt) {
   // Tutti a terra: il gioco si ferma finché qualcuno continua o il conto arriva a zero.
   if (players.every((p) => p.out)) { if (!players.some((p) => p.cont > 0)) { state = 'over'; timer = 0; } return; }
   introT -= dt; shake = Math.max(0, shake - dt);
-  players.forEach((p) => updPlayer(p, dt)); enemies.forEach((e) => { if (!e.dead) updEnemy(e, dt); }); if (LV[lvl].rain) rainStep(dt); updCam(dt);
+  players.forEach((p) => updPlayer(p, dt)); enemies.forEach((e) => { if (!e.dead) updEnemy(e, dt); }); if (LV[lvl].rain) rainStep(dt); tpStep(dt); updCam(dt);
   bombsL.forEach((b) => { b.vy = Math.min(b.vy + G * dt, 700); moveBody(b, dt); b.t += dt; if (b.t > 8) detonate(b, b.o); }); bombsL = bombsL.filter((b) => !b.dead);
   shots.forEach((s) => { s.x += s.vx * dt; s.life -= dt; if (tile(Math.floor(s.x / T), Math.floor(s.y / T)) === '#') s.life = 0; enemies.forEach((e) => { if (!e.dead && s.life > 0 && ov({ x: s.x - (s.big ? 11 : 6), y: s.y - (s.big ? 11 : 6), w: s.big ? 22 : 12, h: s.big ? 22 : 12 }, e)) { shotHit(e, s); s.life = 0; } }); });
   bolts.forEach((b) => { if (b.g) b.vy += b.g * dt; b.x += b.vx * dt; b.y += b.vy * dt; b.life -= dt; if (tile(Math.floor(b.x / T), Math.floor(b.y / T)) === '#') b.life = 0; shots.forEach((s) => { const r = s.big ? 23 : 18; if (b.life > 0 && s.life > 0 && Math.abs(s.x - b.x) < r && Math.abs(s.y - b.y) < r) { s.life = b.life = 0; pop(b.x, b.y, '#9cf'); beep(900, 0.05, 'square', 0.03); } }); players.forEach((p) => { if (!p.out && b.life > 0 && ov({ x: b.x - 5, y: b.y - 5, w: 10, h: 10 }, p)) { b.life = 0; hurt(p); } }); });
