@@ -1,0 +1,57 @@
+'use strict';
+// HUMANITY 404 — stato della partita e ciclo principale.
+let grid = [], players = [], enemies = [], shots = [], bolts = [], items = [], fx = [], state = 'title', lvl = 0, timer = 0, introT = 0, nPl = 1, shake = 0, nr = ROWS, camY = 0, door = null, rainN = 0, rainT = 0;
+function startLevel(n) {
+  if (bonus && LV[lvl].bonus) LV[lvl] = bonus.snap.L; bonus = wantBonus = null;
+  lvl = n; const L = LV[n]; build(L);
+  enemies = L.boss ? [mkEnemy('boss', nr - 2, 12)] : L.en.map(([t, r, c]) => mkEnemy(t, r, c));
+  shots = []; bolts = []; items = []; fx = []; bombsL = []; players.forEach((q) => { q.bomb = null; });
+  cp = 0;
+  players.forEach((p) => { if (!p.out) spawn(p); });
+  if (Q.get('tp') && L.door) players.forEach((p) => { p.x = L.door[1] * T + 6; p.y = L.door[0] * T - p.h - 2; });
+  enemies.forEach((e) => { if (e.t === 'boss') e.hp = e.maxHp = L.bhp || 50; if (e.t === 'c') e.hp = e.maxHp = L.chp || 26; });
+  try { const b = Math.max(n, Number((JSON.parse(localStorage.getItem('h404') || '{}')).best) || 0); localStorage.setItem('h404', JSON.stringify({ best: b })); } catch (e) {}
+  door = L.door ? { x: L.door[1] * T, y: L.door[0] * T - 44, w: 32, h: 44 } : null; rainN = 0; rainT = 2.5; camY = Math.max(0, nr * T - H);
+  state = 'play'; introT = 2.2;
+  if (Q.get('bonus')) items.push({ t: 'pg', x: 2 * T + 5, y: players[0].y, w: 18, h: 18, vx: 0, vy: 0, life: 9 });
+}
+function savedBest() { try { return Number((JSON.parse(localStorage.getItem('h404') || '{}')).best) || 0; } catch (e) { return 0; } }
+function newGame(n, from) { nPl = n; players = []; for (let i = 0; i < n; i++) players.push(mkPlayer(i)); if (Q.get('pu')) players.forEach((q) => { q.bombs = 3; q.sjT = q.sbT = q.imT = 60; }); const m = (Q.get('lvl') || '').match(/^(\d+)-(\d+)$/); startLevel(from != null ? from : m ? (m[1] - 1) * 10 + (m[2] - 1) : Number(Q.get('lvl')) || 0); }
+function update(dt) {
+  if (hit.KeyM) muted = !muted;
+  if (hit.KeyP && (state === 'play' || state === 'clear')) paused = !paused;
+  if (paused) return;
+  if (state === 'title') { if (hit.Digit1 || hit.Enter) newGame(1, 0); if (hit.Digit2) newGame(2, 0); if (savedBest() > 0) { if (hit.KeyC) newGame(1, savedBest()); if (hit.KeyV) newGame(2, savedBest()); } return; }
+  if (state === 'over' || state === 'win') { timer += dt; if (timer > 1 && hit.Enter) state = 'title'; return; }
+  if (state === 'clear' || state === 'frag') { timer -= dt; if (timer <= 0) startLevel(lvl + 1); fxStep(dt); updCam(dt); return; }
+  if (bonus && bonus.intro > 0) { bonus.intro -= dt; if (bonus.intro <= 0) openRoom(); return; }
+  if (bonus) { bonus.t -= dt; if (bonus.end || bonus.t <= 0 || !enemies.length) { exitBonus(); return; } } else contStep(dt);
+  // Tutti a terra: il gioco si ferma finché qualcuno continua o il conto arriva a zero.
+  if (players.every((p) => p.out)) { if (!players.some((p) => p.cont > 0)) { state = 'over'; timer = 0; } return; }
+  introT -= dt; shake = Math.max(0, shake - dt);
+  players.forEach((p) => updPlayer(p, dt)); enemies.forEach((e) => { if (!e.dead) updEnemy(e, dt); }); if (LV[lvl].rain) rainStep(dt); updCam(dt);
+  bombsL.forEach((b) => { b.vy = Math.min(b.vy + G * dt, 700); moveBody(b, dt); b.t += dt; if (b.t > 8) detonate(b, b.o); }); bombsL = bombsL.filter((b) => !b.dead);
+  shots.forEach((s) => { s.x += s.vx * dt; s.life -= dt; if (tile(Math.floor(s.x / T), Math.floor(s.y / T)) === '#') s.life = 0; enemies.forEach((e) => { if (!e.dead && s.life > 0 && ov({ x: s.x - (s.big ? 11 : 6), y: s.y - (s.big ? 11 : 6), w: s.big ? 22 : 12, h: s.big ? 22 : 12 }, e)) { shotHit(e, s); s.life = 0; } }); });
+  bolts.forEach((b) => { if (b.g) b.vy += b.g * dt; b.x += b.vx * dt; b.y += b.vy * dt; b.life -= dt; if (tile(Math.floor(b.x / T), Math.floor(b.y / T)) === '#') b.life = 0; shots.forEach((s) => { const r = s.big ? 23 : 18; if (b.life > 0 && s.life > 0 && Math.abs(s.x - b.x) < r && Math.abs(s.y - b.y) < r) { s.life = b.life = 0; pop(b.x, b.y, '#9cf'); beep(900, 0.05, 'square', 0.03); } }); players.forEach((p) => { if (!p.out && b.life > 0 && ov({ x: b.x - 5, y: b.y - 5, w: 10, h: 10 }, p)) { b.life = 0; hurt(p); } }); });
+  items.forEach((it) => { it.life -= dt; it.vy = Math.min(it.vy + G * dt, 500); it.vx = 0; moveBody(it, dt); if (it.life <= 0) it.dead = true; });
+  shots = shots.filter((s) => s.life > 0); bolts = bolts.filter((b) => b.life > 0); items = items.filter((i) => !i.dead); enemies = enemies.filter((e) => !e.dead); fxStep(dt);
+  if (players.every((p) => p.out)) return;
+  if (bonus) return;
+  if (wantBonus) { enterBonus(); return; }
+  if (state === 'play' && !LV[lvl].boss && !LV[lvl].door && enemies.length === 0 && items.length === 0) { state = 'clear'; timer = 2.2; players.forEach((p) => { p.score += 500; }); beep(660, 0.4, 'triangle', 0.06); }
+}
+function rainStep(dt) {
+  const R = LV[lvl].rain;
+  if (cp < CPS.length && players.some((p) => !p.out && p.ground && p.y + p.h <= CPS[cp] * T + 1)) { cp++; rainT = 1; text(W / 2 - 60, camY + 100, 'CHECKPOINT!', '#7cf'); beep(880, 0.25, 'triangle', 0.06); }
+  rainT -= dt; if (rainT > 0 || rainN >= Math.min(R.total, (cp + 1) * R.wave)) return;
+  for (let i = 0; i < R.wave; i++) { const pool = Object.values(ZT[zoneOf(lvl)]).flat(), t = pool[Math.floor(Math.random() * pool.length)], row = Math.max(1, Math.floor(camY / T)), e = mkEnemy(t, row, 2 + Math.floor(Math.random() * 21)); enemies.push(e); rainN++; }
+  text(W / 2 - 60, camY + 70, 'ONDATA ' + rainN / R.wave + '/' + R.total / R.wave + '!', '#ff8a5a'); beep(200, 0.3, 'sawtooth', 0.05);
+}
+function updCam(dt) { const al = players.filter((p) => !p.out); if (!al.length) return; const my = al.reduce((a, p) => a + p.y, 0) / al.length, tgt = Math.max(0, Math.min(nr * T - H, my - H * 0.55)); camY += (tgt - camY) * Math.min(1, dt * 5); }
+function fxStep(dt) { fx.forEach((f) => { f.life -= dt; if (f.still) return; f.x += (f.vx || 0) * dt; f.y += f.vy * dt; if (f.k === 'p' || f.k === 'spr') f.vy += (f.k === 'p' ? 700 : 900) * dt; if (f.k === 'spr') f.rot += f.vr * dt; }); fx = fx.filter((f) => f.life > 0); }
+let last = performance.now();
+function frame(t) { const dt = Math.min(0.033, (t - last) / 1000); last = t; update(dt); draw(t / 1000); for (const k in hit) delete hit[k]; requestAnimationFrame(frame); }
+if (Q.get('p') || Q.get('auto')) newGame(Number(Q.get('p')) || 1);
+if (Q.get('sim')) for (let i = 0; i < Number(Q.get('sim')) * 60; i++) update(1 / 60);
+if (Q.get('dbg')) setInterval(() => console.log('DBG ' + JSON.stringify({ st: state, introT: +introT.toFixed(2), tm: Math.round(performance.now()), pl: players.map((p) => [Math.round(p.x), Math.round(p.y), p.inv.toFixed(1), p.out, p.lives]), en: enemies.length })), 1000);
+requestAnimationFrame(frame);

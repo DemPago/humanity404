@@ -1,0 +1,40 @@
+'use strict';
+// HUMANITY 404 — costanti, tastiera, immagini, suoni e fisica.
+const T = 32, COLS = 25, ROWS = 19, W = T * COLS, H = T * ROWS, G = 1600;
+const cv = document.getElementById('c'), ctx = cv.getContext('2d'); cv.width = W; cv.height = H;
+const Q = new URLSearchParams(location.search);
+const keys = {}, hit = {};
+addEventListener('keydown', (e) => { if (e.code.startsWith('Arrow') || e.code === 'Space') e.preventDefault(); if (!keys[e.code]) hit[e.code] = true; keys[e.code] = true; });
+addEventListener('keyup', (e) => { keys[e.code] = false; });
+const CTRL = [{ l: 'ArrowLeft', r: 'ArrowRight', j: 'ArrowUp', s: 'Space', b: 'KeyC' }, { l: 'KeyA', r: 'KeyD', j: 'KeyW', s: 'KeyF', b: 'KeyS' }];
+const rnd = (a, b) => a + Math.random() * (b - a);
+const IMG = {}; for (const k in window.SP) { const im = new Image(); im.src = 'assets/' + SP[k].f + '?v=8'; IMG[k] = im; }
+// disegna il frame f dello sheet 'key': piedi in (cx,fy), altezza di riferimento th; flip orizzontale, rotazione attorno al perno piv
+function spr(key, f, cx, fy, th, flip, rot, piv) {
+  const s = SP[key], im = IMG[key]; if (!im.complete || !im.naturalWidth) return; const k = th / s.refH;
+  ctx.save(); ctx.translate(cx, fy); if (rot) { ctx.translate(0, -piv); ctx.rotate(rot); ctx.translate(0, piv); } ctx.scale(flip ? -k : k, k);
+  ctx.drawImage(im, (f % s.cols) * s.cw, Math.floor(f / s.cols) * s.ch, s.cw, s.ch, -s.cw / 2, -s.base, s.cw, s.ch); ctx.restore();
+}
+const BONUS_BG = new Image(); BONUS_BG.src = 'assets/bg/bonus.webp';
+const BG = []; for (let i = 1; i <= 5; i++) { const im = new Image(); im.src = 'assets/bg/z' + i + '.webp?v=8'; BG.push(im); }
+let ac = null;
+let muted = false, paused = false, bombsL = [];
+function beep(f, d, type, v) { if (muted) return; try { ac = ac || new AudioContext(); const o = ac.createOscillator(), g = ac.createGain(); o.type = type || 'square'; o.frequency.value = f; g.gain.value = v || 0.04; o.connect(g); g.connect(ac.destination); o.start(); g.gain.exponentialRampToValueAtTime(0.0001, ac.currentTime + d); o.stop(ac.currentTime + d); } catch (e) {} }
+const tile = (c, r) => (c < 0 || c >= COLS || r < 0 ? '#' : r >= nr ? '.' : grid[r][c]);
+function build(L) {
+  grid = []; nr = L.rows || ROWS;
+  for (let r = 0; r < nr; r++) { const row = []; for (let c = 0; c < COLS; c++) row.push(r === 0 || r === nr - 1 || c === 0 || c === COLS - 1 ? '#' : '.'); grid.push(row); }
+  (L.plat || []).forEach(([r, a, b]) => { for (let c = a; c <= b; c++) grid[r][c] = '='; });
+  (L.solid || []).forEach(([r, a, b]) => { for (let c = a; c <= b; c++) grid[r][c] = '#'; });
+}
+function moveBody(b, dt) {
+  b.hitX = 0; b.x += b.vx * dt;
+  const top = Math.floor(b.y / T), bot = Math.floor((b.y + b.h - 0.01) / T);
+  if (b.vx > 0) { const c = Math.floor((b.x + b.w) / T); for (let r = top; r <= bot; r++) if (tile(c, r) === '#') { b.x = c * T - b.w - 0.001; b.hitX = 1; break; } }
+  else if (b.vx < 0) { const c = Math.floor(b.x / T); for (let r = top; r <= bot; r++) if (tile(c, r) === '#') { b.x = (c + 1) * T + 0.001; b.hitX = -1; break; } }
+  const py = b.y; b.y += b.vy * dt; b.ground = false;
+  const l = Math.floor(b.x / T), r2 = Math.floor((b.x + b.w - 0.01) / T);
+  if (b.vy > 0) { const row = Math.floor((b.y + b.h) / T); for (let c = l; c <= r2; c++) { const t = tile(c, row); if (t === '#' || (t === '=' && py + b.h <= row * T + 0.5)) { b.y = row * T - b.h; b.vy = 0; b.ground = true; break; } } }
+  else if (b.vy < 0) { const row = Math.floor(b.y / T); for (let c = l; c <= r2; c++) if (tile(c, row) === '#') { b.y = (row + 1) * T; b.vy = 0; break; } }
+}
+const ov = (a, b, m) => { m = m || 0; return a.x + m < b.x + b.w - m && a.x + a.w - m > b.x + m && a.y + m < b.y + b.h - m && a.y + a.h - m > b.y + m; };

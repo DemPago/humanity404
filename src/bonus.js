@@ -1,0 +1,29 @@
+'use strict';
+// HUMANITY 404 — il bonus stage.
+// ---------- bonus stage ----------
+let bonus = null, wantBonus = null;
+const GADGET = ['g0', 'g1', 'g2', 'g3', 'g4', 'g5', 'g6', 'g7', 'g8', 'g9'];
+const BONUS_L = { name: 'BONUS STAGE', bonus: true, plat: [[15, 2, 7], [15, 17, 22], [12, 8, 16], [9, 2, 8], [9, 16, 22], [6, 8, 16]], en: [] };
+const BONUS_POS = [[14, 4], [14, 20], [11, 10], [11, 14], [8, 5], [8, 19], [5, 10], [5, 14], [17, 9], [17, 15]];
+const KEEP = ['x', 'y', 'vx', 'vy', 'face', 'ground', 'hold', 'bomb', 'sjT', 'sbT', 'oneT', 'imT', 'inv'];
+// Mette da parte il quadro in corso e apre la stanza bonus; all'uscita tutto torna com'era.
+function enterBonus() {
+  const who = wantBonus; wantBonus = null;
+  const snap = { L: LV[lvl], grid, nr, camY, enemies, shots, bolts, items, fx, door, rainN, rainT, cp, bombsL, introT, pl: players.map((p) => { const o = {}; KEEP.forEach((k) => { o[k] = p[k]; }); return o; }) };
+  bonus = { snap, t: 30, intro: 1.4, px: who.x + who.w / 2, py: who.y + who.h / 2, end: null, score: players.reduce((a, p) => a + p.score, 0), who };
+  beep(520, 0.5, 'triangle', 0.07);
+}
+function openRoom() {
+  LV[lvl] = BONUS_L; build(BONUS_L); enemies = BONUS_POS.map(([r, c], i) => mkEnemy(GADGET[i], r, c));
+  shots = []; bolts = []; items = []; fx = []; bombsL = []; door = null; cp = 0; introT = 0; camY = Math.max(0, nr * T - H);
+  players.forEach((p) => { p.hold = null; p.bomb = null; if (!p.out) spawn(p); });
+}
+function exitBonus() {
+  const b = bonus, s = b.snap, clear = !enemies.length;
+  if (clear) b.who.score += 5000;
+  const won = players.reduce((a, p) => a + p.score, 0) - b.score;
+  LV[lvl] = s.L; ({ grid, nr, camY, enemies, shots, bolts, items, fx, door, rainN, rainT, cp, bombsL, introT } = s);
+  players.forEach((p, i) => { Object.assign(p, s.pl[i]); if (!p.out) p.inv = 2; });
+  bonus = null;
+  text(W / 2 - 110, camY + 150, (clear ? 'TUTTI ELIMINATI!' : b.end || 'TEMPO!') + '  +' + won, '#ffd23a'); beep(660, 0.4, 'triangle', 0.06);
+}
