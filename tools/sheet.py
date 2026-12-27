@@ -10,7 +10,10 @@ SHEETS = [  # nome, file, colonne, righe, scala, modo
     ('walker', 'walker.jpeg', 4, 2, 0.30, 'c'), ('js', 'jumper_shooter.jpeg', 4, 2, 0.30, 'c'),
     ('boss', 'boss.jpeg', 2, 2, 0.30, 'x'), ('princess', 'princess.jpeg', 1, 1, 0.30, 'x'), ('fx', 'fx.jpeg', 5, 2, 0.34, 'x'),
     ('spider', 'monsters1.jpeg', 4, 3, 0.30, 'c', [0, 1, 2, 3]), ('shield', 'monsters1.jpeg', 4, 3, 0.30, 'c', [4, 5, 6, 7]), ('drone', 'monsters1.jpeg', 4, 3, 0.30, 'c', [8, 9, 10, 11]),
-    ('capo', 'capo.jpeg', 4, 2, 0.30, 'c')]
+    ('capo', 'capo.jpeg', 4, 2, 0.30, 'c'),
+    ('bfw', 'boss14.jpeg', 4, 4, 0.30, 'x', [0, 1, 2, 3]), ('bfg', 'boss14.jpeg', 4, 4, 0.30, 'x', [4, 5, 6, 7]), ('bpa', 'boss14.jpeg', 4, 4, 0.30, 'x', [8, 9, 10, 11]), ('bsx', 'boss14.jpeg', 4, 4, 0.30, 'x', [12, 13, 14, 15]),
+    ('ai1', 'aida.jpeg', 4, 3, 0.30, 'x', [0, 1, 2, 3]), ('ai2', 'aida.jpeg', 4, 3, 0.30, 'x', [4, 5, 6, 7]), ('ai3', 'aida.jpeg', 4, 3, 0.30, 'x', [8, 9, 10, 11]),
+    ('ico', 'icone.jpeg', 5, 1, 0.30, 'x')]
 WH = 250.0
 
 def strip(img):
@@ -58,6 +61,7 @@ AUTO = [  # nome, file, righe, riga, scala, modo, n.frame attesi nella riga, sli
     ('cam', 'citta.jpeg', 3, 0, 0.30, 'c', 8), ('car', 'citta.jpeg', 3, 1, 0.30, 'c', 8), ('sem', 'citta.jpeg', 3, 2, 0.30, 'c', 8),
     ('sat', 'orbita.jpeg', 3, 0, 0.30, 'c', 8), ('mag', 'orbita.jpeg', 3, 1, 0.30, 'c', 8), ('astro', 'orbita.jpeg', 3, 2, 0.30, 'c', 8),
     ('zvig', 'zvar.jpeg', 3, 0, 0.30, 'c', 7), ('zimp', 'zvar.jpeg', 3, 1, 0.30, 'c', 7), ('zast', 'zvar.jpeg', 3, 2, 0.30, 'c', 7),
+    ('m2', 'mini12.jpeg', 2, 0, 0.30, 'c', 8), ('m3', 'mini12.jpeg', 2, 1, 0.30, 'c', 8), ('m4', 'mini34.jpeg', 2, 0, 0.30, 'c', 8), ('m5', 'mini34.jpeg', 2, 1, 0.30, 'c', 8),
     ('ghost', 'nucleo.jpeg', 3, 0, 0.30, 'c', 8), ('glitch', 'nucleo.jpeg', 3, 1, 0.30, 'c', 8), ('repl', 'nucleo.jpeg', 3, 2, 0.30, 'c', 8)] + \
     [('blk%d' % (i + 1), 'tiles.jpeg', 5, i, 0.30, 'x', 2, (0, 1), False, True) for i in range(5)] + [('pl%d' % (i + 1), 'tiles.jpeg', 5, i, 0.30, 'x', 2, (1, 2), False, True) for i in range(5)]
 
