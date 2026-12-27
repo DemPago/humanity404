@@ -96,5 +96,6 @@ function musicTick() {
   const fretta = state === 'play' && LV[lvl].boss ? 1.12 : bonus ? 1.18 : 1, s = 60 / (S.bpm * fretta) / S.div;
   while (MU.at < ac.currentTime + 0.2) { S.play(MU.step % S.len, Math.floor(MU.step / S.len), MU.at, s); MU.step++; MU.at += s; }
 }
-// il browser fa partire l'audio solo dopo un tasto
-addEventListener('keydown', () => { try { ac = ac || new AudioContext(); if (ac.state === 'suspended') ac.resume(); } catch (e) {} });
+// il browser fa partire l'audio solo dopo un tasto o un clic; lo si riattiva da qualunque stato di blocco (anche 'interrupted' di Safari)
+const audioOn = () => { try { ac = ac || new AudioContext(); if (ac.state !== 'running') ac.resume(); } catch (e) {} };
+addEventListener('keydown', audioOn); addEventListener('pointerdown', audioOn);
