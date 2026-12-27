@@ -1,5 +1,8 @@
 // generato da tools/sheet.py
 window.SP = {
+  gad1: { f: 'ch/gad1.webp', cols: 5, cw: 172, ch: 164, base: 158, refH: 154 },
+  gad2: { f: 'ch/gad2.webp', cols: 5, cw: 178, ch: 165, base: 159, refH: 131 },
+  portal: { f: 'ch/portal.webp', cols: 1, cw: 204, ch: 204, base: 204, refH: 204 },
   adamrun: { f: 'ch/adamrun.webp', cols: 8, cw: 130, ch: 121, base: 115, refH: 108 },
   salomonrun: { f: 'ch/salomonrun.webp', cols: 8, cw: 138, ch: 126, base: 120, refH: 113 },
   adam: { f: 'ch/adam.webp', cols: 4, cw: 236, ch: 142, base: 136, refH: 128 },

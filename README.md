@@ -12,4 +12,4 @@ Gioca: https://dempago.github.io/humanity404/
 - 5 zone x 10 quadri (X-1…X-10): 6 normali, mini-boss, zombie, torre con porta, tre piani, boss.
 
 Struttura: `src/game.js` (tutto il gioco), `src/sprites.js` (generato), `tools/sheet.py` (ritaglia i fogli sprite in `assets/`), fogli originali in `sprite-progetti/` (non versionati).
-Test rapidi: `?lvl=2-5` salta al quadro, `?auto=1&p=2` bot automatici, `?sim=SECONDI`.
+Test rapidi: `?lvl=2-5` salta al quadro, `?bonus=1` apre il bonus stage, `?auto=1&p=2` bot automatici, `?sim=SECONDI`.

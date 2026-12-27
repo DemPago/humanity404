@@ -116,8 +116,26 @@ def run_auto(name, fn, rows, row, sc, mode, exp=None, sl=None, vs=False, tight=F
     print(name, 'frame', len(boxes), '(run riga', allruns, ') cella', CW, 'x', CH, 'refH', refH)
     return "  %s: { f: 'ch/%s.webp', cols: %d, cw: %d, ch: %d, base: %d, refH: %d }," % (name, name, len(boxes), CW, CH, base, refH)
 
+def run_bonus():
+    """Bonus stage: 10 robot (2 righe da 5), portale aperto (ultimo fotogramma) e sfondo."""
+    out = [run_auto('gad%d' % (r + 1), 'bonus_oggetti.jpeg', 2, r, 0.30, 'x', 5) for r in range(2)]
+    # via il frammento di penna del tablet finito nella cella accanto (lo smartwatch)
+    p = os.path.join(ROOT, 'assets', 'ch', 'gad1.webp'); a = np.array(Image.open(p).convert('RGBA')); cw = a.shape[1] // 5
+    cell = a[:, 4 * cw:]; lab, n = ndi.label(cell[..., 3] > 10)
+    for k in range(1, n + 1):
+        ys, xs = np.nonzero(lab == k)
+        if len(xs) < 250 and xs.min() < cw // 6: cell[..., 3][lab == k] = 0
+    Image.fromarray(a).save(p, quality=90, method=6)
+    arr = strip(Image.open(os.path.join(ROOT, 'sprite-progetti', 'portale.jpeg'))); x = int(arr.shape[1] * 0.70)
+    fr = Image.fromarray(arr[:, x:], 'RGBA'); fr = fr.crop(fr.getchannel('A').point(lambda v: 255 if v > 40 else 0).getbbox())
+    fr = fr.resize((round(fr.width * 0.30), round(fr.height * 0.30)), Image.LANCZOS)
+    fr.save(os.path.join(ROOT, 'assets', 'ch', 'portal.webp'), quality=90, method=6)
+    out.append("  portal: { f: 'ch/portal.webp', cols: 1, cw: %d, ch: %d, base: %d, refH: %d }," % (fr.width, fr.height, fr.height, fr.height))
+    Image.open(os.path.join(ROOT, 'sprite-progetti', 'bonus_bg.jpeg')).convert('RGB').resize((1280, 720), Image.LANCZOS).save(os.path.join(ROOT, 'assets', 'bg', 'bonus.webp'), quality=82, method=6)
+    return out
+
 if __name__ == '__main__':
-    meta = [run(*s) for s in SHEETS] + [run_auto(*s) for s in AUTO]
+    meta = [run(*s) for s in SHEETS] + [run_auto(*s) for s in AUTO] + run_bonus()
     for i in range(1, 6):  # sfondi: 1280x720 webp
         Image.open(os.path.join(ROOT, 'sprite-progetti', 'bg%d.jpeg' % i)).convert('RGB').resize((1280, 720), Image.LANCZOS).save(os.path.join(ROOT, 'assets', 'bg', 'z%d.webp' % i), quality=82, method=6)
     open(os.path.join(ROOT, 'src', 'sprites.js'), 'w').write("// generato da tools/sheet.py\nwindow.SP = {\n" + "\n".join(meta) + "\n};\n")
