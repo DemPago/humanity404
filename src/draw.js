@@ -177,6 +177,28 @@ function drawCage(n) {
   ctx.fillStyle = '#1b0508'; ctx.fillRect(W / 2 - 30, y - 17, 60, 34); center(String(n), y + 11, 32, '#ff4a3a');
 }
 // Cartello di inizio del bonus stage.
+const POTERI = {
+  sj: ['SUPER SALTO', 'Salti piu\' in alto per 15 secondi', '#6fe8ff'],
+  sb: ['SUPER SFERE', 'Colpi grandi e lunghi per 15 secondi', '#5aa8ff'],
+  bm: ['BOMBE +2', 'Lanciale con il tasto C', '#ff8a3a'],
+  im: ['SCUDO', 'Sei invincibile per 20 secondi', '#ffd23a'],
+  mr: ['UN COLPO SOLO', 'Basta un colpo a robot per 12 secondi', '#ffb02a'],
+  zp: ['FULMINE', 'Spazza via tutti i robot sullo schermo', '#8fd8ff'],
+  life: ['CUORE', 'Un cuore in piu\'', '#ff6a8a'],
+  dk: ['PRINCIPE OSCURO', 'Sfere nere di oscurita\' finche\' resisti', '#c58bff'],
+};
+function drawAnnuncio(tm) {
+  const a = fx.find((f) => f.k === 'ann'); if (!a || state !== 'play') return;
+  const [nome, cosa, col] = POTERI[a.t], eta = 1.8 - a.life, k = Math.min(1, eta / 0.18), th = 120 * (k < 1 ? k * 1.15 : 1), cy = 140;
+  ctx.save(); ctx.globalAlpha = Math.min(1, a.life / 0.35);
+  ctx.fillStyle = 'rgba(2,6,18,.6)'; ctx.fillRect(W / 2 - 210, cy - 74, 420, 200);
+  if (a.t === 'dk') { ctx.translate(W / 2, cy); ctx.scale(th / 30, th / 30); drawCuoreOscuro({ x: -9, y: -9 }, tm); ctx.setTransform(1, 0, 0, 1, 0, 0); }
+  else if (a.t === 'zp' || a.t === 'mr') spr('fx', a.t === 'zp' ? 5 : 6, W / 2, cy + th * 0.54, th);
+  else spr('ico', { sj: 0, sb: 1, bm: 2, im: 3, life: 4 }[a.t], W / 2, cy + th * 0.54, th);
+  center(nome, cy + 84, 32, col);
+  center((players.length > 1 ? PCOL[a.chi].name + ': ' : '') + (a.t === 'bm' && players.length > 1 && a.chi === 1 ? 'Lanciale con il tasto G' : cosa), cy + 112, 16, '#fff');
+  ctx.restore();
+}
 function drawBonusLabel() {
   ctx.fillStyle = 'rgba(30,10,50,.85)'; ctx.fillRect(130, 210, W - 260, 130);
   ctx.strokeStyle = '#ffd23a'; ctx.lineWidth = 5; ctx.strokeRect(130, 210, W - 260, 130);
@@ -196,9 +218,9 @@ function draw(tm) {
     disegna(true); (LV[lvl].rampe || []).forEach((q) => drawRampa(q, true)); disegna(false);
   shots.forEach((s) => s.lance ? drawLance(s) : s.dark ? drawShotOscuro(s, tm) : spr('fx', 3, s.x, s.y + (s.big ? 16 : 11), s.big ? 46 : 30, s.vx < 0));
   bolts.forEach((b) => { if (BOLT[b.k]) { drawBolt(b, tm); return; } const rt = Math.atan2(b.vy, Math.abs(b.vx)) * (b.vx < 0 ? -1 : 1); if (b.slime) spr('slime', 0, b.x, b.y + 7, 14, b.vx < 0, rt, 7); else spr('fx', 4, b.x, b.y + 9, 24, b.vx < 0, rt, 9); });
-  fx.forEach((f) => { if (f.k === 'spr') { ctx.globalAlpha = Math.min(1, f.life * 2); if (f.tint) ctx.filter = f.tint; spr(f.key, f.f, f.x, f.y, f.th, f.face, f.rot, f.th * 0.5); ctx.filter = 'none'; ctx.globalAlpha = 1; } else if (f.k === 'burst') { const a = 1 - f.life / f.l0; ctx.globalAlpha = 1 - a * a; spr('fx', 9, f.x, f.y + f.th * (0.25 + a * 0.2), f.th * (0.6 + a * 0.9)); ctx.globalAlpha = 1; } else if (f.k === 'p') { ctx.fillStyle = f.col; ctx.globalAlpha = Math.min(1, f.life * 2); ctx.fillRect(f.x, f.y, 4, 4); ctx.globalAlpha = 1; } else { ctx.font = 'bold 14px monospace'; ctx.fillStyle = f.col; ctx.fillText(f.s, f.x, f.y); } });
+  fx.forEach((f) => { if (f.k === 'ann') return; if (f.k === 'spr') { ctx.globalAlpha = Math.min(1, f.life * 2); if (f.tint) ctx.filter = f.tint; spr(f.key, f.f, f.x, f.y, f.th, f.face, f.rot, f.th * 0.5); ctx.filter = 'none'; ctx.globalAlpha = 1; } else if (f.k === 'burst') { const a = 1 - f.life / f.l0; ctx.globalAlpha = 1 - a * a; spr('fx', 9, f.x, f.y + f.th * (0.25 + a * 0.2), f.th * (0.6 + a * 0.9)); ctx.globalAlpha = 1; } else if (f.k === 'p') { ctx.fillStyle = f.col; ctx.globalAlpha = Math.min(1, f.life * 2); ctx.fillRect(f.x, f.y, 4, 4); ctx.globalAlpha = 1; } else { ctx.font = 'bold 14px monospace'; ctx.fillStyle = f.col; ctx.fillText(f.s, f.x, f.y); } });
   ctx.restore();
-  drawHUD(); drawModoHUD(); drawLettere();
+  drawHUD(); drawModoHUD(); drawLettere(); drawAnnuncio(tm);
   if (bonus && state === 'play') {
     if (bonus.intro > 0) { const k = 1 - bonus.intro / 1.4, th = 20 + 190 * k; spr('portal', 0, bonus.px, bonus.py - camY + th / 2, th, 0, tm * 6, th / 2); center('BONUS STAGE', 130, 44, '#ffd23a'); }
     else if (bonus.t > 27.5) drawBonusLabel();
