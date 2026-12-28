@@ -221,7 +221,7 @@ def run_rampe():
             strip_.paste(Image.fromarray(rgba, 'RGBA').crop(box).resize((cw, ch), Image.LANCZOS), (f * cw, 0))
         strip_.save('assets/ch/%s.webp' % name, quality=90)
         (tx, ty), (bx, by) = [((px * k - cell[0][1] - x0) * rid, (py * k - cell[0][2] - y0) * rid) for px, py in pts]
-        out.append('  %s: { cols: %d, cw: %d, ch: %d, base: %d, refH: %d, tx: %d, ty: %d, bx: %d, by: %d },' % (name, len(cell), cw, ch, ch, ch, tx, ty, bx, by))
+        out.append('  %s: { f: \'ch/%s.webp\', cols: %d, cw: %d, ch: %d, base: %d, refH: %d, tx: %d, ty: %d, bx: %d, by: %d },' % (name, name, len(cell), cw, ch, ch, ch, tx, ty, bx, by))
     rug = np.ones((1, 1), bool)
     a, k, fg, comps = prepara('rampe.jpeg', rug)
     for z, y in enumerate((35, 308, 580, 852, 1122)):
