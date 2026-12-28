@@ -1,0 +1,65 @@
+'use strict';
+// HUMANITY 404 — pedane speciali: nastro (trascina), molla (lancia in alto), friabile (si sbriciola e poi ritorna).
+// Le caselle restano normali piattaforme: qui si ricorda solo cosa hanno di speciale.
+let pedane = [];
+const NASTRO_V = 65, MOLLA_V = 820;
+function preparaPedane(L) {
+  pedane = [];
+  const n = LV.indexOf(L); if (n < 1 || L.boss || L.mini || L.rain || L.bonus || L.segreto) return;   // il primo quadro resta semplice
+  const capi = (L.rampe || []).flatMap((q) => [q.yt / T, q.yb / T]);   // dove arrivano le rampe non si tocca nulla
+  const adatte = L.plat.filter(([r, a, b]) => b - a >= 2 && !capi.includes(r) && grid[r][a] === '=' && grid[r][b] === '=');
+  adatte.forEach(([r, a, b], j) => {
+    const m = (j + n) % 3;
+    if (m === 1) pedane.push({ tipo: 'nastro', r, a, b, dir: (j + Math.floor(n / 3)) % 2 ? 1 : -1 });
+    else if (m === 2) pedane.push({ tipo: 'friabile', r, a, b, t: null, via: 0 });
+  });
+  // una molla al centro della pedana normale piu' in basso
+  const base = adatte.filter((s, j) => (j + n) % 3 === 0).sort((p, q) => q[0] - p[0])[0];
+  if (base) { const [r, a, b] = base, c = Math.floor((a + b) / 2); pedane.push({ tipo: 'molla', r, a: c, b: c + 1, t: 0 }); }
+}
+// la pedana speciale sotto i piedi (la molla solo se ci si sta sopra col centro del corpo)
+function pedanaSotto(b) {
+  const r = Math.round((b.y + b.h) / T), cx = b.x + b.w / 2;
+  return pedane.find((q) => q.r === r && !q.via && cx >= q.a * T && cx < (q.b + 1) * T);
+}
+function pedaneStep(dt) {
+  for (const p of players) {
+    if (p.out || !p.ground || p.rampa) continue;
+    const q = pedanaSotto(p); if (!q) continue;
+    if (q.tipo === 'molla') { p.vy = -MOLLA_V; p.ground = false; q.t = 0.25; beep(520, 0.18, 'square', 0.05); }
+    else if (q.tipo === 'friabile' && q.t == null) { q.t = 0.7; beep(140, 0.2, 'sawtooth', 0.04); }
+  }
+  for (const q of pedane) {
+    if (q.tipo === 'molla') q.t = Math.max(0, q.t - dt);
+    if (q.tipo !== 'friabile' || q.t == null) continue;
+    if (q.via) { q.via -= dt; if (q.via <= 0) { q.via = 0; q.t = null; for (let c = q.a; c <= q.b; c++) grid[q.r][c] = '='; } continue; }
+    q.t -= dt;
+    if (q.t <= 0) { q.via = 3.5; for (let c = q.a; c <= q.b; c++) { grid[q.r][c] = '.'; pop(c * T + T / 2, q.r * T + 6, '#c98a4a'); } beep(90, 0.3, 'sawtooth', 0.05); }
+  }
+}
+// ---------- disegno ----------
+function drawPedane() {
+  const t = performance.now() / 1000;
+  for (const q of pedane) {
+    const x = q.a * T, y = q.r * T, w = (q.b - q.a + 1) * T;
+    if (q.tipo === 'nastro') {   // tappeto scuro con frecce gialle che scorrono
+      ctx.fillStyle = '#15161f'; ctx.fillRect(x, y - 3, w, 13); ctx.save(); ctx.beginPath(); ctx.rect(x, y - 3, w, 13); ctx.clip();
+      const k = ((t * NASTRO_V * q.dir) % 24 + 24) % 24;
+      for (let i = -24; i < w + 24; i += 24) poly('#ffd23a', [[x + i + k - 5 * q.dir, y - 2], [x + i + k + 4 * q.dir, y + 3.5], [x + i + k - 5 * q.dir, y + 9], [x + i + k - 1 * q.dir, y + 3.5]]);
+      ctx.restore(); for (const cx of [x + 5, x + w - 5]) { disc(cx, y + 4, 7, '#8a93ad'); disc(cx, y + 4, 2.5, '#2a2f42'); }
+    } else if (q.tipo === 'friabile') {
+      if (q.via) { ctx.strokeStyle = 'rgba(220,160,100,.35)'; ctx.setLineDash([5, 5]); ctx.strokeRect(x, y - 2, w, 14); ctx.setLineDash([]); continue; }
+      const trema = q.t == null ? 0 : Math.sin(t * 60) * 2;
+      for (let c = 0; c < q.b - q.a + 1; c++) {
+        const bx = x + c * T + trema, by = y - 3 + (c % 2 ? trema / 2 : 0);
+        ctx.fillStyle = '#7a4a26'; ctx.fillRect(bx + 1, by, T - 2, 17); ctx.fillStyle = '#c98a4a'; ctx.fillRect(bx + 2, by + 1, T - 4, 6);
+        ctx.strokeStyle = '#2b170a'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(bx + 8, by + 1); ctx.lineTo(bx + 15, by + 8); ctx.lineTo(bx + 11, by + 16); ctx.moveTo(bx + 15, by + 8); ctx.lineTo(bx + 25, by + 11); ctx.stroke();
+      }
+    } else {   // molla: piastra rossa su due spirali
+      const su = q.t > 0 ? 8 : 0;
+      ctx.strokeStyle = '#dfe6f5'; ctx.lineWidth = 2.5; ctx.beginPath();
+      for (const cx of [x + 14, x + w - 14]) for (let i = 0; i < 4; i++) { const yy = y + 2 - (10 + su) * (i / 4); ctx.moveTo(cx - 7, yy); ctx.lineTo(cx + 7, yy - (10 + su) / 8); }
+      ctx.stroke(); ctx.fillStyle = '#e8364a'; ctx.fillRect(x + 2, y - 11 - su, w - 4, 7); ctx.fillStyle = '#ffd23a'; ctx.fillRect(x + 8, y - 10 - su, w - 16, 2);
+    }
+  }
+}

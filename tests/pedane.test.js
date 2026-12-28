@@ -1,0 +1,15 @@
+// Nastro, molla e pedana che si sbriciola.
+'use strict';
+const load = require('./harness');
+
+load().run(`newGame(1, 0); const p = players[0];
+startLevel(0); assert(!pedane.length);
+const tipi = new Set(); let con = 0;
+LV.forEach((L, i) => { startLevel(i); if (L.boss || L.mini || L.rain) assert(!pedane.length, 'pedane nel quadro ' + i); if (pedane.length) con++; pedane.forEach((q) => tipi.add(q.tipo)); draw(1); });
+assert(con >= 20 && tipi.size === 3, con + ' ' + [...tipi]);
+const trova = (t) => { for (let i = 1; i < LV.length; i++) { startLevel(i); const q = pedane.find((x) => x.tipo === t); if (q) { enemies = []; items = []; p.imT = 999; p.x = (q.a + q.b + 1) / 2 * T - p.w / 2; p.y = q.r * T - p.h; p.vy = 0; p.rampa = null; return q; } } };
+const passo = (n) => { for (let f = 0; f < n; f++) { updPlayer(p, 1 / 60); pedaneStep(1 / 60); } };
+let q = trova('nastro'); passo(2); const x0 = p.x; passo(30); assert((p.x - x0) * q.dir > 25, 'il nastro non trascina');
+q = trova('molla'); const y0 = p.y; let alto = p.y; for (let f = 0; f < 40; f++) { passo(1); alto = Math.min(alto, p.y); } assert(y0 - alto > 150, 'la molla non lancia: ' + (y0 - alto));
+q = trova('friabile'); passo(20); assert(grid[q.r][q.a] === '='); passo(40); assert(grid[q.r][q.a] === '.' && p.y + p.h > q.r * T, 'non crolla'); draw(2); passo(260); assert(grid[q.r][q.a] === '=', 'non ritorna');`);
+console.log('test pedane ok');

@@ -74,44 +74,20 @@ LV.forEach((L, i) => {
   if (q !== 4) L.varchi = VARCHI[zoneOf(i)];
   L.hint = q === 4 ? 'Buchi nel pavimento: chi cade rientra dall\'alto!' : q === 6 ? 'Varchi nei muri: esci da un lato, rientri dall\'altro!' : 'Buchi e varchi: qui non ci sono bordi!';
 });
-// Scale mobili (quadro 2) e scivoli (quadro 3), una per mondo. Una rampa parte dal bordo di una piattaforma (xt, yt)
-// e scende di tre righe fino a (xb, yb), sul pavimento o su un'altra piattaforma: il posto si cerca nello schema del quadro.
-function trovaRampa(L, dallAlto) {
-  const piena = (r, c) => (L.solid || []).some(([y, a, b]) => y === r && c >= a && c <= b), piatta = (r, c) => L.plat.some(([y, a, b]) => y === r && c >= a && c <= b);
-  const ordine = L.plat.slice().sort((p, q) => (dallAlto ? p[0] - q[0] : q[0] - p[0]));
-  for (const lunga of [4, 3]) for (const [r, a, b] of ordine) for (const d of [1, -1]) {
-    const primo = d > 0 ? b + 1 : a - 1, cols = Array.from({ length: lunga }, (_, i) => primo + d * i), ultimo = cols[cols.length - 1];
-    if (ultimo < 1 || ultimo > 23 || r + 3 > 18) continue;
-    if (cols.some((c) => piatta(r, c) || [r - 1, r, r + 1, r + 2].some((y) => piena(y, c)))) continue;
-    if (r + 3 < 18 && !piatta(r + 3, ultimo)) continue;
-    const xt = (d > 0 ? b + 1 : a) * 32;
-    return { xt, yt: r * 32, xb: xt + d * lunga * 32, yb: (r + 3) * 32 };
-  }
-  return null;
-}
-// Sotto una rampa resta al massimo una piattaformina dove si arriva: il resto si toglie (il pavimento non si tocca).
-function liberaSotto(L, q) {
-  const r = q.yt / 32, d = Math.sign(q.xb - q.xt), lunga = Math.abs(q.xb - q.xt) / 32;
-  const primo = d > 0 ? q.xt / 32 : q.xt / 32 - 1, ultimo = primo + d * (lunga - 1), piede = [ultimo, ultimo + d];
-  const sotto = (c) => (c - primo) * d >= -2 && (ultimo - c) * d >= 0;   // anche sotto l'imbocco, che sporge di due caselle
-  L.plat = L.plat.flatMap(([y, a, b]) => {
-    if (y <= r || y > r + 3 || y >= 18) return [[y, a, b]];
-    const pezzi = [];
-    for (let c = a; c <= b; c++) {
-      if (sotto(c) && !(y === r + 3 && piede.includes(c))) continue;
-      const p = pezzi[pezzi.length - 1];
-      if (p && p[2] === c - 1) p[2] = c; else pezzi.push([y, c, c]);
-    }
-    return pezzi.filter(([, x, z]) => z > x || (y === r + 3 && piede.includes(x)));
-  });
-  // l'appoggio in fondo e' largo almeno due caselle
-  if (r + 3 < 18) for (const c of piede) if (c >= 1 && c <= 23 && !L.plat.some(([y, a, b]) => y === r + 3 && c >= a && c <= b)) L.plat.push([r + 3, c, c]);
-}
+// Quadri 2 e 3 di ogni zona: un intreccio di scale mobili e scivoli, con solo qualche pianerottolo minuscolo.
+const PIANEROTTOLI = [[15, 3, 4], [15, 20, 21], [12, 11, 13], [9, 3, 4], [9, 20, 21], [6, 11, 13], [3, 8, 9], [3, 15, 16]];
+// ogni rampa: [colonna in cima, riga in cima, colonna in fondo, riga in fondo]; a coppie speculari, dal basso in alto
+const TRATTI = [[5, 15, 11, 18], [20, 15, 14, 18], [11, 12, 5, 15], [14, 12, 20, 15], [5, 9, 11, 12], [20, 9, 14, 12], [11, 6, 5, 9], [14, 6, 20, 9]];
+// s = scala, v = scivolo: ad ogni piano c'e' almeno una scala per risalire (tranne l'ultimo del quadro degli scivoli)
+const TIPI = { 2: 'ssvssvsv', 3: 'vsvssvvv' };
+const POSTI = [[14, 3], [14, 21], [11, 12], [8, 3], [8, 21], [5, 12], [2, 8], [2, 16], [17, 12]];
 LV.forEach((L, i) => {
   const q = (i % 10) + 1; if (q !== 2 && q !== 3) return;
-  const rampa = trovaRampa(L, q === 3); if (!rampa) return;
-  L.rampe = [Object.assign(rampa, { tipo: q === 2 ? 'scala' : 'scivolo' })];
-  liberaSotto(L, rampa);
-  L.hint = q === 2 ? 'Scala mobile: sali senza saltare!' : 'Attenzione allo scivolo!';
+  const z = zoneOf(i), specchio = z % 2 === 1, col = (c) => (specchio ? 25 - c : c);
+  L.plat = PIANEROTTOLI.map(([r, a, b]) => (specchio ? [r, 24 - b, 24 - a] : [r, a, b])); L.solid = [];
+  L.rampe = TRATTI.map(([xt, yt, xb, yb], k) => ({ tipo: TIPI[q][k] === 's' ? 'scala' : 'scivolo', snella: true, xt: col(xt) * T, yt: yt * T, xb: col(xb) * T, yb: yb * T }));
+  let n = 0;
+  L.en = L.en.map(([t, r, c]) => { if (t === 'p') return [t, 13, specchio ? 12 : 11 + (n % 3)]; const [y, x] = POSTI[n++ % POSTI.length]; return [t, y, specchio ? 24 - x : x]; });
+  L.hint = q === 2 ? 'Tutto scale mobili: scegli quella giusta!' : 'Quanti scivoli: tieniti forte!';
 });
 const PCOL = [{ name: 'ADAM', body: '#2f7bff', cape: '#1a3fa0' }, { name: 'SALOMON', body: '#3ccf7a', cape: '#1c7a45' }];

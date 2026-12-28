@@ -35,6 +35,7 @@ function build(L) {
   for (let r = 0; r < nr; r++) { const row = []; for (let c = 0; c < COLS; c++) row.push(r === 0 || r === nr - 1 || c === 0 || c === COLS - 1 ? '#' : '.'); grid.push(row); }
   (L.plat || []).forEach(([r, a, b]) => { for (let c = a; c <= b; c++) grid[r][c] = '='; });
   (L.solid || []).forEach(([r, a, b]) => { for (let c = a; c <= b; c++) grid[r][c] = '#'; });
+  preparaPedane(L);
   (L.buchi || []).forEach(([a, b]) => { for (let c = a; c <= b; c++) grid[0][c] = grid[nr - 1][c] = '.'; });
   (L.varchi || []).forEach(([a, b]) => { for (let r = a; r <= b; r++) grid[r][0] = grid[r][COLS - 1] = '.'; });
 }
@@ -45,6 +46,7 @@ const sopra = (q, x) => x >= Math.min(q.xt, q.xb) && x <= Math.max(q.xt, q.xb);
 function moveBody(b, dt) {
   const rampe = (LV[lvl] && LV[lvl].rampe) || [], cx0 = b.x + b.w / 2, piedi0 = b.y + b.h, su = b.rampa;
   b.hitX = 0; b.x += b.vx * dt; if (su) b.x += Math.sign(su.xt - su.xb) * VEL_RAMPA[su.tipo] * dt;
+  if (b.nastro) b.x += b.nastro * dt;
   const top = Math.floor(b.y / T), bot = Math.floor((b.y + b.h - 0.01) / T);
   if (b.vx > 0) { const c = Math.floor((b.x + b.w) / T); for (let r = top; r <= bot; r++) if (tile(c, r) === '#') { b.x = c * T - b.w - 0.001; b.hitX = 1; break; } }
   else if (b.vx < 0) { const c = Math.floor(b.x / T); for (let r = top; r <= bot; r++) if (tile(c, r) === '#') { b.x = (c + 1) * T + 0.001; b.hitX = -1; break; } }
@@ -60,6 +62,7 @@ function moveBody(b, dt) {
     const y = rampY(q, cx), prima = rampY(q, Math.max(Math.min(q.xt, q.xb), Math.min(Math.max(q.xt, q.xb), cx0)));
     if (piedi0 <= prima + 4 && b.y + b.h >= y - (su === q ? 12 : 0)) { b.y = y - b.h; b.vy = 0; b.ground = true; b.rampa = q; break; }
   }
+  const q = b.ground && !b.rampa && pedane.length ? pedanaSotto(b) : null; b.nastro = q && q.tipo === 'nastro' ? q.dir * NASTRO_V : 0;
   if (wraps()) wrapPos(b);
 }
 const ov = (a, b, m) => { m = m || 0; return a.x + m < b.x + b.w - m && a.x + a.w - m > b.x + m && a.y + m < b.y + b.h - m && a.y + a.h - m > b.y + m; };

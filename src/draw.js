@@ -30,9 +30,9 @@ function drawVarchi() {
 function drawRampa(q, davanti) {
   if (q.tipo === 'pendio') return;
   const t = performance.now() / 1000, key = q.tipo + (zoneOf(lvl) + 1) + (davanti ? 'f' : ''), a = SP[key], im = IMG[key];
-  const sx = (q.xb - q.xt) / (a.bx - a.tx), sy = Math.abs(sx), k = (q.yb - q.yt - sy * (a.by - a.ty)) / (a.bx - a.tx);
+  const sx = (q.xb - q.xt) / (a.bx - a.tx), sy = Math.abs(sx) * (q.snella ? 0.42 : 1), k = (q.yb - q.yt - sy * (a.by - a.ty)) / (a.bx - a.tx);
   if (im.complete && im.naturalWidth) {
-    ctx.save(); ctx.beginPath(); ctx.rect(0, 0, W, Math.max(q.yt, q.yb) + 2); ctx.clip();   // niente sporge sotto il piano d'arrivo
+    ctx.save(); ctx.beginPath(); const m = q.snella ? 14 : W; ctx.rect(Math.min(q.xt, q.xb) - m, 0, Math.abs(q.xb - q.xt) + 2 * m, Math.max(q.yt, q.yb) + (q.snella ? 8 : 2)); ctx.clip();   // niente sporge sotto il piano d'arrivo
     ctx.transform(sx, k, 0, sy, q.xt - sx * a.tx, q.yt - k * a.tx - sy * a.ty);
     ctx.drawImage(im, (Math.floor(t * 8) % a.cols) * a.cw, 0, a.cw, a.ch, 0, 0, a.cw, a.ch); ctx.restore();
   }
@@ -49,6 +49,7 @@ function drawTiles() {
     for (let c = 0; c < COLS; c++) if (grid[r][c] === '#') { if (blk.complete && blk.naturalWidth) ctx.drawImage(blk, c * T - 1, r * T - 1, T + 2, T + 2); else { ctx.fillStyle = '#26335c'; ctx.fillRect(c * T, r * T, T, T); } }
     let c = 0; while (c < COLS) { if (grid[r][c] !== '=') { c++; continue; } let c2 = c; while (c2 + 1 < COLS && grid[r][c2 + 1] === '=') c2++; drawPlat(c * T, r * T, (c2 - c + 1) * T, z); c = c2 + 1; }
   }
+  drawPedane();
   if (LV[lvl].buchi || LV[lvl].varchi) drawVarchi();
   if (LV[lvl].rain) CPS.forEach((row, i) => { const [, a, b] = cpPlat(i), x = (a + b + 1) / 2 * T, y = row * T; ctx.fillStyle = '#cde'; ctx.fillRect(x - 1, y - 30, 2, 30); ctx.fillStyle = i < cp ? '#3ccf7a' : '#ff8a5a'; ctx.beginPath(); ctx.moveTo(x + 1, y - 30); ctx.lineTo(x + 19, y - 24); ctx.lineTo(x + 1, y - 18); ctx.fill(); });
   if (door) { const g = ctx.createLinearGradient(0, door.y, 0, door.y + door.h); g.addColorStop(0, '#ffe27a'); g.addColorStop(1, '#ff9a3a'); ctx.shadowColor = '#ffcc55'; ctx.shadowBlur = 16; ctx.fillStyle = '#2a2140'; ctx.fillRect(door.x - 3, door.y - 3, door.w + 6, door.h + 3); ctx.fillStyle = g; ctx.fillRect(door.x + 2, door.y + 2, door.w - 4, door.h - 2); ctx.shadowBlur = 0; ctx.fillStyle = '#2a2140'; ctx.font = 'bold 18px monospace'; ctx.textAlign = 'center'; ctx.fillText('↑', door.x + door.w / 2, door.y + 24); ctx.textAlign = 'left'; }
