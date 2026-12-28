@@ -14,10 +14,9 @@ function startLevel(n) {
   try { const b = Math.max(n, Number((JSON.parse(localStorage.getItem('h404') || '{}')).best) || 0); localStorage.setItem('h404', JSON.stringify({ best: b })); } catch (e) {}
   door = L.door ? { x: L.door[1] * T, y: L.door[0] * T - 44, w: 32, h: 44 } : null; rainN = 0; rainT = 2.5; camY = Math.max(0, nr * T - H);
   state = 'play'; introT = 2.2;
-  if (Q.get('bonus')) items.push({ t: 'pg', x: 2 * T + 5, y: players[0].y, w: 18, h: 18, vx: 0, vy: 0, life: 9 });
 }
 function savedBest() { try { return Number((JSON.parse(localStorage.getItem('h404') || '{}')).best) || 0; } catch (e) { return 0; } }
-function newGame(n, from) { nPl = n; tpUsi = 0; players = []; for (let i = 0; i < n; i++) players.push(mkPlayer(i)); if (Q.get('pu')) players.forEach((q) => { q.bombs = 3; q.sjT = q.sbT = q.imT = 60; }); const m = (Q.get('lvl') || '').match(/^(\d+)-(\d+)$/); startLevel(from != null ? from : m ? (m[1] - 1) * 10 + (m[2] - 1) : Number(Q.get('lvl')) || 0); }
+function newGame(n, from) { nPl = n; tpUsi = 0; sorteggiaBonus(); players = []; for (let i = 0; i < n; i++) players.push(mkPlayer(i)); if (Q.get('pu')) players.forEach((q) => { q.bombs = 3; q.sjT = q.sbT = q.imT = 60; }); const m = (Q.get('lvl') || '').match(/^(\d+)-(\d+)$/); startLevel(from != null ? from : m ? (m[1] - 1) * 10 + (m[2] - 1) : Number(Q.get('lvl')) || 0); if (Q.get('bonus')) items.push({ t: 'pg', x: 2 * T + 5, y: players[0].y, w: 18, h: 18, vx: 0, vy: 0, life: 9 }); }
 function update(dt) {
   if (hit.KeyM) muted = !muted;
   if (hit.KeyN) musicOn = !musicOn;

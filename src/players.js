@@ -49,7 +49,7 @@ function dropFood(x, y, chain) {
   const [pts, dishes] = FOOD[Math.min(chain - 2, FOOD.length - 1)];
   items.push({ t: 'food', f: dishes[Math.floor(Math.random() * dishes.length)], pts, x: x - 9, y: y - 9, w: 18, h: 18, vx: 0, vy: -320, life: 9 });
 }
-function dropItem(x, y) { if (Math.random() > 0.28) return; if (LV[lvl].bonus) return; const q = Math.random(), t = q < 0.05 ? 'zp' : q < 0.15 ? 'mr' : q < 0.22 ? 'pg' : ['sj', 'sb', 'bm', 'im'][Math.floor(Math.random() * (Math.random() < 0.15 ? 4 : 3))]; items.push({ t, x: x - 9, y: y - 9, w: 18, h: 18, vx: 0, vy: -200, life: 9 }); }
+function dropItem(x, y) { if (LV[lvl].bonus) return; if (bonusDovuto()) { items.push({ t: 'pg', x: x - 9, y: y - 9, w: 18, h: 18, vx: 0, vy: -200, life: 12 }); return; } if (Math.random() > 0.28) return; const q = Math.random(), t = q < 0.05 ? 'zp' : q < 0.15 ? 'mr' : ['sj', 'sb', 'bm', 'im'][Math.floor(Math.random() * (Math.random() < 0.15 ? 4 : 3))]; items.push({ t, x: x - 9, y: y - 9, w: 18, h: 18, vx: 0, vy: -200, life: 9 }); }
 // Fulmine: distrugge tutti i nemici sullo schermo (mini-boss e boss esclusi) e i loro colpi.
 function zap(p) {
   shake = 0.5; beep(90, 0.6, 'sawtooth', 0.09); bolts = []; players.forEach((q) => { q.hold = null; });
