@@ -99,5 +99,5 @@ function drawLettera(it, tm) {
 // le lettere raccolte, sotto il punteggio
 function drawLettere() {
   if (zoneOf(lvl) !== 0 || LV[lvl].segreto) return;
-  ctx.font = 'bold 18px monospace'; lettere.forEach((v, i) => { ctx.fillStyle = v ? '#ffd23a' : 'rgba(255,255,255,.25)'; ctx.fillText('BOSS'[i], 12 + i * 16, 44); });
+  ctx.font = 'bold 18px monospace'; lettere.forEach((v, i) => { ctx.fillStyle = v ? '#ffd23a' : 'rgba(255,255,255,.25)'; ctx.fillText('BOSS'[i], 12 + i * 16, 68); });
 }
