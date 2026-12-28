@@ -44,7 +44,7 @@ function updDrone(e, dt, near) {
 function updHang(e, dt, near) {
   e.vy = 0; e.vx = e.dir * 70; e.x += e.vx * dt;
   const hx = Math.floor((e.x + (e.dir > 0 ? e.w : 0)) / T), hy = Math.floor((e.y + e.h / 2) / T), above = tile(Math.floor((e.x + e.w / 2 + e.dir * 10) / T), Math.floor((e.y - 3) / T));
-  if (tile(hx, hy) === '#' || (above !== '=' && above !== '#')) { e.x -= e.vx * dt; e.dir = -e.dir; }
+  if (e.x < T / 2 || e.x + e.w > W - T / 2 || tile(hx, hy) === '#' || (above !== '=' && above !== '#')) { e.x -= e.vx * dt; e.dir = -e.dir; }
   if (near && e.cd <= 0 && near.y > e.y && Math.abs(near.x + 10 - (e.x + e.w / 2)) < 40) { e.hang = false; e.sf = 0.5; e.vy = 120; e.cd = 2; }
 }
 // Onde d'urto rasoterra nelle due direzioni.

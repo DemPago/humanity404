@@ -65,10 +65,13 @@ const MINI_H = ['Salta le onde d\'urto. Una sfera lanciata lo stordisce!', 'Cari
 const BOSS_H = ['Soffia, balza e incendia: colpiscilo quando è stordito!', 'Martella, salta e lancia ingranaggi: non stargli addosso!', 'Occhio, spie e scansione: colpiscilo quando si surriscalda!', 'Si teletrasporta: colpiscilo mentre ricarica i pannelli!', 'L\'ultima sfida: A.I.D.A.!'];
 LV.forEach((L, i) => { if (L.mini) { L.plat = MINI_P[zoneOf(i)]; L.hint = MINI_H[zoneOf(i)]; } if (L.boss) { L.plat = BOSS_P[zoneOf(i)]; L.hint = BOSS_H[zoneOf(i)]; } });
 // Quadri passanti, in ogni zona: il 4 ha i buchi, il 6 i varchi nei muri, il 9 entrambi.
+// Ogni mondo li ha in posti diversi: colonne dei buchi (mai sotto le partenze, 2 e 22) e righe dei varchi.
+const BUCHI = [[[7, 9], [15, 17]], [[4, 6], [18, 20]], [[10, 14]], [[5, 7], [11, 13], [17, 19]], [[8, 10], [19, 20]]];
+const VARCHI = [[[7, 8], [16, 17]], [[4, 5], [13, 14]], [[10, 11], [16, 17]], [[1, 2], [10, 11]], [[1, 2], [13, 14]]];
 LV.forEach((L, i) => {
   const q = (i % 10) + 1; if (q !== 4 && q !== 6 && q !== 9) return;
-  if (q !== 6) L.buchi = [[7, 9], [15, 17]];
-  if (q !== 4) L.varchi = [[7, 8], [16, 17]];
+  if (q !== 6) L.buchi = BUCHI[zoneOf(i)];
+  if (q !== 4) L.varchi = VARCHI[zoneOf(i)];
   L.hint = q === 4 ? 'Buchi nel pavimento: chi cade rientra dall\'alto!' : q === 6 ? 'Varchi nei muri: esci da un lato, rientri dall\'altro!' : 'Buchi e varchi: qui non ci sono bordi!';
 });
 const PCOL = [{ name: 'ADAM', body: '#2f7bff', cape: '#1a3fa0' }, { name: 'SALOMON', body: '#3ccf7a', cape: '#1c7a45' }];
