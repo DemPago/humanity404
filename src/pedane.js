@@ -14,6 +14,7 @@ function preparaPedane(L) {
   for (const tipo of scelte) {
     const i = tipo === 'molla' ? 0 : Math.floor(n / 3 + (tipo === 'nastro' ? 1 : 2)) % Math.max(1, libere.length), [s] = libere.splice(Math.min(i, libere.length - 1), 1);
     if (!s) continue; const [r, a, b] = s, c = Math.floor((a + b) / 2);
+    if (tipo === 'molla' && r < 8) continue;   // sotto il soffitto non lancia
     if (tipo === 'molla') pedane.push({ tipo, r, a: c, b: c + 1, t: 0 });
     else if (tipo === 'nastro') pedane.push({ tipo, r, a, b, dir: Math.floor(n / 3) % 2 ? 1 : -1 });
     else pedane.push({ tipo, r, a, b, t: null, via: 0 });

@@ -91,19 +91,13 @@ const SCALINATA = {   // gradinata che sale a destra e torna a sinistra, con uno
   rampe: [['s', 6, 15, 2, 18], ['s', 12, 12, 8, 15], ['s', 18, 9, 14, 12], ['s', 14, 6, 18, 9], ['s', 8, 3, 12, 6], ['v', 14, 6, 22, 18]],
   posti: [[14, 6], [11, 13], [8, 19], [5, 12], [2, 7], [17, 10], [17, 14], [17, 17], [8, 18]], ragno: [10, 18],
 };
-const PICCO = {   // a sinistra scala, pianerottolo, scala fino in alto; a destra un unico scivolo fino a terra
-  plat: [[12, 1, 2], [6, 11, 12], [12, 7, 8], [3, 8, 9]],
-  rampe: [['v', 13, 6, 23, 18], ['s', 3, 12, 11, 18], ['s', 11, 6, 3, 12]],
-  posti: [[11, 1], [5, 11], [11, 7], [2, 8], [17, 14], [17, 17], [17, 5], [11, 8], [2, 9]], ragno: [7, 11],
-};
-const SERPENTINE = {   // colonna di scale al centro, due serpentine di scivoli ai lati
-  plat: [[15, 8, 9], [15, 15, 16], [12, 15, 16], [9, 8, 9], [9, 1, 2], [9, 22, 23], [6, 15, 16], [3, 8, 9], [3, 15, 16]],
-  rampe: [['v', 8, 15, 3, 18], ['v', 17, 15, 22, 18], ['v', 3, 9, 8, 15], ['v', 22, 9, 17, 15], ['v', 8, 3, 3, 9], ['v', 17, 3, 22, 9],
-    ['s', 10, 15, 15, 18], ['s', 15, 12, 10, 15], ['s', 10, 9, 15, 12], ['s', 15, 6, 10, 9], ['s', 10, 3, 15, 6]],
-  posti: [[14, 8], [14, 16], [11, 15], [8, 8], [8, 1], [8, 23], [5, 15], [2, 9], [2, 15], [17, 12]], ragno: [13, 15],
+const ZIGZAG = {   // a sinistra si sale con le scale, un ponte in cima, a destra si scende con gli scivoli: rampe tutte corte
+  plat: [[15, 1, 2], [12, 9, 10], [9, 1, 2], [6, 9, 15], [9, 22, 23], [12, 14, 15], [15, 22, 23], [3, 11, 13]],
+  rampe: [['v', 16, 6, 22, 9], ['v', 22, 9, 16, 12], ['v', 16, 12, 22, 15], ['v', 22, 15, 16, 18], ['s', 3, 15, 9, 18], ['s', 9, 12, 3, 15], ['s', 3, 9, 9, 12], ['s', 9, 6, 3, 9]],
+  posti: [[14, 1], [11, 9], [8, 1], [5, 11], [8, 22], [11, 14], [14, 22], [2, 12], [17, 12]], ragno: [7, 12],
 };
 // una forma per mondo
-const FORME = { 2: [ROMBI, ICS, SCALINATA, ROMBI, ICS], 3: [PICCO, SERPENTINE, PICCO, SERPENTINE, PICCO] };
+const FORME = { 2: [ROMBI, ICS, SCALINATA, ROMBI, ICS], 3: [ZIGZAG, ZIGZAG, ZIGZAG, ZIGZAG, ZIGZAG] };
 LV.forEach((L, i) => {
   const q = (i % 10) + 1; if (!FORME[q]) return;
   const z = zoneOf(i), F = FORME[q][z], specchio = (z >> 1) % 2 === 1, col = (c) => (specchio ? 25 - c : c), cella = (c) => (specchio ? 24 - c : c);

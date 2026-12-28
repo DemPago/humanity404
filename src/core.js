@@ -60,6 +60,7 @@ function moveBody(b, dt) {
   if (b.vy >= 0 && !(b.giuT > 0)) for (const q of rampe) {
     const cx = b.x + b.w / 2; if (!sopra(q, cx)) continue;
     const y = rampY(q, cx), prima = rampY(q, Math.max(Math.min(q.xt, q.xb), Math.min(Math.max(q.xt, q.xb), cx0)));
+    if (q.tipo === 'scivolo' && su !== q && prima >= q.yb - 4) continue;   // dalla bocca in basso non si risale
     if (piedi0 <= prima + 4 && b.y + b.h >= y - (su === q ? 12 : 0)) { b.y = y - b.h; b.vy = 0; b.ground = true; b.rampa = q; break; }
   }
   const q = b.ground && !b.rampa && pedane.length ? pedanaSotto(b) : null; b.nastro = q && q.tipo === 'nastro' ? q.dir * NASTRO_V : 0;
