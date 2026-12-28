@@ -66,6 +66,27 @@ function drawFriabile(q, t) {
   for (let i = 0; i < n; i++) ctx.drawImage(im, stato * m.cw, 0, m.cw, m.ch, x + i * largo - (dw - largo) / 2 + trema, y + (q.via ? (3.5 - q.via) * 40 : 0), dw, dh);
   ctx.restore();
 }
+// Torri: ogni piattaforma e' fatta di moduli uguali (le strette di tre), e il terzo che cede e' uno di quelli:
+// finche' non ci si sale non si distingue dagli altri.
+const trappolaPronta = () => { const im = IMG['trap' + (zoneOf(lvl) + 1)]; return im && im.complete && im.naturalWidth > 0; };
+function moduli(a, b) {
+  const lun = b - a + 1, n = lun <= 9 ? 3 : Math.round(lun / 3), passo = lun / n;
+  return Array.from({ length: n }, (_, i) => [a + i * passo, passo]);
+}
+function drawTrappole(t) {
+  const k = 'trap' + (zoneOf(lvl) + 1), im = IMG[k], m = SP[k], sy = 30 / m.ih;
+  for (const [r, a, b] of LV[lvl].plat) {
+    if (r * T < camY - 3 * T || r * T > camY + H + T) continue;
+    for (const [c, passo] of moduli(a, b)) {
+      const q = pedane.find((p) => p.tipo === 'friabile' && p.r === r && Math.abs(p.a - c) < 0.5);
+      const w = passo * T, sx = (w + 4) / m.iw, dw = m.cw * sx, dh = m.ch * sy, x = c * T - 2 - (dw - w - 4) / 2, y = r * T - m.top * sy;
+      let stato = 0, trema = 0, giu = 0, alfa = 1;
+      if (q && q.via) { if (q.via < 3) stato = 4; else { stato = 3; giu = (3.5 - q.via) * 40; alfa = Math.min(1, (q.via - 3) * 2.5); } }
+      else if (q && q.t != null) { stato = q.t > 0.4 ? 1 : 2; trema = Math.sin(t * 55) * 1.5; }
+      ctx.globalAlpha = alfa; ctx.drawImage(im, stato * m.cw, 0, m.cw, m.ch, x + trema, y + giu, dw, dh); ctx.globalAlpha = 1;
+    }
+  }
+}
 function drawPedane() {
   const t = performance.now() / 1000;
   for (const q of pedane) {
@@ -76,6 +97,8 @@ function drawPedane() {
       const k = ((t * NASTRO_V * q.dir) % 24 + 24) % 24;
       for (let i = -24; i < w + 24; i += 24) poly('#ffd23a', [[x + i + k - 5 * q.dir, y - 2], [x + i + k + 4 * q.dir, y + 3.5], [x + i + k - 5 * q.dir, y + 9], [x + i + k - 1 * q.dir, y + 3.5]]);
       ctx.restore(); for (const cx of [x + 5, x + w - 5]) { disc(cx, y + 4, 7, '#8a93ad'); disc(cx, y + 4, 2.5, '#2a2f42'); }
+    } else if (q.tipo === 'friabile' && LV[lvl].pedane && trappolaPronta()) {
+      continue;   // nelle torri la disegna drawTrappole, insieme alle pedane sane
     } else if (q.tipo === 'friabile' && friabilePronta()) {
       drawFriabile(q, t);
     } else if (q.tipo === 'friabile') {   // finche' il disegno non e' caricato

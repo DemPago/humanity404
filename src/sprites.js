@@ -1,5 +1,10 @@
 // generato da tools/sheet.py
 window.SP = {
+  trap1: { f: 'ch/trap1.webp', cw: 214, ch: 130, iw: 192, ih: 72, top: 20 },
+  trap2: { f: 'ch/trap2.webp', cw: 214, ch: 129, iw: 192, ih: 72, top: 21 },
+  trap3: { f: 'ch/trap3.webp', cw: 214, ch: 129, iw: 192, ih: 72, top: 21 },
+  trap4: { f: 'ch/trap4.webp', cw: 214, ch: 132, iw: 192, ih: 72, top: 22 },
+  trap5: { f: 'ch/trap5.webp', cw: 214, ch: 131, iw: 192, ih: 72, top: 23 },
   friab1: { f: 'ch/friab1.webp', cw: 216, ch: 132, iw: 192, top: 28 },
   friab2: { f: 'ch/friab2.webp', cw: 218, ch: 127, iw: 192, top: 27 },
   friab3: { f: 'ch/friab3.webp', cw: 217, ch: 133, iw: 192, top: 29 },

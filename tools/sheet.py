@@ -401,6 +401,25 @@ def run_friabili():
         righe.append("  %s: { f: 'ch/%s.webp', cw: %d, ch: %d, iw: 192, top: %d }," % (name, name, cw, ch, round(box[1] * sc) + 8))
     return righe
 
+def run_trappole():
+    """Pedane delle torri: da integre sembrano tutte uguali. Integra, incrinata, spaccata, crollo, monconi."""
+    a = strip(Image.open(os.path.join(ROOT, 'sprite-progetti', 'trappole.jpeg'))); k = a.shape[1] / 2576
+    righe = []
+    for z, (y0, y1) in enumerate([(188, 425), (438, 672), (690, 925), (938, 1180), (1190, 1430)]):
+        celle = [Image.fromarray(a[int(y0 * k):int(y1 * k), int((cx - 195) * k):int((cx + 195) * k)], 'RGBA') for cx in (503, 895, 1287, 1679, 2070)]
+        box = celle[0].getchannel('A').point(lambda v: 255 if v > 40 else 0).getbbox()
+        sc = 192 / (box[2] - box[0])
+        def buchi(c):   # il bianco rimasto chiuso nei triangoli del traliccio (sotto il piano)
+            p = np.array(c); sotto = np.arange(p.shape[0])[:, None] > box[1] + 0.56 * (box[3] - box[1])
+            p[..., 3] = np.where(sotto & (p[..., :3].min(axis=2) > 236), 0, p[..., 3]); return Image.fromarray(p, 'RGBA')
+        celle = [buchi(c) for c in celle]
+        celle = [c.convert('RGBa').resize((round(c.width * sc), round(c.height * sc)), Image.LANCZOS).convert('RGBA') for c in celle]
+        cw, ch = celle[0].size; out = Image.new('RGBA', (cw * 5, ch))
+        for i, c in enumerate(celle): out.alpha_composite(c, (i * cw, 0))
+        name = 'trap%d' % (z + 1); out.save(os.path.join(ROOT, 'assets', 'ch', name + '.webp'), quality=90, method=6)
+        righe.append("  %s: { f: 'ch/%s.webp', cw: %d, ch: %d, iw: 192, ih: %d, top: %d }," % (name, name, cw, ch, round((box[3] - box[1]) * sc), round(box[1] * sc) + 8))
+    return righe
+
 def run_food():
     """Piatti: hanno parti molto chiare (pasta, panna), quindi serve una soglia dello sfondo piu' severa."""
     global THR
@@ -428,7 +447,7 @@ def run_bonus():
     return out
 
 if __name__ == '__main__':
-    meta = [run(*s) for s in SHEETS] + [run_auto(*s) for s in AUTO] + run_bonus() + run_food() + run_cerbero() + run_bosses() + run_continua() + run_oscuri() + run_rampe() + run_humanity() + run_segreto() + [run_rosse()] + run_pezzi() + run_trampolini() + run_friabili()
+    meta = [run(*s) for s in SHEETS] + [run_auto(*s) for s in AUTO] + run_bonus() + run_food() + run_cerbero() + run_bosses() + run_continua() + run_oscuri() + run_rampe() + run_humanity() + run_segreto() + [run_rosse()] + run_pezzi() + run_trampolini() + run_friabili() + run_trappole()
     for i in range(1, 6):  # sfondi: 1280x720 webp
         Image.open(os.path.join(ROOT, 'sprite-progetti', 'bg%d.jpeg' % i)).convert('RGB').resize((1280, 720), Image.LANCZOS).save(os.path.join(ROOT, 'assets', 'bg', 'z%d.webp' % i), quality=82, method=6)
     open(os.path.join(ROOT, 'src', 'sprites.js'), 'w').write("// generato da tools/sheet.py\nwindow.SP = {\n" + "\n".join(meta) + "\n};\n")
