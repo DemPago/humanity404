@@ -4,6 +4,7 @@
 const rain = Array.from({ length: 36 }, (_, i) => ({ x: i * 22 + 6, y: Math.random() * H, s: rnd(20, 60), t: Array.from({ length: 22 }, () => (Math.random() < 0.5 ? '0' : '1')).join('\n') }));
 function drawBG(tm) {
   if (state !== 'title' && LV[lvl].bonus && BONUS_BG.complete && BONUS_BG.naturalWidth) { const k = H / BONUS_BG.naturalHeight, w = BONUS_BG.naturalWidth * k; ctx.drawImage(BONUS_BG, (W - w) / 2, 0, w, H); ctx.fillStyle = 'rgba(4,8,22,.3)'; ctx.fillRect(0, 0, W, H); return; }
+  if (state !== 'title' && LV[lvl].segreto && GIARDINO_BG.complete && GIARDINO_BG.naturalWidth) { const k = H / GIARDINO_BG.naturalHeight, w = GIARDINO_BG.naturalWidth * k; ctx.drawImage(GIARDINO_BG, (W - w) / 2, 0, w, H); ctx.fillStyle = 'rgba(4,8,22,.12)'; ctx.fillRect(0, 0, W, H); return; }
   const z = state === 'title' ? 0 : zoneOf(lvl), im = BG[z];
   if (im.complete && im.naturalWidth) { const k = H / im.naturalHeight, w = im.naturalWidth * k; ctx.drawImage(im, (W - w) / 2, 0, w, H); ctx.fillStyle = 'rgba(4,8,22,' + [0.40, 0.36, 0.40, 0.52, 0.38][z] + ')'; ctx.fillRect(0, 0, W, H); }
   else { const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#07122a'); g.addColorStop(1, '#0b0820'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); }
@@ -27,6 +28,7 @@ function drawVarchi() {
 // Scala mobile o scivolo del mondo: il disegno viene inclinato (e specchiato) perche' il suo percorso
 // (tx,ty)-(bx,by) cada esattamente sulla rampa del gioco. Le verticali restano verticali.
 function drawRampa(q, davanti) {
+  if (q.tipo === 'pendio') return;
   const t = performance.now() / 1000, key = q.tipo + (zoneOf(lvl) + 1) + (davanti ? 'f' : ''), a = SP[key], im = IMG[key];
   const sx = (q.xb - q.xt) / (a.bx - a.tx), sy = Math.abs(sx), k = (q.yb - q.yt - sy * (a.by - a.ty)) / (a.bx - a.tx);
   if (im.complete && im.naturalWidth) {
@@ -40,6 +42,7 @@ function drawRampa(q, davanti) {
   for (let i = 0; i < 5; i++) { const u = 1 - ((i / 5 + t * VEL_RAMPA.scala / len) % 1), x = q.xt + (q.xb - q.xt) * u, y = q.yt + (q.yb - q.yt) * u; ctx.fillStyle = 'rgba(255,214,70,.85)'; ctx.fillRect(x - 7, y, 14, 2); }
 }
 function drawTiles() {
+  if (LV[lvl].segreto) { drawGiardino(); return; }
   const z = zoneOf(lvl), blk = IMG['blk' + (z + 1)];
   (LV[lvl].rampe || []).forEach((q) => drawRampa(q));
   for (let r = Math.max(0, Math.floor(camY / T) - 1); r < Math.min(nr, Math.floor((camY + H) / T) + 2); r++) {
@@ -65,6 +68,9 @@ const BOLT = {
   eye: () => ray(20, 7, '#ff2a4a'),                   // Panopticon
   sky: () => { ray(44, 6, '#3ad8ff'); disc(0, 0, 6, '#d8f8ff'); },   // Satellite-X, dall'alto
   plasma: (b, t) => { disc(0, 0, 10 + Math.sin(t * 25 + b.x) * 1.5, 'rgba(255,70,220,.35)'); disc(0, 0, 6, '#ff46dc'); disc(0, 0, 3, '#fff'); },
+  torta: (b, t) => { ctx.rotate(Math.sin(t * 12 + b.x) * 0.3); disc(0, 0, 11, 'rgba(255,140,40,.3)'); poly('#b5651d', [[-10, 0], [10, 0], [7, 6], [-7, 6]]); poly('#f2b347', [[-11, 1], [-6, -5], [0, -7], [6, -5], [11, 1]]); disc(-3, -2, 1.5, '#a3341c'); disc(3, -2, 1.5, '#a3341c'); },
+  cubo: (b, t) => { ctx.rotate(t * 9); ctx.fillStyle = '#c9975c'; ctx.fillRect(-7, -7, 14, 14); ctx.strokeStyle = '#5a3a22'; ctx.lineWidth = 2; ctx.strokeRect(-7, -7, 14, 14); },
+  sasso: () => { disc(0, 0, 6, '#8a7a6a'); disc(-2, -2, 2, '#b8aa98'); },
   drone: (b, t) => { disc(0, 0, 6, '#2affb0'); disc(0, 0, 3, '#eafff6'); ctx.strokeStyle = '#2affb0'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(0, 0, 9, t * 12, t * 12 + 3); ctx.stroke(); },
   rocket: (b, t) => { poly('#ffb02a', [[-9, -3], [-18 - Math.sin(t * 50) * 3, 0], [-9, 3]]); poly('#c8d0e0', [[-9, -5], [5, -5], [12, 0], [5, 5], [-9, 5]]); poly('#ff4a4a', [[-9, -5], [-13, -9], [-4, -5]]); poly('#ff4a4a', [[-9, 5], [-13, 9], [-4, 5]]); poly('#ff4a4a', [[5, -5], [12, 0], [5, 5]]); },
   // blocchi di pixel che sfarfallano
@@ -140,6 +146,7 @@ function drawBot(e, tm) {
     return;
   }
   let fr = 0;
+  if (e.vicino) { drawVicino(e, tm, cx, fy, f); return; }
   if (e.t === 'boss') { drawBoss(e, tm, cx, fy, f); return; }
   else if (e.t === 'c') fr = e.flash > 0 ? 5 : e.act === 'stun' ? 6 : e.act === 'slam' || e.act === 'wind' || e.act === 'jump' ? 2 : e.act === 'laser' ? 4 : Math.floor(tm * 3 + e.t0) % 2;
   else if (e.flash > 0) fr = D.hit;
@@ -160,7 +167,7 @@ function drawHUD() {
   players.forEach((p, i) => { if (p.out) return; const x = i ? W - 250 : 12, a = []; if (p.oneT > 0) a.push('1 COLPO ' + Math.ceil(p.oneT)); if (p.sjT > 0) a.push('SALTO ' + Math.ceil(p.sjT)); if (p.sbT > 0) a.push('PALLA ' + Math.ceil(p.sbT)); if (p.imT > 0) a.push('IMMORTALE ' + Math.ceil(p.imT)); if (p.bombs > 0) a.push('BOMBE ' + p.bombs + (p.bomb ? ' (armata)' : '')); if (a.length) { ctx.font = 'bold 12px monospace'; ctx.fillStyle = 'rgba(2,6,18,.7)'; ctx.fillRect(x - 4, 33, a.join('  ').length * 7.4 + 8, 16); ctx.fillStyle = '#ffe9a0'; ctx.fillText(a.join('  '), x, 41); ctx.font = 'bold 16px monospace'; } });
   ctx.fillStyle = '#8fe'; ctx.textAlign = 'center'; ctx.fillText('QUADRO ' + lab(lvl) + (LV[lvl].boss ? ' · BOSS' : LV[lvl].mini ? ' · MINI-BOSS' : ''), W / 2, 16);
   if (LV[lvl].rain) { ctx.fillStyle = '#ffb27a'; ctx.fillText('ONDATA ' + Math.min(4, Math.ceil(rainN / 5)) + '/4 · SALI ALLA PORTA', W / 2, 46); } ctx.textAlign = 'left';
-  const b = enemies.find((e) => e.t === 'boss'); if (b) { ctx.fillStyle = '#300'; ctx.fillRect(W / 2 - 150, H - 28, 300, 10); ctx.fillStyle = '#f33'; ctx.fillRect(W / 2 - 150, H - 28, 300 * Math.max(0, b.hp) / b.maxHp, 10); }
+  const b = enemies.find((e) => e.t === 'boss' || e.t === 'vic'); if (b) { ctx.fillStyle = '#300'; ctx.fillRect(W / 2 - 150, H - 28, 300, 10); ctx.fillStyle = '#f33'; ctx.fillRect(W / 2 - 150, H - 28, 300 * Math.max(0, b.hp) / b.maxHp, 10); }
 }
 // Principessa in gabbia: un disegno ogni due secondi (9, 7, 5, 3, 1) e l'ultimo per il game over.
 // La cifra del display e' scritta sopra quella disegnata, cosi' compaiono anche i numeri pari.
@@ -181,7 +188,7 @@ function draw(tm) {
   if (state === 'title') {
     drawMenu(); ctx.restore(); return;
   }
-  ctx.save(); ctx.translate(0, -Math.round(camY)); drawTiles(); items.forEach((it) => { if (it.life < 2 && Math.floor(tm * 10) % 2) return; if (it.t === 'food') { drawFood(it); return; } if (it.t === 'dk') { drawCuoreOscuro(it, tm); return; } it.t === 'zp' || it.t === 'mr' || it.t === 'pg' ? spr('fx', { zp: 5, mr: 6, pg: 7 }[it.t], it.x + 9, it.y + 24, 28) : spr('ico', { sj: 0, sb: 1, bm: 2, im: 3, life: 4 }[it.t], it.x + 9, it.y + 24, 28); });
+  ctx.save(); ctx.translate(0, -Math.round(camY)); drawTiles(); items.forEach((it) => { if (it.life < 2 && Math.floor(tm * 10) % 2) return; if (it.t === 'food') { drawFood(it); return; } if (it.t === 'dk') { drawCuoreOscuro(it, tm); return; } if (it.t === 'let') { drawLettera(it, tm); return; } it.t === 'zp' || it.t === 'mr' || it.t === 'pg' ? spr('fx', { zp: 5, mr: 6, pg: 7 }[it.t], it.x + 9, it.y + 24, 28) : spr('ico', { sj: 0, sb: 1, bm: 2, im: 3, life: 4 }[it.t], it.x + 9, it.y + 24, 28); });
   drawTp(tm);
   bombsL.forEach((b) => { const bx = b.x + 8, by = b.y + 9; ctx.fillStyle = '#16161e'; ctx.beginPath(); ctx.arc(bx, by, 9, 0, 7); ctx.fill(); ctx.strokeStyle = '#ffb24a'; ctx.lineWidth = 2; ctx.stroke(); ctx.fillStyle = Math.floor(tm * 6) % 2 ? '#ff4a3a' : '#ffd23a'; ctx.beginPath(); ctx.arc(bx + 5, by - 10, 3, 0, 7); ctx.fill(); });
   // chi sta sulla rampa passa dietro il corrimano, tutti gli altri davanti
@@ -191,7 +198,7 @@ function draw(tm) {
   bolts.forEach((b) => { if (BOLT[b.k]) { drawBolt(b, tm); return; } const rt = Math.atan2(b.vy, Math.abs(b.vx)) * (b.vx < 0 ? -1 : 1); if (b.slime) spr('slime', 0, b.x, b.y + 7, 14, b.vx < 0, rt, 7); else spr('fx', 4, b.x, b.y + 9, 24, b.vx < 0, rt, 9); });
   fx.forEach((f) => { if (f.k === 'spr') { ctx.globalAlpha = Math.min(1, f.life * 2); if (f.tint) ctx.filter = f.tint; spr(f.key, f.f, f.x, f.y, f.th, f.face, f.rot, f.th * 0.5); ctx.filter = 'none'; ctx.globalAlpha = 1; } else if (f.k === 'burst') { const a = 1 - f.life / f.l0; ctx.globalAlpha = 1 - a * a; spr('fx', 9, f.x, f.y + f.th * (0.25 + a * 0.2), f.th * (0.6 + a * 0.9)); ctx.globalAlpha = 1; } else if (f.k === 'p') { ctx.fillStyle = f.col; ctx.globalAlpha = Math.min(1, f.life * 2); ctx.fillRect(f.x, f.y, 4, 4); ctx.globalAlpha = 1; } else { ctx.font = 'bold 14px monospace'; ctx.fillStyle = f.col; ctx.fillText(f.s, f.x, f.y); } });
   ctx.restore();
-  drawHUD(); drawModoHUD();
+  drawHUD(); drawModoHUD(); drawLettere();
   if (bonus && state === 'play') {
     if (bonus.intro > 0) { const k = 1 - bonus.intro / 1.4, th = 20 + 190 * k; spr('portal', 0, bonus.px, bonus.py - camY + th / 2, th, 0, tm * 6, th / 2); center('BONUS STAGE', 130, 44, '#ffd23a'); }
     else if (bonus.t > 27.5) drawBonusLabel();

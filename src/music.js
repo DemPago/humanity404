@@ -33,6 +33,8 @@ const bars = (list) => list.map(parse);
 const play = (mel, bar, i, f) => mel[bar % mel.length].forEach((n) => { if (n.i === i) f(n.m, n.len); });
 
 // bpm = battiti al minuto; div = passi per battito; len = passi per battuta
+const H_ROOT = [50, 50, 55, 50, 50, 55, 57, 50];
+const H_MEL = bars(['D5 . D5 D5 . F#5', 'A5 - - F#5 . D5', 'B4 . D5 G5 . B5', 'A5 - - - - .', 'D5 . F#5 A5 . D6', 'B5 . G5 D6 - B5', 'C#6 . A5 E5 . A5', 'D6 - - D5 . .']);
 const E_BASS = bars(['A1 . . A2 . . A1 . . . G1 . A1 . . .', 'A1 . . A2 . . A1 . . . C2 . D2 . E2 .']);
 const E_SEQ = bars(['A4 . . . E5 . . . . . D5 . . . . .', '. . . . . . C5 . . . . . B4 . . .', 'A4 . . . E5 . . . . . G5 . . . . .', '. . D5 . . . . . . . . . . . . .']);
 const J_CH = [[50, 53, 57, 60], [55, 59, 62, 65], [48, 52, 55, 59], [45, 49, 52, 55]];       // Dm7 G7 Cmaj7 A7
@@ -93,6 +95,14 @@ const SONGS = [
     if ([0, 1, 3, 5, 6].includes(i)) c.forEach((m, k) => voice(m + 12, t + k * 0.012, s * 1.1, 'triangle', 0.028, 0.006, 2400));   // chitarra
     play(B_MEL, b, i, (m, len) => voice(m, t, s * len + 0.1, 'sine', 0.085, 0.04));              // flauto
   } },
+  // caccia alla volpe: galoppo in 6/8 e richiami di corni (melodia originale)
+  { nome: 'caccia', bpm: 116, div: 3, len: 6, play: (i, b, t, s) => {
+    const r = H_ROOT[b % 8];
+    if (i === 0 || i === 3) { kick(t, 0.16); voice(r - 12 + (i ? 7 : 0), t, s * 1.6, 'triangle', 0.12, 0.006, 600); }
+    if (i !== 1 && i !== 4) noise(t, 0.04, i % 3 ? 0.035 : 0.055, 'bandpass', i % 3 ? 900 : 1300);      // zoccoli
+    if (i === 2 || i === 5) [r + 12, r + 16, r + 19].forEach((n) => voice(n, t, s * 0.7, 'square', 0.014, 0.005, 1600));
+    play(H_MEL, b, i, (n, len) => { voice(n, t, s * len + 0.06, 'sawtooth', 0.075, 0.025, 1500); voice(n - 5, t, s * len, 'sawtooth', 0.035, 0.03, 1100); });   // due corni
+  } },
 ];
 
 // Chiamata a ogni fotogramma: prenota le note dei prossimi 0,2 secondi. Nei quadri boss accelera.
@@ -101,7 +111,7 @@ function musicTick() {
   if (!MU.bus) mixer();
   const silent = muted || !musicOn || paused || state === 'over' || (state === 'play' && players.length && players.every((p) => p.out));
   MU.bus.gain.value = silent ? 0 : 0.55; if (silent) { MU.at = 0; return; }
-  const z = state === 'title' ? 0 : bonus ? 5 : zoneOf(lvl), S = SONGS[z];
+  const z = state === 'title' ? 0 : bonus ? 5 : LV[lvl].segreto ? 6 : zoneOf(lvl), S = SONGS[z];
   if (z !== MU.song) { MU.song = z; MU.step = 0; MU.at = 0; }
   if (MU.at < ac.currentTime) MU.at = ac.currentTime + 0.05;
   const fretta = state === 'play' && !bonus && LV[lvl].boss ? 1.12 : 1, s = 60 / (S.bpm * fretta) / S.div;

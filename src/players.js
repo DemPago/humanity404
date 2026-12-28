@@ -43,7 +43,7 @@ function serieOscura(p, e) {
 function detonate(b, p) {
   if (b.dead) return; b.dead = true; if (p) p.bomb = null; const cx = b.x + 8, cy = b.y + 8, R = 105, by = { owner: p, chain: 0, vx: 0 };
   burst(cx, cy, 170); shake = 0.4; beep(70, 0.5, 'sawtooth', 0.09); for (let i = 0; i < 12; i++) pop(cx, cy, '#ffb24a');
-  enemies.forEach((e) => { if (e.dead || Math.hypot(e.x + e.w / 2 - cx, e.y + e.h / 2 - cy) > R) return; if (e.t === 'boss') { e.hp -= 8; e.flash = 0.3; if (e.hp <= 0) bossDown(e, p); } else if (e.t === 'c') { e.hp -= 8; e.flash = 0.3; e.act = 'stun'; e.actT = 1.5; if (e.hp <= 0) capoDown(e, p); } else killBot(e, by); });
+  enemies.forEach((e) => { if (e.dead || Math.hypot(e.x + e.w / 2 - cx, e.y + e.h / 2 - cy) > R) return; if (e.vicino) colpisciVicino(e, 8, p); else if (e.t === 'boss') { e.hp -= 8; e.flash = 0.3; if (e.hp <= 0) bossDown(e, p); } else if (e.t === 'c') { e.hp -= 8; e.flash = 0.3; e.act = 'stun'; e.actT = 1.5; if (e.hp <= 0) capoDown(e, p); } else killBot(e, by); });
   bolts = bolts.filter((q) => Math.hypot(q.x - cx, q.y - cy) > R);
 }
 function throwBall(p) {
@@ -62,11 +62,11 @@ function dropFood(x, y, chain) {
   const [pts, dishes] = FOOD[Math.min(chain - 2, FOOD.length - 1)];
   items.push({ t: 'food', f: dishes[Math.floor(Math.random() * dishes.length)], pts, x: x - 9, y: y - 9, w: 18, h: 18, vx: 0, vy: -320, life: 9 });
 }
-function dropItem(x, y) { if (LV[lvl].bonus) return; if (bonusDovuto()) { items.push({ t: 'pg', x: x - 9, y: y - 9, w: 18, h: 18, vx: 0, vy: -200, life: 12 }); return; } if (Math.random() > 0.28) return; const q = Math.random(), t = q < 0.05 ? 'zp' : q < 0.15 ? 'mr' : ['sj', 'sb', 'bm', 'im'][Math.floor(Math.random() * (Math.random() < 0.15 ? 4 : 3))]; items.push({ t, x: x - 9, y: y - 9, w: 18, h: 18, vx: 0, vy: -200, life: 9 }); }
+function dropItem(x, y) { if (LV[lvl].bonus || LV[lvl].segreto) return; const lt = letteraDovuta(); if (lt >= 0) { items.push({ t: 'let', k: lt, x: x - 9, y: y - 9, w: 18, h: 18, vx: 0, vy: -220, life: 15 }); return; } if (bonusDovuto()) { items.push({ t: 'pg', x: x - 9, y: y - 9, w: 18, h: 18, vx: 0, vy: -200, life: 12 }); return; } if (Math.random() > 0.28) return; const q = Math.random(), t = q < 0.05 ? 'zp' : q < 0.15 ? 'mr' : ['sj', 'sb', 'bm', 'im'][Math.floor(Math.random() * (Math.random() < 0.15 ? 4 : 3))]; items.push({ t, x: x - 9, y: y - 9, w: 18, h: 18, vx: 0, vy: -200, life: 9 }); }
 // Fulmine: distrugge tutti i nemici sullo schermo (mini-boss e boss esclusi) e i loro colpi.
 function zap(p) {
   shake = 0.5; beep(90, 0.6, 'sawtooth', 0.09); bolts = []; players.forEach((q) => { q.hold = null; });
-  enemies.forEach((e) => { if (e.dead || e.t === 'boss' || e.t === 'c') return; burst(e.x + e.w / 2, e.y + e.h / 2, 60); killBot(e, { owner: p, chain: 0, vx: 0 }); });
+  enemies.forEach((e) => { if (e.dead || e.t === 'boss' || e.t === 'c' || e.vicino) return; burst(e.x + e.w / 2, e.y + e.h / 2, 60); killBot(e, { owner: p, chain: 0, vx: 0 }); });
 }
 // Si attraversano solo le piattaforme sottili (e le rampe): muri, blocchi pieni e ultimo piano reggono.
 function scendi(p) {
@@ -95,7 +95,7 @@ function updPlayer(p, dt) {
     else if (e.st === 'walk' && e.act !== 'stun' && !e.ch && ov(p, e, 4)) hurt(p, 2);
   });
   if (door && I.u && state === 'play' && ov(p, door)) { state = 'clear'; timer = 2.2; players.forEach((q) => { q.score += 1000; }); beep(660, 0.4, 'triangle', 0.06); }
-  items.forEach((it) => { if (it.dead || !ov(p, it)) return; it.dead = true; if (it.t === 'food') { p.score += it.pts; if (it.gift) p.gift += it.pts; text(p.x - 10, p.y - 10, '+' + it.pts, '#ffd23a'); beep(1040, 0.12, 'triangle', 0.05); return; } if (it.t === 'sj') p.sjT = 15; if (it.t === 'sb') p.sbT = 15; if (it.t === 'bm') p.bombs = Math.min(3, p.bombs + 2); if (it.t === 'im') p.imT = 20; if (it.t === 'mr') p.oneT = 12; if (it.t === 'zp') zap(p); if (it.t === 'pg') wantBonus = p; if (it.t === 'life') p.hp = Math.min(10, p.hp + 2); if (it.t === 'dk') p.dark = true; p.score += 50; beep(880, 0.15, 'triangle', 0.05); text(p.x - 20, p.y - 10, { sj: 'SUPER SALTO', sb: 'SUPER PALLA', bm: 'BOMBE', im: 'IMMORTALE 20s', life: '+1 CUORE', dk: 'PRINCIPE OSCURO!', mr: 'UN SOLO COLPO', zp: 'FULMINE!', pg: 'BONUS STAGE!' }[it.t], '#7cf'); });
+  items.forEach((it) => { if (it.dead || !ov(p, it)) return; it.dead = true; if (it.t === 'food') { p.score += it.pts; if (it.gift) p.gift += it.pts; text(p.x - 10, p.y - 10, '+' + it.pts, '#ffd23a'); beep(1040, 0.12, 'triangle', 0.05); return; } if (it.t === 'sj') p.sjT = 15; if (it.t === 'sb') p.sbT = 15; if (it.t === 'bm') p.bombs = Math.min(3, p.bombs + 2); if (it.t === 'im') p.imT = 20; if (it.t === 'mr') p.oneT = 12; if (it.t === 'zp') zap(p); if (it.t === 'let') { lettere[it.k] = true; p.score += 500; text(p.x - 20, p.y - 10, lettere.every(Boolean) ? 'BOSS! Il giardino ti aspetta' : 'LETTERA ' + 'BOSS'[it.k], '#ffd23a'); beep(1200, 0.25, 'triangle', 0.06); return; } if (it.t === 'pg') wantBonus = p; if (it.t === 'life') p.hp = Math.min(10, p.hp + 2); if (it.t === 'dk') p.dark = true; p.score += 50; beep(880, 0.15, 'triangle', 0.05); text(p.x - 20, p.y - 10, { sj: 'SUPER SALTO', sb: 'SUPER PALLA', bm: 'BOMBE', im: 'IMMORTALE 20s', life: '+1 CUORE', dk: 'PRINCIPE OSCURO!', mr: 'UN SOLO COLPO', zp: 'FULMINE!', pg: 'BONUS STAGE!' }[it.t], '#7cf'); });
 }
 // Continua da sala giochi: chi ha finito le vite ha 9 secondi per premere il proprio numero (1 o 2).
 function contStep(dt) {

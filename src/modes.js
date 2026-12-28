@@ -10,7 +10,7 @@ const GETTONI = 20;
 const menu = { passo: 0, chi: 0, modo: 0 };
 let modo = 'arcade', chi = 'adam', gettoni = GETTONI, tempoMondo = 0, gettoniMondo = 0, mondi = [], recordSalvati = false;
 // con i parametri di prova nell'indirizzo i record non si salvano
-const truccato = () => ['lvl', 'pu', 'bonus', 'tp', 'auto', 'sim'].some((k) => Q.get(k));
+const truccato = () => ['lvl', 'pu', 'bonus', 'tp', 'auto', 'sim', 'boss'].some((k) => Q.get(k));
 const fmt = (s) => { const d = Math.round(s * 10); return Math.floor(d / 600) + ':' + String(Math.floor(d / 10) % 60).padStart(2, '0') + '.' + (d % 10); };
 function leggiRecord() { let r = {}; try { r = JSON.parse(localStorage.getItem('h404r') || '{}') || {}; } catch (e) {} return { punti: r.punti || {}, tempi: r.tempi || {} }; }
 function scriviRecord(r) { try { localStorage.setItem('h404r', JSON.stringify(r)); } catch (e) {} }

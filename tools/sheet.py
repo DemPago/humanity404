@@ -270,6 +270,45 @@ def run_humanity():
     try: return [run('hum', 'humanity.jpeg', 4, 3, 0.30, 'c')]
     finally: THR = old
 
+def run_celle(name, fn, righe, xs, sc=0.30):
+    """Una riga di pose con confini dati a mano (sul foglio visto a 2576 px). Ogni pezzo va alla cella che contiene il suo centro;
+    le pose si allineano sulla linea dei piedi della riga e sul centro della testa."""
+    arr = strip(Image.open(os.path.join(ROOT, 'sprite-progetti', fn))); k = arr.shape[1] / 2576
+    lab, n = ndi.label(ndi.binary_dilation(arr[..., 3] > 25, iterations=3))
+    centri = ndi.center_of_mass(arr[..., 3] > 25, lab, range(1, n + 1))
+    pose = []
+    for (y0, y1) in righe:
+        for i in range(len(xs) - 1):
+            ids = [j + 1 for j, (cy, cx) in enumerate(centri) if y0 * k <= cy < y1 * k and xs[i] * k <= cx < xs[i + 1] * k]
+            m = np.isin(lab, ids) & (arr[..., 3] > 25); yy, xx = np.nonzero(m)
+            top = yy < yy.min() + 0.3 * (yy.max() - yy.min())
+            pose.append((m, xx.min(), yy.min(), xx.max() + 1, yy.max() + 1, float(np.median(xx[top]))))
+    basi = [max(p[4] for p in pose[r * (len(xs) - 1):(r + 1) * (len(xs) - 1)]) for r in range(len(righe))]
+    n1 = len(xs) - 1
+    hw = int(np.ceil(max(max(p[5] - p[1], p[3] - p[5]) for p in pose) * sc)) + 4
+    alto = int(np.ceil(max(basi[i // n1] - p[2] for i, p in enumerate(pose)) * sc)) + 10
+    cw, base = hw * 2, alto - 6
+    out = Image.new('RGBA', (cw * n1, alto * len(righe)))
+    for i, (m, x0, y0, x1, y1, hx) in enumerate(pose):
+        fr = arr[y0:y1, x0:x1].copy(); fr[..., 3] = np.where(m[y0:y1, x0:x1], fr[..., 3], 0)
+        nw, nh = max(1, round((x1 - x0) * sc)), max(1, round((y1 - y0) * sc))
+        im = Image.fromarray(fr, 'RGBA').convert('RGBa').resize((nw, nh), Image.LANCZOS).convert('RGBA')
+        out.alpha_composite(im, ((i % n1) * cw + int(round(hw - (hx - x0) * sc)), (i // n1) * alto + base - round((basi[i // n1] - y0) * sc)))
+    out.save(os.path.join(ROOT, 'assets', 'ch', name + '.webp'), quality=90, method=6)
+    refH = round((pose[0][4] - pose[0][2]) * sc)
+    return "  %s: { f: 'ch/%s.webp', cols: %d, cw: %d, ch: %d, base: %d, refH: %d }," % (name, name, n1, cw, alto, base, refH)
+
+def run_segreto():
+    """Mister Perbene (3 righe da 8), i gemelli Din e Don (una riga da 8 ciascuno) e lo sfondo del giardino."""
+    Image.open(os.path.join(ROOT, 'sprite-progetti', 'giardino.jpeg')).convert('RGB').resize((1081, 608), Image.LANCZOS).save(os.path.join(ROOT, 'assets', 'bg', 'segreto.webp'), quality=84, method=6)
+    global HOLES
+    HOLES = lambda ys, xs, H, W: len(ys) > 450 and ys.mean() % (H / 3) > 0.16 * H     # bianco chiuso tra braccia, gambe e cavo (non il viso)
+    try: vic = run_celle('vic', 'perbene.jpeg', [(60, 515), (515, 950), (950, 1420)], [0, 400, 695, 995, 1285, 1580, 1840, 2200, 2576])
+    finally: HOLES = None
+    return [vic,
+            run_celle('din', 'gemelli.jpeg', [(250, 750)], [0, 420, 725, 1030, 1270, 1580, 1925, 2180, 2576]),
+            run_celle('don', 'gemelli.jpeg', [(950, 1420)], [0, 420, 725, 1030, 1270, 1580, 1915, 2180, 2576])]
+
 def run_food():
     """Piatti: hanno parti molto chiare (pasta, panna), quindi serve una soglia dello sfondo piu' severa."""
     global THR
@@ -297,7 +336,7 @@ def run_bonus():
     return out
 
 if __name__ == '__main__':
-    meta = [run(*s) for s in SHEETS] + [run_auto(*s) for s in AUTO] + run_bonus() + run_food() + run_cerbero() + run_bosses() + run_continua() + run_oscuri() + run_rampe() + run_humanity()
+    meta = [run(*s) for s in SHEETS] + [run_auto(*s) for s in AUTO] + run_bonus() + run_food() + run_cerbero() + run_bosses() + run_continua() + run_oscuri() + run_rampe() + run_humanity() + run_segreto()
     for i in range(1, 6):  # sfondi: 1280x720 webp
         Image.open(os.path.join(ROOT, 'sprite-progetti', 'bg%d.jpeg' % i)).convert('RGB').resize((1280, 720), Image.LANCZOS).save(os.path.join(ROOT, 'assets', 'bg', 'z%d.webp' % i), quality=82, method=6)
     open(os.path.join(ROOT, 'src', 'sprites.js'), 'w').write("// generato da tools/sheet.py\nwindow.SP = {\n" + "\n".join(meta) + "\n};\n")

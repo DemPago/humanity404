@@ -1,5 +1,8 @@
 // generato da tools/sheet.py
 window.SP = {
+  vic: { f: 'ch/vic.webp', cols: 8, cw: 136, ch: 136, base: 130, refH: 122 },
+  din: { f: 'ch/din.webp', cols: 8, cw: 170, ch: 135, base: 129, refH: 117 },
+  don: { f: 'ch/don.webp', cols: 8, cw: 180, ch: 132, base: 126, refH: 115 },
   scala1: { f: 'ch/scala1.webp', cols: 1, cw: 265, ch: 222, base: 222, refH: 222, tx: 48, ty: 53, bx: 206, by: 170 },
   scala1f: { f: 'ch/scala1f.webp', cols: 1, cw: 265, ch: 222, base: 222, refH: 222, tx: 48, ty: 53, bx: 206, by: 170 },
   scala2: { f: 'ch/scala2.webp', cols: 1, cw: 266, ch: 223, base: 223, refH: 223, tx: 49, ty: 53, bx: 207, by: 170 },

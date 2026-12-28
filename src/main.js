@@ -4,8 +4,8 @@ let grid = [], players = [], enemies = [], shots = [], bolts = [], items = [], f
 function startLevel(n) {
   if (bonus && LV[lvl].bonus) LV[lvl] = bonus.snap.L; bonus = wantBonus = null;
   players.forEach((q) => { q.hum = false; });
-  lvl = n; const L = LV[n]; build(L);
-  enemies = L.boss ? [mkEnemy('boss', nr - 2, 12)] : L.en.map(([t, r, c]) => mkEnemy(t, r, c));
+  lvl = n; const L = LV[n]; build(L); if (originale) originale.entrato = originale.attesa = undefined;
+  enemies = L.boss ? [mkEnemy('boss', nr - 2, 12)] : L.en.map(([t, r, c]) => (L.segreto ? mkVicino(t, r, c) : mkEnemy(t, r, c)));
   shots = []; bolts = []; items = []; fx = []; bombsL = []; players.forEach((q) => { q.bomb = null; q.hold = null; });
   cp = 0; tp = null;
   players.forEach((p) => { if (!p.out) spawn(p); });
@@ -18,7 +18,8 @@ function startLevel(n) {
 }
 function savedBest() { try { return Number((JSON.parse(localStorage.getItem('h404') || '{}')).best) || 0; } catch (e) { return 0; } }
 // solo = quale principe usare da soli (0 Adam, 1 Salomon)
-function newGame(n, from, solo) { nPl = n; tpUsi = 0; paused = false; azzeraModi(); chi = n > 1 ? 'due' : solo ? 'salomon' : 'adam'; sorteggiaBonus(); players = []; for (let i = 0; i < n; i++) players.push(mkPlayer(n > 1 ? i : solo || 0)); if (Q.get('pu')) players.forEach((q) => { q.bombs = 3; q.sjT = q.sbT = q.imT = 60; }); const m = (Q.get('lvl') || '').match(/^(\d+)-(\d+)$/); startLevel(from != null ? from : m ? (m[1] - 1) * 10 + (m[2] - 1) : Number(Q.get('lvl')) || 0); if (Q.get('bonus')) items.push({ t: 'pg', x: 2 * T + 5, y: players[0].y, w: 18, h: 18, vx: 0, vy: 0, life: 9 }); }
+function newGame(n, from, solo) { azzeraSegreto(); nPl = n; tpUsi = 0; paused = false; azzeraModi(); chi = n > 1 ? 'due' : solo ? 'salomon' : 'adam'; sorteggiaBonus(); players = []; for (let i = 0; i < n; i++) players.push(mkPlayer(n > 1 ? i : solo || 0)); if (Q.get('pu')) players.forEach((q) => { q.bombs = 3; q.sjT = q.sbT = q.imT = 60; }); const m = (Q.get('lvl') || '').match(/^(\d+)-(\d+)$/); startLevel(from != null ? from : m ? (m[1] - 1) * 10 + (m[2] - 1) : Number(Q.get('lvl')) || 0); if (Q.get('boss')) entraGiardino(8);   // prova: direttamente nel giardino
+  if (Q.get('bonus')) items.push({ t: 'pg', x: 2 * T + 5, y: players[0].y, w: 18, h: 18, vx: 0, vy: 0, life: 9 }); }
 function update(dt) {
   if (hit.KeyM) muted = !muted;
   if (hit.KeyN) musicOn = !musicOn;
@@ -28,7 +29,7 @@ function update(dt) {
   if (state === 'frag' || state === 'win') chiudiMondo();
   if (state === 'over' || state === 'win') salvaPunti();
   if (state === 'over' || state === 'win') { timer += dt; if (timer > 1 && hit.Enter) { state = 'title'; menu.passo = 0; } return; }
-  if (state === 'clear' || state === 'frag') { timer -= dt; if (timer <= 0) startLevel(lvl + 1); fxStep(dt); updCam(dt); return; }
+  if (state === 'clear' || state === 'frag') { timer -= dt; if (timer <= 0) avanza(); fxStep(dt); updCam(dt); return; }
   if (state === 'play') tempoMondo += dt;
   if (bonus && bonus.intro > 0) { bonus.intro -= dt; if (bonus.intro <= 0) openRoom(); return; }
   if (bonus) { bonus.t -= dt; if (bonus.end || bonus.t <= 0 || !enemies.length) { exitBonus(); return; } } else contStep(dt);
@@ -43,6 +44,7 @@ function update(dt) {
   shots = shots.filter((s) => s.life > 0); bolts = bolts.filter((b) => b.life > 0); items = items.filter((i) => !i.dead); enemies = enemies.filter((e) => !e.dead); fxStep(dt);
   if (players.every((p) => p.out)) return;
   if (bonus) return;
+  segretoStep(dt);
   if (wantBonus) { enterBonus(); return; }
   if (state === 'play' && !LV[lvl].boss && !LV[lvl].door && enemies.length === 0 && items.length === 0) { state = 'clear'; timer = 2.2; players.forEach((p) => { p.score += 500; }); beep(660, 0.4, 'triangle', 0.06); }
 }

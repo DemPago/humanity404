@@ -39,7 +39,7 @@ function build(L) {
   (L.varchi || []).forEach(([a, b]) => { for (let r = a; r <= b; r++) grid[r][0] = grid[r][COLS - 1] = '.'; });
 }
 // Rampe: ci si appoggia solo arrivando da sopra; la scala mobile porta in cima, lo scivolo spinge in fondo.
-const VEL_RAMPA = { scala: 70, scivolo: -150 };   // px/s verso la cima
+const VEL_RAMPA = { scala: 70, scivolo: -150, pendio: 0 };   // px/s verso la cima
 const rampY = (q, x) => q.yt + (x - q.xt) / (q.xb - q.xt) * (q.yb - q.yt);
 const sopra = (q, x) => x >= Math.min(q.xt, q.xb) && x <= Math.max(q.xt, q.xb);
 function moveBody(b, dt) {

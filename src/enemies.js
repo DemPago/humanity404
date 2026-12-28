@@ -9,6 +9,7 @@ function killBot(e, by) {
   if (o) o.score += pts; if (o && !LV[lvl].bonus) serieOscura(o, e); text(e.x, e.y, '+' + pts, '#ffd23a'); pop(e.x + 12, e.y + 13, '#ff6a3a'); dropItem(e.x + 12, e.y + 13); if (by.st === 'roll') dropFood(e.x + e.w / 2, e.y + e.h / 2, by.chain); beep(220, 0.2, 'square', 0.05);
 }
 function shotHit(e, s) {
+  if (e.vicino) { colpisciVicino(e, s.big ? 2 : 1, s.o); return; }
   if (s.lance) { if (e.st !== 'held') killBot(e, { owner: s.o, chain: 0, vx: s.vx }); return; }   // la lancia di Humanity: un colpo solo
   if (e.t === 'boss') { e.hp--; e.flash = 0.1; if (e.hp <= 0) bossDown(e, s.o); return; }
   if (e.t === 'c') { e.hp -= s.big ? 3 : 2; e.flash = 0.1; if (e.hp <= 0) capoDown(e, s.o); return; }
@@ -100,7 +101,7 @@ function updEnemy(e, dt) {
   if (e.st === 'ball') { e.vx = 0; moveBody(e, dt); e.ballT -= dt; if (e.ballT <= 0) { wake(e); burst(e.x + 12, e.y + 14, 44); } return; }
   if (e.st === 'roll') {
     moveBody(e, dt); if (e.hitX) { e.vx = -e.vx; e.bounce++; beep(150, 0.08, 'square', 0.04); }
-    enemies.forEach((o) => { if (o === e || o.dead || o.st === 'held' || !ov(e, o)) return; if (o.t === 'boss') { o.hp -= 4; o.flash = 0.3; if (o.act !== 'leap') { o.act = 'stun'; o.actT = 1.8; } e.bounce = 99; if (o.hp <= 0) bossDown(o, e.owner); } else if (o.t === 'c') { o.hp -= 6; o.flash = 0.3; o.act = 'stun'; o.actT = 2; e.bounce = 99; if (o.hp <= 0) capoDown(o, e.owner); } else killBot(o, e); });
+    enemies.forEach((o) => { if (o === e || o.dead || o.st === 'held' || !ov(e, o)) return; if (o.vicino) { e.bounce = 99; o.act = 'stun'; o.actT = 1.6; colpisciVicino(o, 6, e.owner); } else if (o.t === 'boss') { o.hp -= 4; o.flash = 0.3; if (o.act !== 'leap') { o.act = 'stun'; o.actT = 1.8; } e.bounce = 99; if (o.hp <= 0) bossDown(o, e.owner); } else if (o.t === 'c') { o.hp -= 6; o.flash = 0.3; o.act = 'stun'; o.actT = 2; e.bounce = 99; if (o.hp <= 0) capoDown(o, e.owner); } else killBot(o, e); });
     e.rollT -= dt; if (e.bounce >= 5 || (wraps() && e.rollT <= 0)) { e.dead = true; if (e.owner) { e.owner.score += 100 * 2 ** e.chain; text(e.x, e.y, '+' + 100 * 2 ** e.chain, '#ffd23a'); } pop(e.x + 12, e.y + 13, '#7cf'); burst(e.x + 12, e.y + 14, 50); dropItem(e.x + 12, e.y + 13); }
     return;
   }
@@ -112,6 +113,7 @@ function updEnemy(e, dt) {
   if (kn === 'd') { updDrone(e, dt, near); return; }
   if (kn === 'p' && e.hang) { updHang(e, dt, near); return; }
   if (kn === 'c') { updCapo(e, dt, near); return; }
+  if (e.vicino) { updVicino(e, dt, near); return; }
   if (kn === 'boss') {
     bossArt().ai(e, dt, near);
     e.spawnCd -= dt; if (e.spawnCd <= 0 && enemies.length < 5) { e.spawnCd = 7; const z = zoneOf(lvl), b = mkEnemy(ZT[z].W[ZT[z].W.length - 1], nr - 2, e.dir > 0 ? 1 : 23); enemies.push(b); }

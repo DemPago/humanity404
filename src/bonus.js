@@ -6,7 +6,7 @@ let bonus = null, wantBonus = null;
 // Se non viene raccolto ci riprova con i nemici successivi. Cosi' non capita mai in due quadri di seguito.
 let bonusDa = [], bonusFatti = [];
 function sorteggiaBonus() { bonusDa = [0, 1, 2, 3, 4].map(() => [1, 2, 3, 5, 6][Math.floor(Math.random() * 5)]); bonusFatti = []; }
-const bonusDovuto = () => !bonus && !wantBonus && !bonusFatti[zoneOf(lvl)] && !LV[lvl].boss && !LV[lvl].mini && lvl % 10 >= bonusDa[zoneOf(lvl)] && !items.some((i) => i.t === 'pg' && !i.dead);
+const bonusDovuto = () => !bonus && !wantBonus && !bonusFatti[zoneOf(lvl)] && !LV[lvl].boss && !LV[lvl].mini && !LV[lvl].segreto && lvl % 10 >= bonusDa[zoneOf(lvl)] && !items.some((i) => i.t === 'pg' && !i.dead);
 const GADGET = ['g0', 'g1', 'g2', 'g3', 'g4', 'g5', 'g6', 'g7', 'g8', 'g9'];
 const BONUS_L = { name: 'BONUS STAGE', bonus: true, plat: [[15, 2, 7], [15, 17, 22], [12, 8, 16], [9, 2, 8], [9, 16, 22], [6, 8, 16]], en: [] };
 const BONUS_POS = [[14, 4], [14, 20], [11, 10], [11, 14], [8, 5], [8, 19], [5, 10], [5, 14], [17, 9], [17, 15]];
