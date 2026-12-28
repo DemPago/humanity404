@@ -5,7 +5,7 @@ const load = require('./harness');
 load().run(`newGame(1, 0); const p = players[0];
 startLevel(0); assert(!pedane.length);
 const tipi = new Set(); let con = 0;
-LV.forEach((L, i) => { startLevel(i); if (L.boss || L.mini) assert(L.rain || !pedane.length, 'pedane nel quadro ' + i); if (!L.rain) assert(pedane.length <= 1, 'troppe pedane nel quadro ' + i); if (pedane.length) con++; pedane.forEach((q) => tipi.add(q.tipo)); draw(1); });
+LV.forEach((L, i) => { startLevel(i); if (L.boss || L.mini) assert(L.rain || i === 4 || !pedane.length, 'pedane nel quadro ' + i); if (!L.rain && i !== 4) assert(pedane.length <= 1, 'troppe pedane nel quadro ' + i); if (pedane.length) con++; pedane.forEach((q) => tipi.add(q.tipo)); draw(1); });
 assert(con >= 20 && tipi.size === 3, con + ' ' + [...tipi]);
 const trova = (t) => { for (let i = 1; i < LV.length; i++) { startLevel(i); const q = pedane.find((x) => x.tipo === t); if (q) { enemies = []; items = []; p.imT = 999; p.x = (q.a + q.b + 1) / 2 * T - p.w / 2; p.y = q.r * T - p.h; p.vy = 0; p.rampa = null; return q; } } };
 const passo = (n) => { for (let f = 0; f < n; f++) { updPlayer(p, 1 / 60); pedaneStep(1 / 60); } };
@@ -14,3 +14,8 @@ q = trova('molla'); const y0 = p.y; let alto = p.y; for (let f = 0; f < 40; f++)
 q = trova('friabile'); draw(1); q.t = 0.5; draw(1.1); q.t = 0.2; draw(1.2); q.via = 3.2; draw(1.3); q.via = 1.5; draw(1.4); q.via = 0.2; draw(1.5); q.via = 0; q.t = null;
 q = trova('friabile'); passo(20); assert(grid[q.r][q.a] === '='); passo(40); assert(grid[q.r][q.a] === '.' && p.y + p.h > q.r * T, 'non crolla'); draw(2); passo(260); assert(grid[q.r][q.a] === '=', 'non ritorna');`);
 console.log('test pedane ok');
+
+// primo mini-boss: due nastri a meta' altezza, con un robottino ciascuno che ci viene trascinato
+load().run(`newGame(1, 4); assert.equal(pedane.filter((q) => q.tipo === 'nastro' && q.r === 9).length, 2); assert.equal(enemies.filter((e) => e.t === 'w').length, 4);
+for (let f = 0; f < 120; f++) { players[0].imT = 99; update(1 / 60); draw(f / 60); }`);
+console.log('test nastri del mini-boss ok');

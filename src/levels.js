@@ -64,6 +64,8 @@ const BOSS_P = [
 const MINI_H = ['Salta le onde d\'urto. Una sfera lanciata lo stordisce!', 'Carica a testa bassa: sali in alto e colpiscilo quando sbatte!', 'Si teletrasporta e spara: non restare sulla sua linea!', 'Salta addosso: passagli sotto e schiva l\'onda!', 'Lancia bombe a parabola: avvicinati tra un lancio e l\'altro!'];
 const BOSS_H = ['Soffia, balza e incendia: colpiscilo quando è stordito!', 'Martella, salta e lancia ingranaggi: non stargli addosso!', 'Occhio, spie e scansione: colpiscilo quando si surriscalda!', 'Si teletrasporta: colpiscilo mentre ricarica i pannelli!', 'L\'ultima sfida: A.I.D.A.!'];
 LV.forEach((L, i) => { if (L.mini) { L.plat = MINI_P[zoneOf(i)]; L.hint = MINI_H[zoneOf(i)]; } if (L.boss) { L.plat = BOSS_P[zoneOf(i)]; L.hint = BOSS_H[zoneOf(i)]; } });
+// Primo mini-boss: le due piattaforme a meta' altezza sono nastri che portano al centro, con un robottino sopra.
+{ const L = LV[4]; L.pedane = [{ tipo: 'nastro', r: 9, a: 1, b: 6, dir: 1 }, { tipo: 'nastro', r: 9, a: 18, b: 23, dir: -1 }]; L.en = L.en.concat([['w', 8, 3], ['w', 8, 21]]); }
 // Quadri passanti, in ogni zona: il 4 ha i buchi, il 6 i varchi nei muri, il 9 entrambi.
 // Ogni mondo li ha in posti diversi: colonne dei buchi (mai sotto le partenze, 2 e 22) e righe dei varchi.
 const BUCHI = [[[7, 9], [15, 17]], [[4, 6], [18, 20]], [[10, 14]], [[5, 7], [11, 13], [17, 19]], [[8, 10], [19, 20]]];
