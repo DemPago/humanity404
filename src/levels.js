@@ -89,10 +89,29 @@ function trovaRampa(L, dallAlto) {
   }
   return null;
 }
+// Sotto una rampa resta al massimo una piattaformina dove si arriva: il resto si toglie (il pavimento non si tocca).
+function liberaSotto(L, q) {
+  const r = q.yt / 32, d = Math.sign(q.xb - q.xt), lunga = Math.abs(q.xb - q.xt) / 32;
+  const primo = d > 0 ? q.xt / 32 : q.xt / 32 - 1, ultimo = primo + d * (lunga - 1), piede = [ultimo, ultimo + d];
+  const sotto = (c) => (c - primo) * d >= -2 && (ultimo - c) * d >= 0;   // anche sotto l'imbocco, che sporge di due caselle
+  L.plat = L.plat.flatMap(([y, a, b]) => {
+    if (y <= r || y > r + 3 || y >= 18) return [[y, a, b]];
+    const pezzi = [];
+    for (let c = a; c <= b; c++) {
+      if (sotto(c) && !(y === r + 3 && piede.includes(c))) continue;
+      const p = pezzi[pezzi.length - 1];
+      if (p && p[2] === c - 1) p[2] = c; else pezzi.push([y, c, c]);
+    }
+    return pezzi.filter(([, x, z]) => z > x || (y === r + 3 && piede.includes(x)));
+  });
+  // l'appoggio in fondo e' largo almeno due caselle
+  if (r + 3 < 18) for (const c of piede) if (c >= 1 && c <= 23 && !L.plat.some(([y, a, b]) => y === r + 3 && c >= a && c <= b)) L.plat.push([r + 3, c, c]);
+}
 LV.forEach((L, i) => {
   const q = (i % 10) + 1; if (q !== 2 && q !== 3) return;
   const rampa = trovaRampa(L, q === 3); if (!rampa) return;
   L.rampe = [Object.assign(rampa, { tipo: q === 2 ? 'scala' : 'scivolo' })];
+  liberaSotto(L, rampa);
   L.hint = q === 2 ? 'Scala mobile: sali senza saltare!' : 'Attenzione allo scivolo!';
 });
 const PCOL = [{ name: 'ADAM', body: '#2f7bff', cape: '#1a3fa0' }, { name: 'SALOMON', body: '#3ccf7a', cape: '#1c7a45' }];

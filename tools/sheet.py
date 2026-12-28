@@ -202,12 +202,15 @@ def run_rampe():
         bordo = set(lab[0]) | set(lab[-1]) | set(lab[:, 0]) | set(lab[:, -1])
         sfondo = np.isin(lab, list(bordo - {0}))
         # nella scala della fonderia il bianco chiuso tra catene e gradini e' un buco
-        lab2, n2 = ndi.label(a.min(axis=2) >= 250)
+        lab2, n2 = ndi.label(a.min(axis=2) >= 236)
         aree = np.bincount(lab2.ravel()); y0, y1 = int(320 * k), int(600 * k)
-        buchi = np.isin(lab2, np.nonzero(aree > 250)[0][1:]) & ruggine
+        buchi = np.isin(lab2, np.nonzero(aree > 120)[0]) & (lab2 > 0) & ruggine
         buchi[:y0] = False; buchi[y1:] = False
         buchi = ndi.binary_dilation(buchi, iterations=3) & (a.min(axis=2) >= 190)   # via anche l'alone chiaro attorno ai buchi
-        fg, m = ndi.label(~(sfondo | buchi), structure=np.ones((3, 3)))
+        # il contorno dei disegni e' scuro: si rosicchiano i pixel chiari di bordo rimasti dallo sfondo bianco
+        via = sfondo | buchi
+        for _ in range(3): via |= ndi.binary_dilation(via) & (a.min(axis=2) >= 175)
+        fg, m = ndi.label(~via, structure=np.ones((3, 3)))
         boxes = ndi.find_objects(fg)
         return a, k, fg, [(i + 1, b) for i, b in enumerate(boxes) if (fg[b] == i + 1).sum() > 12]
     def taglia(a, k, fg, comps, col_x, col_w, riga_y, riga_h):
@@ -255,7 +258,7 @@ def run_rampe():
     a, k, fg, comps = prepara('rampe.jpeg', rug)
     for z, y in enumerate((35, 308, 580, 852, 1122)):
         salva(a, k, taglia(a, k, fg, comps, [690], 560, y, 300), 'scala%d' % (z + 1), [(840, 115 + z * 272.7), (1040, 263 + z * 272.7)], z, True)
-    a, k, fg, comps = prepara('scivoli_anim.jpeg', np.zeros((1, 1), bool))
+    a, k, fg, comps = prepara('scivoli_anim.jpeg', np.ones((1, 1), bool))
     for z, y in enumerate((35, 310, 582, 852, 1124)):
         salva(a, k, taglia(a, k, fg, comps, [70, 685, 1347, 1949], 590, y, 300), 'scivolo%d' % (z + 1), [(232, 120 + z * 272.5), (500, 276 + z * 272.5)], z, False)
     return out

@@ -39,3 +39,11 @@ for (let z = 0; z < 5; z++) { const n = z * 10 + 1; newGame(1, n); const r = LV[
 }
 assert.equal(cadute.length, 0, 'cade in cima alla scala ' + cadute.length + ' volte su 200, es. ' + cadute[0]);`);
 console.log('test cima scala ok');
+
+// sotto una rampa: al massimo due caselle di appoggio, e solo in fondo
+require('./harness')().run(`LV.forEach((L, i) => { if (!L.rampe) return; startLevel; newGame(1, i);
+  const q = L.rampe[0], r = q.yt / T, da = Math.min(q.xt, q.xb) / T, a = Math.max(q.xt, q.xb) / T;
+  let sotto = 0; for (let y = r + 1; y <= Math.min(r + 3, 17); y++) for (let c = da; c < a; c++) if (grid[y][c] === '=') { sotto++; assert.equal(y, r + 3, lab(i) + ' piattaforma a meta\\' sotto la rampa'); }
+  assert(sotto <= 2, lab(i) + ' troppe piattaforme sotto: ' + sotto);
+});`);
+console.log('test sotto le rampe ok');
