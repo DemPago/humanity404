@@ -19,3 +19,12 @@ console.log('test pedane ok');
 load().run(`newGame(1, 4); assert.equal(pedane.filter((q) => q.tipo === 'nastro' && q.r === 9).length, 2); assert.equal(enemies.filter((e) => e.t === 'w').length, 4);
 for (let f = 0; f < 120; f++) { players[0].imT = 99; update(1 / 60); draw(f / 60); }`);
 console.log('test nastri del mini-boss ok');
+
+// ogni pezzo speciale si vede: la molla e il nastro disegnano il loro sprite in ogni quadro che li ha
+load().run(`let visti = []; const vero = spr; spr = (k, ...a) => { visti.push(k); return vero(k, ...a); };
+const veroNastro = drawNastro; drawNastro = (...a) => { visti.push('nastro'); return veroNastro(...a); };
+newGame(1, 0); for (let i = 1; i < LV.length; i++) {
+  startLevel(i); visti = []; camY = 0; drawPedane();
+  for (const q of pedane) if (q.tipo !== 'friabile') { if (q.tipo === 'molla') assert(visti.includes('molla' + (zoneOf(i) + 1)), 'molla invisibile in ' + lab(i)); else assert(visti.includes('nastro'), 'nastro invisibile in ' + lab(i)); }
+}`);
+console.log('test pezzi visibili ok');

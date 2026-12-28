@@ -98,6 +98,14 @@ function drawPedane() {
       continue;   // nelle torri la disegna drawTrappole, insieme alle pedane sane
     } else if (q.tipo === 'friabile') {
       drawFriabile(q, t);
+    } else if (IMG['molla' + (zoneOf(lvl) + 1)].naturalWidth) {   // trampolino del mondo: fermo, schiacciato, lancio, ritorno
+      const k = 'molla' + (zoneOf(lvl) + 1);
+      spr(k, q.t > 0.18 ? 1 : q.t > 0.07 ? 2 : q.t > 0 ? 3 : 0, x + w / 2, y + 3, SP[k].refH * (w + 8) / 128);
+    } else {   // finche' il disegno non e' caricato: piastra rossa su due spirali
+      const su = q.t > 0 ? 8 : 0;
+      ctx.strokeStyle = '#dfe6f5'; ctx.lineWidth = 2.5; ctx.beginPath();
+      for (const cx of [x + 14, x + w - 14]) for (let i = 0; i < 4; i++) { const yy = y + 2 - (10 + su) * (i / 4); ctx.moveTo(cx - 7, yy); ctx.lineTo(cx + 7, yy - (10 + su) / 8); }
+      ctx.stroke(); ctx.fillStyle = '#e8364a'; ctx.fillRect(x + 2, y - 11 - su, w - 4, 7); ctx.fillStyle = '#ffd23a'; ctx.fillRect(x + 8, y - 10 - su, w - 16, 2);
     }
   }
 }
