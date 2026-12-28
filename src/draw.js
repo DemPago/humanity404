@@ -26,25 +26,26 @@ function drawVarchi() {
 }
 // Scala mobile o scivolo del mondo: il disegno viene inclinato (e specchiato) perche' il suo percorso
 // (tx,ty)-(bx,by) cada esattamente sulla rampa del gioco. Le verticali restano verticali.
-function drawRampa(q) {
-  const t = performance.now() / 1000, key = q.tipo + (zoneOf(lvl) + 1), a = SP[key], im = IMG[key];
+function drawRampa(q, davanti) {
+  const t = performance.now() / 1000, key = q.tipo + (zoneOf(lvl) + 1) + (davanti ? 'f' : ''), a = SP[key], im = IMG[key];
   const sx = (q.xb - q.xt) / (a.bx - a.tx), sy = Math.abs(sx), k = (q.yb - q.yt - sy * (a.by - a.ty)) / (a.bx - a.tx);
   if (im.complete && im.naturalWidth) {
-    ctx.save(); ctx.transform(sx, k, 0, sy, q.xt - sx * a.tx, q.yt - k * a.tx - sy * a.ty);
+    ctx.save(); ctx.beginPath(); ctx.rect(0, 0, W, Math.max(q.yt, q.yb) + 2); ctx.clip();   // niente sporge sotto il piano d'arrivo
+    ctx.transform(sx, k, 0, sy, q.xt - sx * a.tx, q.yt - k * a.tx - sy * a.ty);
     ctx.drawImage(im, (Math.floor(t * 8) % a.cols) * a.cw, 0, a.cw, a.ch, 0, 0, a.cw, a.ch); ctx.restore();
   }
-  if (q.tipo !== 'scala') return;
+  if (davanti || q.tipo !== 'scala') return;
   // luci che salgono sui gradini, per far capire che la scala si muove
   const len = Math.hypot(q.xb - q.xt, q.yb - q.yt);
   for (let i = 0; i < 5; i++) { const u = 1 - ((i / 5 + t * VEL_RAMPA.scala / len) % 1), x = q.xt + (q.xb - q.xt) * u, y = q.yt + (q.yb - q.yt) * u; ctx.fillStyle = 'rgba(255,214,70,.85)'; ctx.fillRect(x - 7, y, 14, 2); }
 }
 function drawTiles() {
   const z = zoneOf(lvl), blk = IMG['blk' + (z + 1)];
+  (LV[lvl].rampe || []).forEach((q) => drawRampa(q));
   for (let r = Math.max(0, Math.floor(camY / T) - 1); r < Math.min(nr, Math.floor((camY + H) / T) + 2); r++) {
     for (let c = 0; c < COLS; c++) if (grid[r][c] === '#') { if (blk.complete && blk.naturalWidth) ctx.drawImage(blk, c * T - 1, r * T - 1, T + 2, T + 2); else { ctx.fillStyle = '#26335c'; ctx.fillRect(c * T, r * T, T, T); } }
     let c = 0; while (c < COLS) { if (grid[r][c] !== '=') { c++; continue; } let c2 = c; while (c2 + 1 < COLS && grid[r][c2 + 1] === '=') c2++; drawPlat(c * T, r * T, (c2 - c + 1) * T, z); c = c2 + 1; }
   }
-  (LV[lvl].rampe || []).forEach(drawRampa);
   if (LV[lvl].buchi || LV[lvl].varchi) drawVarchi();
   if (LV[lvl].rain) CPS.forEach((row, i) => { const [, a, b] = cpPlat(i), x = (a + b + 1) / 2 * T, y = row * T; ctx.fillStyle = '#cde'; ctx.fillRect(x - 1, y - 30, 2, 30); ctx.fillStyle = i < cp ? '#3ccf7a' : '#ff8a5a'; ctx.beginPath(); ctx.moveTo(x + 1, y - 30); ctx.lineTo(x + 19, y - 24); ctx.lineTo(x + 1, y - 18); ctx.fill(); });
   if (door) { const g = ctx.createLinearGradient(0, door.y, 0, door.y + door.h); g.addColorStop(0, '#ffe27a'); g.addColorStop(1, '#ff9a3a'); ctx.shadowColor = '#ffcc55'; ctx.shadowBlur = 16; ctx.fillStyle = '#2a2140'; ctx.fillRect(door.x - 3, door.y - 3, door.w + 6, door.h + 3); ctx.fillStyle = g; ctx.fillRect(door.x + 2, door.y + 2, door.w - 4, door.h - 2); ctx.shadowBlur = 0; ctx.fillStyle = '#2a2140'; ctx.font = 'bold 18px monospace'; ctx.textAlign = 'center'; ctx.fillText('↑', door.x + door.w / 2, door.y + 24); ctx.textAlign = 'left'; }
@@ -186,7 +187,9 @@ function draw(tm) {
   ctx.save(); ctx.translate(0, -Math.round(camY)); drawTiles(); items.forEach((it) => { if (it.life < 2 && Math.floor(tm * 10) % 2) return; if (it.t === 'food') { drawFood(it); return; } if (it.t === 'dk') { drawCuoreOscuro(it, tm); return; } it.t === 'zp' || it.t === 'mr' || it.t === 'pg' ? spr('fx', { zp: 5, mr: 6, pg: 7 }[it.t], it.x + 9, it.y + 24, 28) : spr('ico', { sj: 0, sb: 1, bm: 2, im: 3, life: 4 }[it.t], it.x + 9, it.y + 24, 28); });
   drawTp(tm);
   bombsL.forEach((b) => { const bx = b.x + 8, by = b.y + 9; ctx.fillStyle = '#16161e'; ctx.beginPath(); ctx.arc(bx, by, 9, 0, 7); ctx.fill(); ctx.strokeStyle = '#ffb24a'; ctx.lineWidth = 2; ctx.stroke(); ctx.fillStyle = Math.floor(tm * 6) % 2 ? '#ff4a3a' : '#ffd23a'; ctx.beginPath(); ctx.arc(bx + 5, by - 10, 3, 0, 7); ctx.fill(); });
-  enemies.forEach((e) => drawBot(e, tm)); players.forEach((p) => drawPlayer(p, tm));
+  // chi sta sulla rampa passa dietro il corrimano, tutti gli altri davanti
+    const disegna = (sopra) => { enemies.forEach((e) => { if (!e.rampa === !sopra) drawBot(e, tm); }); players.forEach((p) => { if (!p.rampa === !sopra) drawPlayer(p, tm); }); };
+    disegna(true); (LV[lvl].rampe || []).forEach((q) => drawRampa(q, true)); disegna(false);
   shots.forEach((s) => s.lance ? drawLance(s) : s.dark ? drawShotOscuro(s, tm) : spr('fx', 3, s.x, s.y + (s.big ? 16 : 11), s.big ? 46 : 30, s.vx < 0));
   bolts.forEach((b) => { if (BOLT[b.k]) { drawBolt(b, tm); return; } const rt = Math.atan2(b.vy, Math.abs(b.vx)) * (b.vx < 0 ? -1 : 1); if (b.slime) spr('slime', 0, b.x, b.y + 7, 14, b.vx < 0, rt, 7); else spr('fx', 4, b.x, b.y + 9, 24, b.vx < 0, rt, 9); });
   fx.forEach((f) => { if (f.k === 'spr') { ctx.globalAlpha = Math.min(1, f.life * 2); if (f.tint) ctx.filter = f.tint; spr(f.key, f.f, f.x, f.y, f.th, f.face, f.rot, f.th * 0.5); ctx.filter = 'none'; ctx.globalAlpha = 1; } else if (f.k === 'burst') { const a = 1 - f.life / f.l0; ctx.globalAlpha = 1 - a * a; spr('fx', 9, f.x, f.y + f.th * (0.25 + a * 0.2), f.th * (0.6 + a * 0.9)); ctx.globalAlpha = 1; } else if (f.k === 'p') { ctx.fillStyle = f.col; ctx.globalAlpha = Math.min(1, f.life * 2); ctx.fillRect(f.x, f.y, 4, 4); ctx.globalAlpha = 1; } else { ctx.font = 'bold 14px monospace'; ctx.fillStyle = f.col; ctx.fillText(f.s, f.x, f.y); } });

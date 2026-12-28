@@ -2,7 +2,7 @@
 Ogni frame: ripulito dallo sfondo (de-multiply sul bianco), assegnato alla sua cella, allineato ai piedi (baseline) e
 centrato sulla testa (modo 'c') o sul box (modo 'x', per fx/sfere)."""
 import os, sys, numpy as np
-from PIL import Image
+from PIL import Image, ImageDraw
 from scipy import ndimage as ndi
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
 SHEETS = [  # nome, file, colonne, righe, scala, modo
@@ -186,6 +186,11 @@ def run_oscuri():
     """Principi oscuri: riga 1 corsa, riga 2 salto, riga 3 fermo/spari. Tutte le righe hanno la stessa scala."""
     return [run_auto('%s%d' % (name, r + 1), fn, 3, r, 0.30, 'c', 8) for name, fn in (('dadam', 'adam_oscuro.jpeg'), ('dsal', 'salomon_oscuro.jpeg')) for r in range(3)]
 
+# contorni (sul foglio visto a 2576 px, prima scala) della parte vicina a chi guarda e del suo vetro
+def _z(punti): return [(710 + x / 3, 40 + y / 3) for x, y in punti]
+FRONTE = _z([(95, 180), (105, 115), (170, 92), (335, 122), (430, 170), (565, 285), (705, 395), (850, 530), (945, 578), (1060, 598), (1110, 645), (1125, 720), (1105, 785), (1080, 800), (1080, 838), (1010, 852), (690, 782), (290, 430), (125, 395), (125, 260), (95, 225)])
+VETRO = _z([(130, 140), (180, 118), (330, 145), (440, 215), (560, 315), (850, 555), (950, 605), (1050, 620), (1085, 665), (1090, 720), (1040, 760), (850, 690), (340, 265), (240, 225), (150, 235)])
+
 def run_rampe():
     """Scale mobili e scivoli, uno per mondo. tx,ty,bx,by = capi del percorso su cui si cammina (coordinate nella cella).
     Le misure qui sotto sono prese sul foglio visto a 2576 px di larghezza."""
@@ -201,6 +206,7 @@ def run_rampe():
         aree = np.bincount(lab2.ravel()); y0, y1 = int(320 * k), int(600 * k)
         buchi = np.isin(lab2, np.nonzero(aree > 250)[0][1:]) & ruggine
         buchi[:y0] = False; buchi[y1:] = False
+        buchi = ndi.binary_dilation(buchi, iterations=3) & (a.min(axis=2) >= 190)   # via anche l'alone chiaro attorno ai buchi
         fg, m = ndi.label(~(sfondo | buchi), structure=np.ones((3, 3)))
         boxes = ndi.find_objects(fg)
         return a, k, fg, [(i + 1, b) for i, b in enumerate(boxes) if (fg[b] == i + 1).sum() > 12]
@@ -211,24 +217,47 @@ def run_rampe():
             ids = [i for i, b in comps if ox <= (b[1].start + b[1].stop) / 2 < ox + W and oy <= (b[0].start + b[0].stop) / 2 < oy + H]
             m = np.isin(fg, ids); ys, xs = np.nonzero(m); cell.append((m, ox, oy, xs.min() - ox, ys.min() - oy, xs.max() + 1 - ox, ys.max() + 1 - oy))
         return cell
-    def salva(a, k, cell, name, pts):
+    def poligono(shape, punti, k, ox, oy):
+        im = Image.new('1', (shape[1], shape[0]), 0); ImageDraw.Draw(im).polygon([(x * k - ox, y * k - oy) for x, y in punti], fill=1); return np.array(im)
+    def salva(a, k, cell, name, pts, z, scala):
+        """Due disegni con la stessa geometria: quello dietro e (nome + 'f') cio' che sta davanti a chi ci cammina."""
         x0 = min(c[3] for c in cell); y0 = min(c[4] for c in cell); x1 = max(c[5] for c in cell); y1 = max(c[6] for c in cell)
-        rid = 0.75; cw, ch = int((x1 - x0) * rid), int((y1 - y0) * rid)
-        strip_ = Image.new('RGBA', (cw * len(cell), ch))
+        rid = 0.75; w, ch = x1 - x0, y1 - y0
+        (tx, ty), (bx, by) = [(px * k - cell[0][1] - x0, py * k - cell[0][2] - y0) for px, py in pts]
+        stringi = 0.5 if scala else 1.0   # i pianerottoli del disegno sono troppo lunghi per il percorso
+        tagli = [0, int(tx), int(bx), w]; fatt = [stringi, 1.0, stringi]
+        larghi = [max(1, int((tagli[i + 1] - tagli[i]) * fatt[i] * rid)) for i in range(3)]
+        cw, ch2 = sum(larghi), int(ch * rid)
+        def monta(rgba):
+            out_ = Image.new('RGBA', (cw, ch2)); x = 0
+            for i in range(3):
+                out_.paste(rgba.crop((tagli[i], 0, tagli[i + 1], ch)).resize((larghi[i], ch2), Image.LANCZOS), (x, 0)); x += larghi[i]
+            return out_
+        dietro, davanti = Image.new('RGBA', (cw * len(cell), ch2)), Image.new('RGBA', (cw * len(cell), ch2))
         for f, (m, ox, oy, *_) in enumerate(cell):
             box = (ox + x0, oy + y0, ox + x1, oy + y1)
-            rgba = np.dstack([a, np.where(m, 255, 0).astype(np.uint8)])
-            strip_.paste(Image.fromarray(rgba, 'RGBA').crop(box).resize((cw, ch), Image.LANCZOS), (f * cw, 0))
-        strip_.save('assets/ch/%s.webp' % name, quality=90)
-        (tx, ty), (bx, by) = [((px * k - cell[0][1] - x0) * rid, (py * k - cell[0][2] - y0) * rid) for px, py in pts]
-        out.append('  %s: { f: \'ch/%s.webp\', cols: %d, cw: %d, ch: %d, base: %d, refH: %d, tx: %d, ty: %d, bx: %d, by: %d },' % (name, name, len(cell), cw, ch, ch, ch, tx, ty, bx, by))
+            rgba = np.array(Image.fromarray(np.dstack([a, np.where(m, 255, 0).astype(np.uint8)]), 'RGBA').crop(box))
+            if scala:   # corrimano vicino, vetro (semitrasparente) e fiancata
+                dy = z * 272.7
+                fuori = poligono(rgba.shape, [(x, y + dy) for x, y in FRONTE], k, box[0], box[1])
+                vetro = poligono(rgba.shape, [(x, y + dy) for x, y in VETRO], k, box[0], box[1]) & (rgba[..., :3].min(axis=2) > 165)
+                alfa = np.where(fuori, rgba[..., 3], 0); alfa[vetro & (alfa > 0)] = 90
+            else:       # la parte di canale sotto il percorso
+                yy, xx = np.mgrid[0:ch, 0:w]; sotto = yy > ty + (by - ty) * (xx - tx) / (bx - tx) + 3 * k
+                alfa = np.where(sotto, (rgba[..., 3] * 0.75).astype(np.uint8), 0)
+            fr = rgba.copy(); fr[..., 3] = alfa
+            dietro.paste(monta(Image.fromarray(rgba, 'RGBA')), (f * cw, 0)); davanti.paste(monta(Image.fromarray(fr, 'RGBA')), (f * cw, 0))
+        ntx = int(tx * stringi * rid); nbx = ntx + int((bx - tx) * rid)
+        for nome, im in ((name, dietro), (name + 'f', davanti)):
+            im.save('assets/ch/%s.webp' % nome, quality=90)
+            out.append('  %s: { f: \'ch/%s.webp\', cols: %d, cw: %d, ch: %d, base: %d, refH: %d, tx: %d, ty: %d, bx: %d, by: %d },' % (nome, nome, len(cell), cw, ch2, ch2, ch2, ntx, ty * rid, nbx, by * rid))
     rug = np.ones((1, 1), bool)
     a, k, fg, comps = prepara('rampe.jpeg', rug)
     for z, y in enumerate((35, 308, 580, 852, 1122)):
-        salva(a, k, taglia(a, k, fg, comps, [690], 560, y, 300), 'scala%d' % (z + 1), [(850, 112 + z * 272.7), (1075, 280 + z * 272.7)])
+        salva(a, k, taglia(a, k, fg, comps, [690], 560, y, 300), 'scala%d' % (z + 1), [(840, 115 + z * 272.7), (1040, 263 + z * 272.7)], z, True)
     a, k, fg, comps = prepara('scivoli_anim.jpeg', np.zeros((1, 1), bool))
     for z, y in enumerate((35, 310, 582, 852, 1124)):
-        salva(a, k, taglia(a, k, fg, comps, [70, 685, 1347, 1949], 590, y, 300), 'scivolo%d' % (z + 1), [(232, 120 + z * 272.5), (500, 276 + z * 272.5)])
+        salva(a, k, taglia(a, k, fg, comps, [70, 685, 1347, 1949], 590, y, 300), 'scivolo%d' % (z + 1), [(232, 120 + z * 272.5), (500, 276 + z * 272.5)], z, False)
     return out
 
 def run_humanity():
