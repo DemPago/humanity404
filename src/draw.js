@@ -24,12 +24,27 @@ function drawVarchi() {
   (LV[lvl].buchi || []).forEach(([a, b]) => { luce(a * T, (nr - 1) * T, (b - a + 1) * T, T, 0, 1); luce(a * T, 0, (b - a + 1) * T, T, 0, 1); });
   (LV[lvl].varchi || []).forEach(([a, b]) => { luce(0, a * T, T, (b - a + 1) * T, -1, 0); luce(W - T, a * T, T, (b - a + 1) * T, 1, 0); });
 }
+// Scala mobile: gradini gialli e metallo che salgono. Scivolo: canale lucido con le frecce in discesa.
+function drawRampa(q) {
+  const t = performance.now() / 1000, len = Math.hypot(q.xb - q.xt, q.yb - q.yt), at = (k) => [q.xt + (q.xb - q.xt) * k, q.yt + (q.yb - q.yt) * k];
+  const riga = (w, col, dy) => { ctx.strokeStyle = col; ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(q.xt, q.yt + dy); ctx.lineTo(q.xb, q.yb + dy); ctx.stroke(); };
+  ctx.lineCap = 'round';
+  if (q.tipo === 'scala') {
+    riga(14, '#2c3450', 8); riga(3, '#8fa0c8', 14);
+    for (let i = 0; i < 7; i++) { const [x, y] = at(1 - ((i / 7 + t * 70 / len) % 1)); ctx.fillStyle = '#c8d0e4'; ctx.fillRect(x - 9, y - 1, 18, 5); ctx.fillStyle = '#ffd23a'; ctx.fillRect(x - 9, y - 1, 18, 2); }
+    riga(2, '#5fe0ff', -16);
+  } else {
+    riga(16, '#b0308c', 8); riga(9, '#ff5ad0', 6); riga(3, '#ffd0f0', 2);
+    for (let i = 0; i < 4; i++) { const [x, y] = at((i / 4 + t * 150 / len) % 1), a = Math.atan2(q.yb - q.yt, q.xb - q.xt); ctx.save(); ctx.translate(x, y + 7); ctx.rotate(a); poly('#fff', [[5, 0], [-4, -4], [-1, 0], [-4, 4]]); ctx.restore(); }
+  }
+}
 function drawTiles() {
   const z = zoneOf(lvl), blk = IMG['blk' + (z + 1)];
   for (let r = Math.max(0, Math.floor(camY / T) - 1); r < Math.min(nr, Math.floor((camY + H) / T) + 2); r++) {
     for (let c = 0; c < COLS; c++) if (grid[r][c] === '#') { if (blk.complete && blk.naturalWidth) ctx.drawImage(blk, c * T - 1, r * T - 1, T + 2, T + 2); else { ctx.fillStyle = '#26335c'; ctx.fillRect(c * T, r * T, T, T); } }
     let c = 0; while (c < COLS) { if (grid[r][c] !== '=') { c++; continue; } let c2 = c; while (c2 + 1 < COLS && grid[r][c2 + 1] === '=') c2++; drawPlat(c * T, r * T, (c2 - c + 1) * T, z); c = c2 + 1; }
   }
+  (LV[lvl].rampe || []).forEach(drawRampa);
   if (LV[lvl].buchi || LV[lvl].varchi) drawVarchi();
   if (LV[lvl].rain) CPS.forEach((row, i) => { const [, a, b] = cpPlat(i), x = (a + b + 1) / 2 * T, y = row * T; ctx.fillStyle = '#cde'; ctx.fillRect(x - 1, y - 30, 2, 30); ctx.fillStyle = i < cp ? '#3ccf7a' : '#ff8a5a'; ctx.beginPath(); ctx.moveTo(x + 1, y - 30); ctx.lineTo(x + 19, y - 24); ctx.lineTo(x + 1, y - 18); ctx.fill(); });
   if (door) { const g = ctx.createLinearGradient(0, door.y, 0, door.y + door.h); g.addColorStop(0, '#ffe27a'); g.addColorStop(1, '#ff9a3a'); ctx.shadowColor = '#ffcc55'; ctx.shadowBlur = 16; ctx.fillStyle = '#2a2140'; ctx.fillRect(door.x - 3, door.y - 3, door.w + 6, door.h + 3); ctx.fillStyle = g; ctx.fillRect(door.x + 2, door.y + 2, door.w - 4, door.h - 2); ctx.shadowBlur = 0; ctx.fillStyle = '#2a2140'; ctx.font = 'bold 18px monospace'; ctx.textAlign = 'center'; ctx.fillText('↑', door.x + door.w / 2, door.y + 24); ctx.textAlign = 'left'; }

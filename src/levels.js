@@ -74,4 +74,25 @@ LV.forEach((L, i) => {
   if (q !== 4) L.varchi = VARCHI[zoneOf(i)];
   L.hint = q === 4 ? 'Buchi nel pavimento: chi cade rientra dall\'alto!' : q === 6 ? 'Varchi nei muri: esci da un lato, rientri dall\'altro!' : 'Buchi e varchi: qui non ci sono bordi!';
 });
+// Scale mobili (quadro 2) e scivoli (quadro 3), una per mondo. Una rampa parte dal bordo di una piattaforma (xt, yt)
+// e scende di tre righe fino a (xb, yb), sul pavimento o su un'altra piattaforma: il posto si cerca nello schema del quadro.
+function trovaRampa(L, dallAlto) {
+  const piena = (r, c) => (L.solid || []).some(([y, a, b]) => y === r && c >= a && c <= b), piatta = (r, c) => L.plat.some(([y, a, b]) => y === r && c >= a && c <= b);
+  const ordine = L.plat.slice().sort((p, q) => (dallAlto ? p[0] - q[0] : q[0] - p[0]));
+  for (const lunga of [4, 3]) for (const [r, a, b] of ordine) for (const d of [1, -1]) {
+    const primo = d > 0 ? b + 1 : a - 1, cols = Array.from({ length: lunga }, (_, i) => primo + d * i), ultimo = cols[cols.length - 1];
+    if (ultimo < 1 || ultimo > 23 || r + 3 > 18) continue;
+    if (cols.some((c) => piatta(r, c) || [r - 1, r, r + 1, r + 2].some((y) => piena(y, c)))) continue;
+    if (r + 3 < 18 && !piatta(r + 3, ultimo)) continue;
+    const xt = (d > 0 ? b + 1 : a) * 32;
+    return { xt, yt: r * 32, xb: xt + d * lunga * 32, yb: (r + 3) * 32 };
+  }
+  return null;
+}
+LV.forEach((L, i) => {
+  const q = (i % 10) + 1; if (q !== 2 && q !== 3) return;
+  const rampa = trovaRampa(L, q === 3); if (!rampa) return;
+  L.rampe = [Object.assign(rampa, { tipo: q === 2 ? 'scala' : 'scivolo' })];
+  L.hint = q === 2 ? 'Scala mobile: sali senza saltare!' : 'Attenzione allo scivolo!';
+});
 const PCOL = [{ name: 'ADAM', body: '#2f7bff', cape: '#1a3fa0' }, { name: 'SALOMON', body: '#3ccf7a', cape: '#1c7a45' }];

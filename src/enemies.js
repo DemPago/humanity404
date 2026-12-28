@@ -157,7 +157,7 @@ function updEnemy(e, dt) {
     else { e.vx = e.dir * 60; if (e.cd <= 0) { e.act = 'blink'; e.actT = 0.5; } }
   }
   const wasG = e.ground; moveBody(e, dt); if (e.hitX) e.dir = -e.dir;
-  if (e.ground && wasG && kn !== 'j' && kn !== 'm') { const ahead = tile(Math.floor((e.x + e.w / 2 + e.dir * 18) / T), Math.floor((e.y + e.h + 4) / T)); if (ahead === '.' && Math.random() < 1 - Math.pow(0.5, dt * 60)) e.dir = -e.dir; }
+  if (e.ground && wasG && !e.rampa && kn !== 'j' && kn !== 'm') { const ahead = tile(Math.floor((e.x + e.w / 2 + e.dir * 18) / T), Math.floor((e.y + e.h + 4) / T)); if (ahead === '.' && Math.random() < 1 - Math.pow(0.5, dt * 60)) e.dir = -e.dir; }
 }
 const ET = {
   ...Object.fromEntries([0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((i) => ['g' + i, { k: i < 5 ? 'gad1' : 'gad2', th: i < 5 ? 40 : 34, walk: [i % 5], idle: i % 5, atk: null, hit: i % 5, ko: i % 5 }])),
