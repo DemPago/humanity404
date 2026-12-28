@@ -8,7 +8,7 @@ function preparaPedane(L) {
   if (L.pedane) { pedane = L.pedane.map((q) => Object.assign({ t: q.tipo === 'molla' ? 0 : null, via: 0 }, q)); return; }   // le torri le hanno scritte a mano
   const n = LV.indexOf(L); if (n < 1 || L.boss || L.mini || L.rain || L.bonus || L.segreto) return;   // il primo quadro resta semplice
   const capi = (L.rampe || []).flatMap((q) => [q.yt / T, q.yb / T]);   // dove arrivano le rampe non si tocca nulla
-  const adatte = L.plat.filter(([r, a, b]) => b - a >= 2 && !capi.includes(r) && grid[r][a] === '=' && grid[r][b] === '=');
+  const adatte = L.plat.filter(([r, a, b]) => b - a >= 2 && !(L.zombie && r === 15) && !capi.includes(r) && grid[r][a] === '=' && grid[r][b] === '=');
   // uno solo per quadro, cosi' si nota: i tre tipi a rotazione
   const scelte = [['nastro', 'friabile', 'molla'][n % 3]], libere = adatte.slice().sort((p, s) => s[0] - p[0]);
   for (const tipo of scelte) {
