@@ -20,10 +20,8 @@ load().run(`for (let z = 0; z < 5; z++) for (const [q, tipo] of [[1, 'scala'], [
 }`);
 console.log('test rampe ok');
 
-// disegni: una scala e uno scivolo per ogni mondo, e si disegnano in tutti i quadri con rampa
-require('./harness')().run(`newGame(1, 0);
-for (let z = 1; z <= 5; z++) { assert(SP['scala' + z]); assert.equal(SP['scivolo' + z].cols, 4); }
-LV.forEach((L, i) => { if (L.rampe) { startLevel(i); draw(1); } });`);
+// si disegnano in tutti i quadri con rampa
+require('./harness')().run(`newGame(1, 0); LV.forEach((L, i) => { if (L.rampe) { startLevel(i); draw(1); draw(2.3); } });`);
 
 // in cima alla scala si deve restare sulla piattaforma: fermi o camminando, da qualunque punto si parta
 require('./harness')().run(`let cadute = [];

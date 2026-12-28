@@ -191,78 +191,6 @@ def _z(punti): return [(710 + x / 3, 40 + y / 3) for x, y in punti]
 FRONTE = _z([(95, 180), (105, 115), (170, 92), (335, 122), (430, 170), (565, 285), (705, 395), (850, 530), (945, 578), (1060, 598), (1110, 645), (1125, 720), (1105, 785), (1080, 800), (1080, 838), (1010, 852), (690, 782), (290, 430), (125, 395), (125, 260), (95, 225)])
 VETRO = _z([(130, 140), (180, 118), (330, 145), (440, 215), (560, 315), (850, 555), (950, 605), (1050, 620), (1085, 665), (1090, 720), (1040, 760), (850, 690), (340, 265), (240, 225), (150, 235)])
 
-def run_rampe():
-    """Scale mobili e scivoli, uno per mondo. tx,ty,bx,by = capi del percorso su cui si cammina (coordinate nella cella).
-    Le misure qui sotto sono prese sul foglio visto a 2576 px di larghezza."""
-    out = []
-    def prepara(fn, ruggine):
-        a = np.array(Image.open(os.path.join('sprite-progetti', fn)).convert('RGB')); k = a.shape[1] / 2576
-        chiaro = a.min(axis=2) >= 244
-        lab, n = ndi.label(chiaro)
-        bordo = set(lab[0]) | set(lab[-1]) | set(lab[:, 0]) | set(lab[:, -1])
-        sfondo = np.isin(lab, list(bordo - {0}))
-        # nella scala della fonderia il bianco chiuso tra catene e gradini e' un buco
-        lab2, n2 = ndi.label(a.min(axis=2) >= 236)
-        aree = np.bincount(lab2.ravel()); y0, y1 = int(320 * k), int(600 * k)
-        buchi = np.isin(lab2, np.nonzero(aree > 120)[0]) & (lab2 > 0) & ruggine
-        buchi[:y0] = False; buchi[y1:] = False
-        buchi = ndi.binary_dilation(buchi, iterations=3) & (a.min(axis=2) >= 190)   # via anche l'alone chiaro attorno ai buchi
-        # il contorno dei disegni e' scuro: si rosicchiano i pixel chiari di bordo rimasti dallo sfondo bianco
-        via = sfondo | buchi
-        for _ in range(3): via |= ndi.binary_dilation(via) & (a.min(axis=2) >= 175)
-        fg, m = ndi.label(~via, structure=np.ones((3, 3)))
-        boxes = ndi.find_objects(fg)
-        return a, k, fg, [(i + 1, b) for i, b in enumerate(boxes) if (fg[b] == i + 1).sum() > 12]
-    def taglia(a, k, fg, comps, col_x, col_w, riga_y, riga_h):
-        cell = []
-        for x0 in col_x:
-            W, H = int(col_w * k), int(riga_h * k); ox, oy = int(x0 * k), int(riga_y * k)
-            ids = [i for i, b in comps if ox <= (b[1].start + b[1].stop) / 2 < ox + W and oy <= (b[0].start + b[0].stop) / 2 < oy + H]
-            m = np.isin(fg, ids); ys, xs = np.nonzero(m); cell.append((m, ox, oy, xs.min() - ox, ys.min() - oy, xs.max() + 1 - ox, ys.max() + 1 - oy))
-        return cell
-    def poligono(shape, punti, k, ox, oy):
-        im = Image.new('1', (shape[1], shape[0]), 0); ImageDraw.Draw(im).polygon([(x * k - ox, y * k - oy) for x, y in punti], fill=1); return np.array(im)
-    def salva(a, k, cell, name, pts, z, scala):
-        """Due disegni con la stessa geometria: quello dietro e (nome + 'f') cio' che sta davanti a chi ci cammina."""
-        x0 = min(c[3] for c in cell); y0 = min(c[4] for c in cell); x1 = max(c[5] for c in cell); y1 = max(c[6] for c in cell)
-        rid = 0.75; w, ch = x1 - x0, y1 - y0
-        (tx, ty), (bx, by) = [(px * k - cell[0][1] - x0, py * k - cell[0][2] - y0) for px, py in pts]
-        stringi = 0.5 if scala else 1.0   # i pianerottoli del disegno sono troppo lunghi per il percorso
-        tagli = [0, int(tx), int(bx), w]; fatt = [stringi, 1.0, stringi]
-        larghi = [max(1, int((tagli[i + 1] - tagli[i]) * fatt[i] * rid)) for i in range(3)]
-        cw, ch2 = sum(larghi), int(ch * rid)
-        def monta(rgba):
-            out_ = Image.new('RGBA', (cw, ch2)); x = 0
-            for i in range(3):
-                out_.paste(rgba.crop((tagli[i], 0, tagli[i + 1], ch)).resize((larghi[i], ch2), Image.LANCZOS), (x, 0)); x += larghi[i]
-            return out_
-        dietro, davanti = Image.new('RGBA', (cw * len(cell), ch2)), Image.new('RGBA', (cw * len(cell), ch2))
-        for f, (m, ox, oy, *_) in enumerate(cell):
-            box = (ox + x0, oy + y0, ox + x1, oy + y1)
-            rgba = np.array(Image.fromarray(np.dstack([a, np.where(m, 255, 0).astype(np.uint8)]), 'RGBA').crop(box))
-            if scala:   # corrimano vicino, vetro (semitrasparente) e fiancata
-                dy = z * 272.7
-                fuori = poligono(rgba.shape, [(x, y + dy) for x, y in FRONTE], k, box[0], box[1])
-                vetro = poligono(rgba.shape, [(x, y + dy) for x, y in VETRO], k, box[0], box[1]) & (rgba[..., :3].min(axis=2) > 165)
-                alfa = np.where(fuori, rgba[..., 3], 0); alfa[vetro & (alfa > 0)] = 90
-            else:       # la parte di canale sotto il percorso
-                yy, xx = np.mgrid[0:ch, 0:w]; sotto = yy > ty + (by - ty) * (xx - tx) / (bx - tx) + 3 * k
-                alfa = np.where(sotto, (rgba[..., 3] * 0.75).astype(np.uint8), 0)
-            fr = rgba.copy(); fr[..., 3] = alfa
-            dietro.paste(monta(Image.fromarray(rgba, 'RGBA')), (f * cw, 0)); davanti.paste(monta(Image.fromarray(fr, 'RGBA')), (f * cw, 0))
-        ntx = int(tx * stringi * rid); nbx = ntx + int((bx - tx) * rid)
-        for nome, im in ((name, dietro), (name + 'f', davanti)):
-            im.save('assets/ch/%s.webp' % nome, quality=90)
-            out.append('  %s: { f: \'ch/%s.webp\', cols: %d, cw: %d, ch: %d, base: %d, refH: %d, tx: %d, ty: %d, bx: %d, by: %d },' % (nome, nome, len(cell), cw, ch2, ch2, ch2, ntx, ty * rid, nbx, by * rid))
-    rug = np.ones((1, 1), bool)
-    a, k, fg, comps = prepara('rampe.jpeg', rug)
-    for z, y in enumerate((35, 308, 580, 852, 1122)):
-        salva(a, k, taglia(a, k, fg, comps, [690], 560, y, 300), 'scala%d' % (z + 1), [(840, 115 + z * 272.7), (1040, 263 + z * 272.7)], z, True)
-    a, k, fg, comps = prepara('scivoli_anim.jpeg', np.ones((1, 1), bool))
-    for z, y in enumerate((35, 310, 582, 852, 1124)):
-        salva(a, k, taglia(a, k, fg, comps, [70, 685, 1347, 1949], 590, y, 300), 'scivolo%d' % (z + 1), [(232, 120 + z * 272.5), (500, 276 + z * 272.5)], z, False)
-    return out
-
 def run_humanity():
     """La principessa del bonus stage. Soglia alta: capelli e vestito sono chiarissimi."""
     global THR
@@ -319,7 +247,7 @@ def run_rosse():
     return "  fxr: { f: 'ch/fxr.webp', cols: 5, cw: 188, ch: 183, base: 177, refH: 143 },"
 
 def run_pezzi():
-    """Pezzi nuovi: nastro e scala mobile per ogni mondo, tubo e uscita dello scivolo. Coordinate sul foglio visto a 2576 px."""
+    """Il nastro di ogni mondo. Coordinate sul foglio visto a 2576 px."""
     def foglio(fn):
         a = strip(Image.open(os.path.join(ROOT, 'sprite-progetti', fn))); return a, a.shape[1] / 2576
     def pezzo(a, k, box, stringi=True):
@@ -343,27 +271,6 @@ def run_pezzi():
         for q in parti: out.alpha_composite(q, (x, 0)); x += q.width
         salva(out, 'nastro%d' % (z + 1))
         righe.append("  nastro%d: { f: 'ch/nastro%d.webp', sx: %d, mz: %d, dx: %d }," % (z + 1, z + 1, parti[0].width, parti[1].width, parti[2].width))
-    a, k = foglio('scale_zone.jpeg')
-    for z, y in enumerate([0, 280, 555, 828, 1102]):
-        # la rampa di soli gradini (terza colonna): si raddrizza in orizzontale, poi in gioco si ruota e si ripete
-        im = np.array(pezzo(a, k, (1168, y + 75, 1458, y + 325), False))
-        lab, n = ndi.label(im[..., 3] > 30); big = 1 + int(np.argmax(ndi.sum(np.ones(lab.shape), lab, range(1, n + 1))))
-        im[..., 3] = np.where(lab == big, im[..., 3], 0)
-        yy, xx = np.nonzero(lab == big); v = np.linalg.eigh(np.cov(np.vstack([xx, yy])))[1][:, -1]
-        ang = np.degrees(np.arctan(v[1] / v[0]))
-        r = Image.fromarray(im, 'RGBA').rotate(ang, Image.BICUBIC, expand=True)
-        r = r.crop(r.getchannel('A').point(lambda p: 255 if p > 40 else 0).getbbox()); r = scala_a(r, 68 / r.height)
-        salva(r, 'scala%d' % (z + 1))
-        righe.append("  scala%d: { f: 'ch/scala%d.webp', tw: %d, th: %d, cap: %d }," % (z + 1, z + 1, r.width, r.height, round(r.width * 0.22)))
-    a, k = foglio('modulari.jpeg')
-    tubo = pezzo(a, k, (505, 905, 920, 1335)).rotate(-47.5, Image.BICUBIC, expand=True)
-    tubo = tubo.crop(tubo.getchannel('A').point(lambda v: 255 if v > 40 else 0).getbbox())
-    tubo = scala_a(tubo, 64 / tubo.height)
-    mezzo = tubo.crop((int(tubo.width * 0.24), 0, int(tubo.width * 0.76), tubo.height)); salva(mezzo, 'tubo')
-    anello = tubo.crop((int(tubo.width * 0.84), 0, tubo.width, tubo.height)); salva(anello, 'tubofine')
-    uscita = scala_a(pezzo(a, k, (975, 1065, 1335, 1355)), 0.3); salva(uscita, 'tubouscita')
-    righe += ["  tubo: { f: 'ch/tubo.webp', tw: %d, th: %d }," % mezzo.size, "  tubofine: { f: 'ch/tubofine.webp', tw: %d, th: %d }," % anello.size,
-              "  tubouscita: { f: 'ch/tubouscita.webp', tw: %d, th: %d }," % uscita.size]
     return righe
 
 def run_trampolini():
@@ -447,7 +354,7 @@ def run_bonus():
     return out
 
 if __name__ == '__main__':
-    meta = [run(*s) for s in SHEETS] + [run_auto(*s) for s in AUTO] + run_bonus() + run_food() + run_cerbero() + run_bosses() + run_continua() + run_oscuri() + run_rampe() + run_humanity() + run_segreto() + [run_rosse()] + run_pezzi() + run_trampolini() + run_friabili() + run_trappole()
+    meta = [run(*s) for s in SHEETS] + [run_auto(*s) for s in AUTO] + run_bonus() + run_food() + run_cerbero() + run_bosses() + run_continua() + run_oscuri() + run_humanity() + run_segreto() + [run_rosse()] + run_pezzi() + run_trampolini() + run_friabili() + run_trappole()
     for i in range(1, 6):  # sfondi: 1280x720 webp
         Image.open(os.path.join(ROOT, 'sprite-progetti', 'bg%d.jpeg' % i)).convert('RGB').resize((1280, 720), Image.LANCZOS).save(os.path.join(ROOT, 'assets', 'bg', 'z%d.webp' % i), quality=82, method=6)
     open(os.path.join(ROOT, 'src', 'sprites.js'), 'w').write("// generato da tools/sheet.py\nwindow.SP = {\n" + "\n".join(meta) + "\n};\n")
