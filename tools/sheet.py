@@ -8,11 +8,9 @@ ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
 SHEETS = [  # nome, file, colonne, righe, scala, modo
     ('adam', 'adam.jpeg', 4, 3, 0.30, 'c'), ('salomon', 'salomon.jpeg', 4, 3, 0.30, 'c'),
     ('walker', 'walker.jpeg', 4, 2, 0.30, 'c'), ('js', 'jumper_shooter.jpeg', 4, 2, 0.30, 'c'),
-    ('boss', 'boss.jpeg', 2, 2, 0.30, 'x'), ('princess', 'princess.jpeg', 1, 1, 0.30, 'x'), ('fx', 'fx.jpeg', 5, 2, 0.34, 'x'),
+    ('princess', 'princess.jpeg', 1, 1, 0.30, 'x'), ('fx', 'fx.jpeg', 5, 2, 0.34, 'x'),
     ('spider', 'monsters1.jpeg', 4, 3, 0.30, 'c', [0, 1, 2, 3]), ('shield', 'monsters1.jpeg', 4, 3, 0.30, 'c', [4, 5, 6, 7]), ('drone', 'monsters1.jpeg', 4, 3, 0.30, 'c', [8, 9, 10, 11]),
     ('capo', 'capo.jpeg', 4, 2, 0.30, 'c'),
-    ('bfw', 'boss14.jpeg', 4, 4, 0.30, 'x', [0, 1, 2, 3]), ('bfg', 'boss14.jpeg', 4, 4, 0.30, 'x', [4, 5, 6, 7]), ('bpa', 'boss14.jpeg', 4, 4, 0.30, 'x', [8, 9, 10, 11]), ('bsx', 'boss14.jpeg', 4, 4, 0.30, 'x', [12, 13, 14, 15]),
-    ('ai1', 'aida.jpeg', 4, 3, 0.30, 'x', [0, 1, 2, 3]), ('ai2', 'aida.jpeg', 4, 3, 0.30, 'x', [4, 5, 6, 7]), ('ai3', 'aida.jpeg', 4, 3, 0.30, 'x', [8, 9, 10, 11]),
     ('ico', 'icone.jpeg', 5, 1, 0.30, 'x')]
 WH = 250.0
 THR = 140  # quanto deve essere chiaro un pixel per contare come sfondo

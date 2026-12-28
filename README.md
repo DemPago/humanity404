@@ -13,9 +13,9 @@ Gioca: https://dempago.github.io/humanity404/
 - Ogni 5.000 punti compare un teletrasporto (ci si entra con SU). Nelle torri due volte su tre riporta alla base, con tutti i piatti; la terza porta al checkpoint successivo o in cima.
 - Nei quadri 4, 6 e 9 di ogni zona ci sono buchi e varchi: si esce da un lato e si rientra dall'altro.
 - Bonus stage: se elimini tutti esci con tutti i poteri, se vieni colpito esci senza.
-- Finite le vite: conto alla rovescia di 10 secondi, premi 1 (Adam) o 2 (Salomon) per continuare.
+- Finite le vite: conto alla rovescia di 9 secondi, premi 1 (Adam) o 2 (Salomon) per continuare.
 - 5 zone x 10 quadri (X-1…X-10): 6 normali, mini-boss, zombie, torre con porta, tre piani, boss.
 
 Struttura: in `src/` script semplici caricati in ordine da `index.html` (`core`, `levels`, `players`, `enemies`, `bosses`, `bonus`, `teleport`, `draw`, `music`, `main`), `src/sprites.js` (generato), `tools/sheet.py` (ritaglia i fogli sprite in `assets/`), fogli originali in `sprite-progetti/` (non versionati).
-Verifica: `node tests/smoke.js` gioca tutti i quadri con i bot.
+Verifica: `node tests/run.js` lancia tutte le prove (i bot giocano tutti i quadri, più boss, droni, piatti, teletrasporti, quadri passanti e musica). GitHub le rilancia a ogni invio.
 Test rapidi: `?lvl=2-5` salta al quadro, `?bonus=1` apre il bonus stage, `?auto=1&p=2` bot automatici, `?sim=SECONDI`.
