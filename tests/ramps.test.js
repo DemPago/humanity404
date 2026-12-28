@@ -19,3 +19,8 @@ load().run(`for (let z = 0; z < 5; z++) for (const [q, tipo] of [[1, 'scala'], [
   newGame(1, n); for (let f = 0; f < 2400; f++) { players[0].imT = 99; update(1 / 60); draw(f / 60); for (const o of [...enemies, ...items]) assert(Number.isFinite(o.x + o.y)); if (state !== 'play') break; }
 }`);
 console.log('test rampe ok');
+
+// disegni: una scala e uno scivolo per ogni mondo, e si disegnano in tutti i quadri con rampa
+require('./harness')().run(`newGame(1, 0);
+for (let z = 1; z <= 5; z++) { assert(SP['scala' + z]); assert.equal(SP['scivolo' + z].cols, 4); }
+LV.forEach((L, i) => { if (L.rampe) { startLevel(i); draw(1); } });`);

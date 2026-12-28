@@ -186,6 +186,51 @@ def run_oscuri():
     """Principi oscuri: riga 1 corsa, riga 2 salto, riga 3 fermo/spari. Tutte le righe hanno la stessa scala."""
     return [run_auto('%s%d' % (name, r + 1), fn, 3, r, 0.30, 'c', 8) for name, fn in (('dadam', 'adam_oscuro.jpeg'), ('dsal', 'salomon_oscuro.jpeg')) for r in range(3)]
 
+def run_rampe():
+    """Scale mobili e scivoli, uno per mondo. tx,ty,bx,by = capi del percorso su cui si cammina (coordinate nella cella).
+    Le misure qui sotto sono prese sul foglio visto a 2576 px di larghezza."""
+    out = []
+    def prepara(fn, ruggine):
+        a = np.array(Image.open(os.path.join('sprite-progetti', fn)).convert('RGB')); k = a.shape[1] / 2576
+        chiaro = a.min(axis=2) >= 244
+        lab, n = ndi.label(chiaro)
+        bordo = set(lab[0]) | set(lab[-1]) | set(lab[:, 0]) | set(lab[:, -1])
+        sfondo = np.isin(lab, list(bordo - {0}))
+        # nella scala della fonderia il bianco chiuso tra catene e gradini e' un buco
+        lab2, n2 = ndi.label(a.min(axis=2) >= 250)
+        aree = np.bincount(lab2.ravel()); y0, y1 = int(320 * k), int(600 * k)
+        buchi = np.isin(lab2, np.nonzero(aree > 250)[0][1:]) & ruggine
+        buchi[:y0] = False; buchi[y1:] = False
+        fg, m = ndi.label(~(sfondo | buchi), structure=np.ones((3, 3)))
+        boxes = ndi.find_objects(fg)
+        return a, k, fg, [(i + 1, b) for i, b in enumerate(boxes) if (fg[b] == i + 1).sum() > 12]
+    def taglia(a, k, fg, comps, col_x, col_w, riga_y, riga_h):
+        cell = []
+        for x0 in col_x:
+            W, H = int(col_w * k), int(riga_h * k); ox, oy = int(x0 * k), int(riga_y * k)
+            ids = [i for i, b in comps if ox <= (b[1].start + b[1].stop) / 2 < ox + W and oy <= (b[0].start + b[0].stop) / 2 < oy + H]
+            m = np.isin(fg, ids); ys, xs = np.nonzero(m); cell.append((m, ox, oy, xs.min() - ox, ys.min() - oy, xs.max() + 1 - ox, ys.max() + 1 - oy))
+        return cell
+    def salva(a, k, cell, name, pts):
+        x0 = min(c[3] for c in cell); y0 = min(c[4] for c in cell); x1 = max(c[5] for c in cell); y1 = max(c[6] for c in cell)
+        rid = 0.75; cw, ch = int((x1 - x0) * rid), int((y1 - y0) * rid)
+        strip_ = Image.new('RGBA', (cw * len(cell), ch))
+        for f, (m, ox, oy, *_) in enumerate(cell):
+            box = (ox + x0, oy + y0, ox + x1, oy + y1)
+            rgba = np.dstack([a, np.where(m, 255, 0).astype(np.uint8)])
+            strip_.paste(Image.fromarray(rgba, 'RGBA').crop(box).resize((cw, ch), Image.LANCZOS), (f * cw, 0))
+        strip_.save('assets/ch/%s.webp' % name, quality=90)
+        (tx, ty), (bx, by) = [((px * k - cell[0][1] - x0) * rid, (py * k - cell[0][2] - y0) * rid) for px, py in pts]
+        out.append('  %s: { cols: %d, cw: %d, ch: %d, base: %d, refH: %d, tx: %d, ty: %d, bx: %d, by: %d },' % (name, len(cell), cw, ch, ch, ch, tx, ty, bx, by))
+    rug = np.ones((1, 1), bool)
+    a, k, fg, comps = prepara('rampe.jpeg', rug)
+    for z, y in enumerate((35, 308, 580, 852, 1122)):
+        salva(a, k, taglia(a, k, fg, comps, [690], 560, y, 300), 'scala%d' % (z + 1), [(850, 112 + z * 272.7), (1075, 280 + z * 272.7)])
+    a, k, fg, comps = prepara('scivoli_anim.jpeg', np.zeros((1, 1), bool))
+    for z, y in enumerate((35, 310, 582, 852, 1124)):
+        salva(a, k, taglia(a, k, fg, comps, [70, 685, 1347, 1949], 590, y, 300), 'scivolo%d' % (z + 1), [(232, 120 + z * 272.5), (500, 276 + z * 272.5)])
+    return out
+
 def run_food():
     """Piatti: hanno parti molto chiare (pasta, panna), quindi serve una soglia dello sfondo piu' severa."""
     global THR
@@ -213,7 +258,7 @@ def run_bonus():
     return out
 
 if __name__ == '__main__':
-    meta = [run(*s) for s in SHEETS] + [run_auto(*s) for s in AUTO] + run_bonus() + run_food() + run_cerbero() + run_bosses() + run_continua() + run_oscuri()
+    meta = [run(*s) for s in SHEETS] + [run_auto(*s) for s in AUTO] + run_bonus() + run_food() + run_cerbero() + run_bosses() + run_continua() + run_oscuri() + run_rampe()
     for i in range(1, 6):  # sfondi: 1280x720 webp
         Image.open(os.path.join(ROOT, 'sprite-progetti', 'bg%d.jpeg' % i)).convert('RGB').resize((1280, 720), Image.LANCZOS).save(os.path.join(ROOT, 'assets', 'bg', 'z%d.webp' % i), quality=82, method=6)
     open(os.path.join(ROOT, 'src', 'sprites.js'), 'w').write("// generato da tools/sheet.py\nwindow.SP = {\n" + "\n".join(meta) + "\n};\n")

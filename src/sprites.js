@@ -1,5 +1,15 @@
 // generato da tools/sheet.py
 window.SP = {
+  scala1: { cols: 1, cw: 375, ch: 222, base: 222, refH: 222, tx: 106, ty: 51, bx: 284, by: 184 },
+  scala2: { cols: 1, cw: 375, ch: 223, base: 223, refH: 223, tx: 106, ty: 51, bx: 284, by: 184 },
+  scala3: { cols: 1, cw: 375, ch: 224, base: 224, refH: 224, tx: 106, ty: 51, bx: 284, by: 184 },
+  scala4: { cols: 1, cw: 375, ch: 223, base: 223, refH: 223, tx: 106, ty: 51, bx: 284, by: 184 },
+  scala5: { cols: 1, cw: 375, ch: 222, base: 222, refH: 222, tx: 106, ty: 53, bx: 284, by: 186 },
+  scivolo1: { cols: 4, cw: 392, ch: 220, base: 220, refH: 220, tx: 89, ty: 56, bx: 302, by: 179 },
+  scivolo2: { cols: 4, cw: 381, ch: 220, base: 220, refH: 220, tx: 89, ty: 52, bx: 302, by: 175 },
+  scivolo3: { cols: 4, cw: 388, ch: 220, base: 220, refH: 220, tx: 89, ty: 54, bx: 301, by: 177 },
+  scivolo4: { cols: 4, cw: 367, ch: 234, base: 234, refH: 234, tx: 89, ty: 60, bx: 301, by: 184 },
+  scivolo5: { cols: 4, cw: 383, ch: 221, base: 221, refH: 221, tx: 98, ty: 55, bx: 311, by: 179 },
   dadam1: { f: 'ch/dadam1.webp', cols: 8, cw: 130, ch: 121, base: 115, refH: 108 },
   dadam2: { f: 'ch/dadam2.webp', cols: 8, cw: 124, ch: 134, base: 128, refH: 106 },
   dadam3: { f: 'ch/dadam3.webp', cols: 8, cw: 152, ch: 128, base: 122, refH: 110 },

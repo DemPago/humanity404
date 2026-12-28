@@ -24,19 +24,19 @@ function drawVarchi() {
   (LV[lvl].buchi || []).forEach(([a, b]) => { luce(a * T, (nr - 1) * T, (b - a + 1) * T, T, 0, 1); luce(a * T, 0, (b - a + 1) * T, T, 0, 1); });
   (LV[lvl].varchi || []).forEach(([a, b]) => { luce(0, a * T, T, (b - a + 1) * T, -1, 0); luce(W - T, a * T, T, (b - a + 1) * T, 1, 0); });
 }
-// Scala mobile: gradini gialli e metallo che salgono. Scivolo: canale lucido con le frecce in discesa.
+// Scala mobile o scivolo del mondo: il disegno viene inclinato (e specchiato) perche' il suo percorso
+// (tx,ty)-(bx,by) cada esattamente sulla rampa del gioco. Le verticali restano verticali.
 function drawRampa(q) {
-  const t = performance.now() / 1000, len = Math.hypot(q.xb - q.xt, q.yb - q.yt), at = (k) => [q.xt + (q.xb - q.xt) * k, q.yt + (q.yb - q.yt) * k];
-  const riga = (w, col, dy) => { ctx.strokeStyle = col; ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(q.xt, q.yt + dy); ctx.lineTo(q.xb, q.yb + dy); ctx.stroke(); };
-  ctx.lineCap = 'round';
-  if (q.tipo === 'scala') {
-    riga(14, '#2c3450', 8); riga(3, '#8fa0c8', 14);
-    for (let i = 0; i < 7; i++) { const [x, y] = at(1 - ((i / 7 + t * 70 / len) % 1)); ctx.fillStyle = '#c8d0e4'; ctx.fillRect(x - 9, y - 1, 18, 5); ctx.fillStyle = '#ffd23a'; ctx.fillRect(x - 9, y - 1, 18, 2); }
-    riga(2, '#5fe0ff', -16);
-  } else {
-    riga(16, '#b0308c', 8); riga(9, '#ff5ad0', 6); riga(3, '#ffd0f0', 2);
-    for (let i = 0; i < 4; i++) { const [x, y] = at((i / 4 + t * 150 / len) % 1), a = Math.atan2(q.yb - q.yt, q.xb - q.xt); ctx.save(); ctx.translate(x, y + 7); ctx.rotate(a); poly('#fff', [[5, 0], [-4, -4], [-1, 0], [-4, 4]]); ctx.restore(); }
+  const t = performance.now() / 1000, key = q.tipo + (zoneOf(lvl) + 1), a = SP[key], im = IMG[key];
+  const sx = (q.xb - q.xt) / (a.bx - a.tx), sy = Math.abs(sx), k = (q.yb - q.yt - sy * (a.by - a.ty)) / (a.bx - a.tx);
+  if (im.complete && im.naturalWidth) {
+    ctx.save(); ctx.transform(sx, k, 0, sy, q.xt - sx * a.tx, q.yt - k * a.tx - sy * a.ty);
+    ctx.drawImage(im, (Math.floor(t * 8) % a.cols) * a.cw, 0, a.cw, a.ch, 0, 0, a.cw, a.ch); ctx.restore();
   }
+  if (q.tipo !== 'scala') return;
+  // luci che salgono sui gradini, per far capire che la scala si muove
+  const len = Math.hypot(q.xb - q.xt, q.yb - q.yt);
+  for (let i = 0; i < 5; i++) { const u = 1 - ((i / 5 + t * VEL_RAMPA.scala / len) % 1), x = q.xt + (q.xb - q.xt) * u, y = q.yt + (q.yb - q.yt) * u; ctx.fillStyle = 'rgba(255,214,70,.85)'; ctx.fillRect(x - 7, y, 14, 2); }
 }
 function drawTiles() {
   const z = zoneOf(lvl), blk = IMG['blk' + (z + 1)];
