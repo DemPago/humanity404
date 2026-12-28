@@ -40,7 +40,7 @@ function tpStep(dt) {
   if (bonus || state !== 'play') return;
   if (tp) {
     tp.life -= dt; if (tp.life <= 0) { tp = null; return; }
-    const chi = players.find((p) => !p.out && ov(p, tp) && (Q.get('auto') ? false : hit[CTRL[p.idx].j]));
+    const chi = players.find((p) => !p.out && ov(p, tp) && (Q.get('auto') ? false : tasto(p, 'j', hit)));
     if (chi) tpUsa(chi);
     return;
   }

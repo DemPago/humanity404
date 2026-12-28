@@ -19,8 +19,10 @@ function input(p) {
     const want = t.st === 'ball' || t.st === 'door' ? 0 : 120;
     return { l: dx < -want - 6, r: dx > want + 6, j: dy < -40 && p.ground && Math.random() < 0.08, s: t.st === 'door' || (t.st === 'walk' && Math.abs(dy) < 30 && Math.abs(dx) < 240), t: true, u: true, b: p.bomb ? (nearestE(p) && Math.abs(nearestE(p).x - p.bomb.x) < 90 && Math.abs(nearestE(p).y - p.bomb.y) < 60) : (p.bombs > 0 && Math.random() < 0.02) };
   }
-  const k = CTRL[p.idx]; return { l: keys[k.l], r: keys[k.r], j: hit[k.j], s: keys[k.s], t: hit[k.s], u: hit[k.j], d: hit[k.d], b: hit[k.b] };
+  return { l: tasto(p, 'l', keys), r: tasto(p, 'r', keys), j: tasto(p, 'j', hit), s: tasto(p, 's', keys), t: tasto(p, 's', hit), u: tasto(p, 'j', hit), d: tasto(p, 'd', hit), b: tasto(p, 'b', hit) };
 }
+// da soli valgono entrambi i gruppi di tasti
+const tasto = (p, a, dove) => (players.length === 1 ? CTRL : [CTRL[p.idx]]).some((k) => dove[k[a]]);
 
 // ---------- logica ----------
 // dmg e' in mezzi cuori: 1 = colpo a distanza, 2 = contatto. Da principe oscuro ogni colpo vale un cuore intero.
@@ -29,7 +31,7 @@ function hurt(p, dmg) {
   if (p.hp > 0) return;
   const d = p.dark ? (p.idx ? 'dsal2' : 'dadam2') : null;
   ghost(d || (p.idx ? 'salomon' : 'adam'), d ? 6 : 10, p.x + 10, p.y + 30, 46, -p.face * 120, p.face);
-  p.hp = 0; p.out = true; p.cont = 9; p.dark = false; p.sjT = p.sbT = p.oneT = 0;
+  p.hp = 0; p.out = true; p.cont = puoContinuare() ? 9 : 0; p.dark = false; p.sjT = p.sbT = p.oneT = 0;
 }
 // Cinque nemici di fila (a pochi secondi l'uno dall'altro, senza farsi colpire) fanno cadere il cuore nero: chi lo raccoglie
 // diventa principe oscuro finche' non finisce i cuori.
@@ -100,6 +102,6 @@ function contStep(dt) {
   players.forEach((p) => {
     if (!p.out || !(p.cont > 0)) return;
     p.cont -= dt;
-    if (hit['Digit' + (p.idx + 1)] || hit['Numpad' + (p.idx + 1)]) { p.out = false; p.cont = 0; p.hp = 6; p.sjT = p.sbT = p.oneT = 0; spawn(p); beep(660, 0.3, 'triangle', 0.06); }
+    if ((players.length === 1 ? [1, 2] : [p.idx + 1]).some((n) => hit['Digit' + n] || hit['Numpad' + n]) && puoContinuare()) { spendiGettone(); p.out = false; p.cont = 0; p.hp = 6; p.sjT = p.sbT = p.oneT = 0; spawn(p); beep(660, 0.3, 'triangle', 0.06); }
   });
 }

@@ -15,6 +15,7 @@ Gioca: https://dempago.github.io/humanity404/
 - In ogni zona il quadro 2 ha una scala mobile e il quadro 3 uno scivolo.
 - Il bonus stage esce una volta per mondo, con il pugno lasciato da un nemico.
 - Bonus stage: se elimini tutti esci con tutti i poteri, se vieni colpito esci senza. Ha la sua musica, una bossanova.
+- Menù: scegli Adam, Salomon o entrambi, poi la modalità. **Arcade**: continua all'infinito. **20 Coin**: 20 gettoni in tutto (in due il salvadanaio è uno solo). **Time**: di ogni mondo si segnano tempo e gettoni usati. I record restano nel browser.
 - 3 cuori: un colpo a distanza toglie mezzo cuore, un contatto uno intero.
 - Nel bonus stage chi ha raccolto il pugno combatte con la principessa Humanity: la sua lancia elimina i robot al primo colpo.
 - Cinque nemici di fila fanno cadere il cuore nero: chi lo raccoglie diventa principe oscuro (sfere di oscurità che intrappolano in un colpo, ma ogni colpo subìto vale un cuore intero) finché non finisce i cuori.

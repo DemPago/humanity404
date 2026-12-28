@@ -17,15 +17,19 @@ function startLevel(n) {
   state = 'play'; introT = 2.2;
 }
 function savedBest() { try { return Number((JSON.parse(localStorage.getItem('h404') || '{}')).best) || 0; } catch (e) { return 0; } }
-function newGame(n, from) { nPl = n; tpUsi = 0; sorteggiaBonus(); players = []; for (let i = 0; i < n; i++) players.push(mkPlayer(i)); if (Q.get('pu')) players.forEach((q) => { q.bombs = 3; q.sjT = q.sbT = q.imT = 60; }); const m = (Q.get('lvl') || '').match(/^(\d+)-(\d+)$/); startLevel(from != null ? from : m ? (m[1] - 1) * 10 + (m[2] - 1) : Number(Q.get('lvl')) || 0); if (Q.get('bonus')) items.push({ t: 'pg', x: 2 * T + 5, y: players[0].y, w: 18, h: 18, vx: 0, vy: 0, life: 9 }); }
+// solo = quale principe usare da soli (0 Adam, 1 Salomon)
+function newGame(n, from, solo) { nPl = n; tpUsi = 0; paused = false; azzeraModi(); chi = n > 1 ? 'due' : solo ? 'salomon' : 'adam'; sorteggiaBonus(); players = []; for (let i = 0; i < n; i++) players.push(mkPlayer(n > 1 ? i : solo || 0)); if (Q.get('pu')) players.forEach((q) => { q.bombs = 3; q.sjT = q.sbT = q.imT = 60; }); const m = (Q.get('lvl') || '').match(/^(\d+)-(\d+)$/); startLevel(from != null ? from : m ? (m[1] - 1) * 10 + (m[2] - 1) : Number(Q.get('lvl')) || 0); if (Q.get('bonus')) items.push({ t: 'pg', x: 2 * T + 5, y: players[0].y, w: 18, h: 18, vx: 0, vy: 0, life: 9 }); }
 function update(dt) {
   if (hit.KeyM) muted = !muted;
   if (hit.KeyN) musicOn = !musicOn;
   if (hit.KeyP && (state === 'play' || state === 'clear')) paused = !paused;
-  if (paused) return;
-  if (state === 'title') { if (hit.Digit1 || hit.Enter) newGame(1, 0); if (hit.Digit2) newGame(2, 0); if (savedBest() > 0) { if (hit.KeyC) newGame(1, savedBest()); if (hit.KeyV) newGame(2, savedBest()); } return; }
-  if (state === 'over' || state === 'win') { timer += dt; if (timer > 1 && hit.Enter) state = 'title'; return; }
+  if (paused) { if (hit.Escape) { paused = false; state = 'title'; menu.passo = 0; } return; }
+  if (state === 'title') { menuStep(); return; }
+  if (state === 'frag' || state === 'win') chiudiMondo();
+  if (state === 'over' || state === 'win') salvaPunti();
+  if (state === 'over' || state === 'win') { timer += dt; if (timer > 1 && hit.Enter) { state = 'title'; menu.passo = 0; } return; }
   if (state === 'clear' || state === 'frag') { timer -= dt; if (timer <= 0) startLevel(lvl + 1); fxStep(dt); updCam(dt); return; }
+  if (state === 'play') tempoMondo += dt;
   if (bonus && bonus.intro > 0) { bonus.intro -= dt; if (bonus.intro <= 0) openRoom(); return; }
   if (bonus) { bonus.t -= dt; if (bonus.end || bonus.t <= 0 || !enemies.length) { exitBonus(); return; } } else contStep(dt);
   // Tutti a terra: il gioco si ferma finché qualcuno continua o il conto arriva a zero.
