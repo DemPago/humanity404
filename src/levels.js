@@ -95,21 +95,30 @@ const SCALINATA = {   // gradinata che sale a destra e torna a sinistra, con uno
   rampe: [['s', 6, 15, 2, 18], ['s', 12, 12, 8, 15], ['s', 18, 9, 14, 12], ['s', 14, 6, 18, 9], ['s', 8, 3, 12, 6], ['v', 14, 6, 22, 18]],
   posti: [[14, 6], [11, 13], [8, 19], [5, 12], [2, 7], [17, 10], [17, 14], [17, 17], [8, 18]], ragno: [10, 18],
 };
-const ZIGZAG = {   // a sinistra si sale con le scale, un ponte in cima, a destra si scende con gli scivoli: rampe tutte corte
-  plat: [[15, 1, 2], [12, 9, 10], [9, 1, 2], [6, 9, 15], [9, 22, 23], [12, 14, 15], [15, 22, 23], [3, 11, 13]],
-  rampe: [['v', 16, 6, 22, 9], ['v', 22, 9, 16, 12], ['v', 16, 12, 22, 15], ['v', 22, 15, 16, 18], ['s', 3, 15, 9, 18], ['s', 9, 12, 3, 15], ['s', 3, 9, 9, 12], ['s', 9, 6, 3, 9]],
-  posti: [[14, 1], [11, 9], [8, 1], [5, 11], [8, 22], [11, 14], [14, 22], [2, 12], [17, 12]], ragno: [7, 12],
+// Il quadro 3: piattaforme vere, solo quattro rampe e tre pezzi speciali.
+const DUE_SCALE = {   // dal centro del pavimento due scale a V; dall'alto due scivoli verso i lati
+  plat: [[15, 1, 5], [15, 19, 23], [12, 7, 17], [9, 1, 3], [9, 10, 14], [9, 21, 23], [6, 9, 15], [3, 3, 7], [3, 17, 21]],
+  rampe: [['v', 16, 6, 21, 9], ['v', 9, 6, 4, 9], ['s', 6, 15, 12, 18], ['s', 19, 15, 13, 18]],
+  pedane: [['molla', 15, 2, 3], ['nastro', 12, 7, 17], ['friabile', 9, 10, 14]],
+  posti: [[14, 4], [14, 21], [11, 9], [11, 15], [8, 2], [8, 22], [5, 12], [2, 5], [2, 19]], ragno: [7, 12],
+};
+const DUE_ANGOLI = {   // le scale salgono dagli angoli al centro; dalla cima due scivoli verso i lati
+  plat: [[15, 8, 16], [12, 1, 5], [12, 19, 23], [9, 6, 18], [6, 1, 3], [6, 9, 15], [6, 21, 23], [3, 9, 15]],
+  rampe: [['v', 16, 3, 21, 6], ['v', 9, 3, 4, 6], ['s', 8, 15, 2, 18], ['s', 17, 15, 23, 18]],
+  pedane: [['molla', 12, 2, 3], ['nastro', 9, 6, 18], ['friabile', 6, 9, 15]],
+  posti: [[14, 12], [11, 2], [11, 22], [8, 10], [8, 14], [5, 2], [5, 22], [2, 12], [17, 12]], ragno: [10, 12],
 };
 // una forma per mondo
-const FORME = { 2: [ROMBI, ICS, SCALINATA, ROMBI, ICS], 3: [ZIGZAG, ZIGZAG, ZIGZAG, ZIGZAG, ZIGZAG] };
+const FORME = { 2: [ROMBI, ICS, SCALINATA, ROMBI, ICS], 3: [DUE_SCALE, DUE_ANGOLI, DUE_SCALE, DUE_ANGOLI, DUE_SCALE] };
 LV.forEach((L, i) => {
   const q = (i % 10) + 1; if (!FORME[q]) return;
   const z = zoneOf(i), F = FORME[q][z], specchio = (z >> 1) % 2 === 1, col = (c) => (specchio ? 25 - c : c), cella = (c) => (specchio ? 24 - c : c);
   L.plat = F.plat.map(([r, a, b]) => (specchio ? [r, 24 - b, 24 - a] : [r, a, b])); L.solid = [];
   L.rampe = F.rampe.map(([t, xt, yt, xb, yb]) => ({ tipo: t === 's' ? 'scala' : 'scivolo', xt: col(xt) * T, yt: yt * T, xb: col(xb) * T, yb: yb * T }));
+  if (F.pedane) L.pedane = F.pedane.map(([tipo, r, a, b]) => ({ tipo, r, a: specchio ? 24 - b : a, b: specchio ? 24 - a : b, dir: z % 2 ? -1 : 1 }));
   let n = 0;
   L.en = L.en.map(([t]) => { const [r, c] = t === 'p' ? F.ragno : F.posti[n++ % F.posti.length]; return [t, r, cella(c)]; });
-  L.hint = q === 2 ? 'Scale mobili ovunque: scegli quella giusta!' : 'Sali con le scale, scendi con gli scivoli!';
+  L.hint = q === 2 ? 'Scale mobili ovunque: scegli quella giusta!' : 'Scale, scivoli e qualche sorpresa!';
 });
 // 3-1 "Incrocio": la scalinata raddoppiata a specchio, cosi' le due si incrociano
 { const L = LV[20]; L.plat = L.plat.concat(L.plat.map(([r, a, b]) => [r, 24 - b, 24 - a])); }
