@@ -1,5 +1,8 @@
 'use strict';
 // HUMANITY 404 — nemici, mini-boss, boss e loro sprite.
+// Vita dei boss contata in "colpi di ruota" (una sfera lanciata che li prende). Un colpo vale COLPO punti:
+// uno sparo ne toglie 1 (2 con le super sfere), una bomba due colpi.
+const COLPO = 4, COLPI = { boss: 10, c: 3, vic: 5, din: 2, don: 2 };
 function mkEnemy(t, r, c) {
   const S = { boss: [100, 100], c: [62, 90], p: [34, 20], a: [28, 34], d: [30, 26], j: [24, 28], f: [28, 34], m: [34, 36], n: [36, 22], k: [26, 34], r: [40, 22], t: [26, 42], y: [30, 28], g: [30, 32], h: [24, 36], v: [28, 30], x: [26, 36], q: [30, 28] }[t] || [24, 30], w = S[0], h = S[1], hp = t === 'boss' ? 50 : t === 'c' ? 26 : 1;
   return { t, x: c * T + (T - w) / 2, y: t === 'p' ? r * T : (r + 1) * T - h, w, h, vx: 0, vy: 0, dir: Math.random() < 0.5 ? -1 : 1, st: 'walk', ch: 0, chT: 0, ballT: 0, cd: rnd(1, 2.5), bounce: 0, sf: 0, hp, maxHp: hp, flash: 0, ground: false, chain: 0, owner: null, t0: Math.random() * 9, spawnCd: 5, hang: t === 'p', act: null, actT: 0, dv: 0 };
@@ -29,7 +32,7 @@ function shotHit(e, s) {
   if (e.vicino) { colpisciVicino(e, s.big ? 2 : 1, s.o); return; }
   if (s.lance) { if (e.st !== 'held') killBot(e, { owner: s.o, chain: 0, vx: s.vx }); return; }   // la lancia di Humanity: un colpo solo
   if (e.t === 'boss') { e.hp--; e.flash = 0.1; if (e.hp <= 0) bossDown(e, s.o); return; }
-  if (e.t === 'c') { e.hp -= s.big ? 3 : 2; e.flash = 0.1; if (e.hp <= 0) capoDown(e, s.o); return; }
+  if (e.t === 'c') { e.hp -= s.big ? 2 : 1; e.flash = 0.1; if (e.hp <= 0) capoDown(e, s.o); return; }
   if (e.t === 'a' && e.st === 'walk' && s.vx * e.dir < 0) { pop(s.x, s.y, '#9cf'); beep(900, 0.05, 'square', 0.03); return; }
   if (e.st !== 'walk') return; e.chi = s.o; e.ch++; e.chT = 3; e.flash = 0.12; beep(500 + e.ch * 120, 0.08, 'triangle', 0.05);
   if (s.o.oneT > 0 || s.dark || e.ch >= (e.t === 't' ? 4 : 3) - (s.o.sbT > 0 ? 1 : 0)) { e.st = 'ball'; e.ballT = 7; e.vx = 0; e.owner = s.o; }
@@ -139,7 +142,7 @@ function updEnemy(e, dt) {
   if (e.st === 'ball') { e.vx = 0; moveBody(e, dt); e.ballT -= dt; if (e.ballT <= 0) { wake(e); burst(e.x + 12, e.y + 14, 44); } return; }
   if (e.st === 'roll') {
     moveBody(e, dt); if (e.hitX) { e.vx = -e.vx; e.bounce++; beep(150, 0.08, 'square', 0.04); }
-    enemies.forEach((o) => { if (o === e || o.dead || o.st === 'held' || !ov(e, o)) return; if (o.vicino) { e.bounce = 99; o.act = 'stun'; o.actT = 1.6; colpisciVicino(o, 6, e.owner); } else if (o.t === 'boss') { o.hp -= 4; o.flash = 0.3; if (o.act !== 'leap') { o.act = 'stun'; o.actT = 1.8; } e.bounce = 99; if (o.hp <= 0) bossDown(o, e.owner); } else if (o.t === 'c') { o.hp -= 6; o.flash = 0.3; o.act = 'stun'; o.actT = 2; e.bounce = 99; if (o.hp <= 0) capoDown(o, e.owner); } else killBot(o, e); });
+    enemies.forEach((o) => { if (o === e || o.dead || o.st === 'held' || !ov(e, o)) return; if (o.vicino) { e.bounce = 99; o.act = 'stun'; o.actT = 1.6; colpisciVicino(o, COLPO, e.owner); } else if (o.t === 'boss') { o.hp -= COLPO; o.flash = 0.3; if (o.act !== 'leap') { o.act = 'stun'; o.actT = 1.8; } e.bounce = 99; if (o.hp <= 0) bossDown(o, e.owner); } else if (o.t === 'c') { o.hp -= COLPO; o.flash = 0.3; o.act = 'stun'; o.actT = 2; e.bounce = 99; if (o.hp <= 0) capoDown(o, e.owner); } else killBot(o, e); });
     e.rollT -= dt; if (e.bounce >= 5 || (wraps() && e.rollT <= 0)) { e.dead = true; if (e.owner) { e.owner.score += 100 * 2 ** e.chain; text(e.x, e.y, '+' + 100 * 2 ** e.chain, '#ffd23a'); } pop(e.x + 12, e.y + 13, '#7cf'); burst(e.x + 12, e.y + 14, 50); dropItem(e.x + 12, e.y + 13); }
     return;
   }

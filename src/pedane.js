@@ -5,17 +5,19 @@ let pedane = [];
 const NASTRO_V = 65, MOLLA_V = 820;
 function preparaPedane(L) {
   pedane = [];
+  if (L.pedane) { pedane = L.pedane.map((q) => Object.assign({ t: q.tipo === 'molla' ? 0 : null, via: 0 }, q)); return; }   // le torri le hanno scritte a mano
   const n = LV.indexOf(L); if (n < 1 || L.boss || L.mini || L.rain || L.bonus || L.segreto) return;   // il primo quadro resta semplice
   const capi = (L.rampe || []).flatMap((q) => [q.yt / T, q.yb / T]);   // dove arrivano le rampe non si tocca nulla
   const adatte = L.plat.filter(([r, a, b]) => b - a >= 2 && !capi.includes(r) && grid[r][a] === '=' && grid[r][b] === '=');
-  adatte.forEach(([r, a, b], j) => {
-    const m = (j + n) % 3;
-    if (m === 1) pedane.push({ tipo: 'nastro', r, a, b, dir: (j + Math.floor(n / 3)) % 2 ? 1 : -1 });
-    else if (m === 2) pedane.push({ tipo: 'friabile', r, a, b, t: null, via: 0 });
-  });
-  // una molla al centro della pedana normale piu' in basso
-  const base = adatte.filter((s, j) => (j + n) % 3 === 0).sort((p, q) => q[0] - p[0])[0];
-  if (base) { const [r, a, b] = base, c = Math.floor((a + b) / 2); pedane.push({ tipo: 'molla', r, a: c, b: c + 1, t: 0 }); }
+  // uno solo per quadro, cosi' si nota: i tre tipi a rotazione
+  const scelte = [['nastro', 'friabile', 'molla'][n % 3]], libere = adatte.slice().sort((p, s) => s[0] - p[0]);
+  for (const tipo of scelte) {
+    const i = tipo === 'molla' ? 0 : Math.floor(n / 3 + (tipo === 'nastro' ? 1 : 2)) % Math.max(1, libere.length), [s] = libere.splice(Math.min(i, libere.length - 1), 1);
+    if (!s) continue; const [r, a, b] = s, c = Math.floor((a + b) / 2);
+    if (tipo === 'molla') pedane.push({ tipo, r, a: c, b: c + 1, t: 0 });
+    else if (tipo === 'nastro') pedane.push({ tipo, r, a, b, dir: Math.floor(n / 3) % 2 ? 1 : -1 });
+    else pedane.push({ tipo, r, a, b, t: null, via: 0 });
+  }
 }
 // la pedana speciale sotto i piedi (la molla solo se ci si sta sopra col centro del corpo)
 function pedanaSotto(b) {

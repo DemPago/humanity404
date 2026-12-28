@@ -8,12 +8,12 @@ const LV = [  // salto = ~116 px: i dislivelli tra superfici sono al massimo 3 r
   { name: 'Scala di dati', plat: [[15, 1, 7], [12, 5, 11], [9, 9, 15], [6, 13, 19], [3, 17, 23]], en: [['w', 14, 3], ['j', 11, 8], ['w', 8, 12], ['j', 5, 16], ['w', 2, 20], ['w', 17, 22]] },
   { name: 'Il pilastro', hint: 'Attenzione ai ragni appesi: si lasciano cadere!', plat: [[12, 1, 9], [12, 15, 23], [9, 5, 19], [6, 1, 9], [6, 15, 23]], solid: [[17, 11, 13], [16, 11, 13], [15, 11, 13]], en: [['s', 11, 4], ['s', 11, 20], ['w', 8, 10], ['j', 8, 15], ['p', 10, 8], ['p', 13, 5], ['p', 1, 12], ['w', 17, 5], ['j', 17, 20]] },
   { name: 'Il ponte', hint: 'I bot con lo scudo si colpiscono da dietro!', plat: [[15, 2, 22], [12, 1, 9], [12, 15, 23], [9, 7, 17], [6, 1, 8], [6, 16, 23], [3, 7, 17]], en: [['a', 14, 6], ['j', 14, 18], ['w', 11, 4], ['s', 11, 20], ['a', 8, 10], ['s', 5, 4], ['j', 5, 20], ['w', 2, 12]] },
-  { name: 'Il Capo Bot', mini: true, chp: 22, hint: 'Salta le onde d\'urto. Una sfera lanciata lo stordisce!', plat: [[15, 1, 6], [15, 18, 23], [12, 8, 16]], en: [['c', 17, 12], ['w', 14, 3], ['w', 14, 21]] },
+  { name: 'Il Capo Bot', mini: true, hint: 'Salta le onde d\'urto. Una sfera lanciata lo stordisce!', plat: [[15, 1, 6], [15, 18, 23], [12, 8, 16]], en: [['c', 17, 12], ['w', 14, 3], ['w', 14, 21]] },
   { name: 'Zig-zag', hint: 'Droni in ronda: colpiscili quando passano alla tua altezza', plat: [[15, 1, 6], [15, 19, 23], [12, 8, 16], [9, 1, 9], [9, 15, 23], [6, 3, 21], [3, 9, 15]], en: [['s', 14, 3], ['a', 14, 21], ['d', 9, 12], ['s', 8, 5], ['d', 6, 20], ['w', 5, 8], ['p', 7, 12], ['w', 2, 12]] },
   { name: 'Notte degli zombie', zombie: true, hint: 'A.I.D.A. ha spento anche loro...', plat: [[12, 3, 12], [12, 13, 22], [9, 1, 9], [9, 15, 23], [6, 5, 19], [3, 1, 8], [3, 16, 23]], solid: [[17, 8, 8], [16, 8, 8], [15, 8, 8], [17, 16, 16], [16, 16, 16], [15, 16, 16]], en: [['w', 14, 8], ['j', 17, 12], ['s', 17, 20], ['w', 11, 6], ['j', 11, 18], ['s', 8, 3], ['w', 5, 12], ['w', 2, 5], ['w', 17, 4]] },
   { name: 'La torre dei dati', hint: 'Sali fino alla porta (SU per entrare). A ogni bandiera arriva un’ondata!', rows: 46, plat: TOWER, door: [6, 7], rain: { total: 20, wave: 5, every: 8 }, en: [] },
   { name: 'Tre piani', hint: 'Tre piani, tre strutture diverse', plat: [[15, 1, 6], [15, 18, 23], [12, 1, 9], [12, 15, 23], [9, 3, 10], [9, 14, 21], [6, 1, 5], [6, 9, 15], [6, 19, 23], [3, 2, 8], [3, 16, 22]], solid: [[17, 11, 13], [16, 11, 13], [15, 11, 13], [2, 12, 12], [1, 12, 12]], en: [['w', 14, 3], ['a', 14, 20], ['j', 17, 6], ['s', 17, 20], ['w', 11, 4], ['d', 8, 12], ['p', 13, 20], ['j', 8, 6], ['a', 8, 18], ['s', 5, 11], ['w', 5, 21], ['w', 2, 5], ['s', 2, 19]] },
-  { name: 'FIREWALL', boss: true, bhp: 50, hint: 'Il guardiano della Periferia (sprite provvisorio)', plat: [[15, 2, 7], [15, 17, 22], [12, 9, 15]], en: [] },
+  { name: 'FIREWALL', boss: true, hint: 'Il guardiano della Periferia (sprite provvisorio)', plat: [[15, 2, 7], [15, 17, 22], [12, 9, 15]], en: [] },
 ];
 const lab = (n) => (Math.floor(n / 10) + 1) + '-' + (n % 10 + 1), zoneOf = (n) => Math.floor(n / 10);
 const ZN = [{ n: 'Periferia', f: 'la Voce' }, { n: 'Fabbrica', f: 'i Colori' }, { n: 'Città automatica', f: 'i Ricordi' }, { n: 'Orbita', f: 'i Sogni' }, { n: 'Nucleo', f: 'il Cuore' }];
@@ -38,12 +38,12 @@ function genEn(L, z, k) {
 }
 for (let z = 1; z < 5; z++) {
   const fl = (L, k) => ((z + k) % 2 ? mir(L) : L);
-  [0, 1, 2, 3, 5].forEach((slot, i) => { const L = fl(TPL[ORDER[z][i]], slot); LV.push({ name: NAMES[z][i], plat: L.plat, solid: L.solid, en: genEn(L, z, slot) }); if (slot === 3) { const M = fl(TPL.mini, 4); LV.push({ name: MINIS[z], mini: true, chp: 22 + 3 * z, hint: 'Salta le onde d\'urto. Una sfera lanciata lo stordisce!', plat: M.plat, en: [['c', 17, 12], [ZT[z].W[0], 14, z % 2 ? 21 : 3], [ZT[z].W[ZT[z].W.length - 1], 14, z % 2 ? 3 : 21]] }); } });
+  [0, 1, 2, 3, 5].forEach((slot, i) => { const L = fl(TPL[ORDER[z][i]], slot); LV.push({ name: NAMES[z][i], plat: L.plat, solid: L.solid, en: genEn(L, z, slot) }); if (slot === 3) { const M = fl(TPL.mini, 4); LV.push({ name: MINIS[z], mini: true, hint: 'Salta le onde d\'urto. Una sfera lanciata lo stordisce!', plat: M.plat, en: [['c', 17, 12], [ZT[z].W[0], 14, z % 2 ? 21 : 3], [ZT[z].W[ZT[z].W.length - 1], 14, z % 2 ? 3 : 21]] }); } });
   const C = fl(TPL.camere, 6), zen = C.en.map(([t, r, c]) => [t === 'j' ? 'j' : t === 's' ? 's' : 'w', r, c]); if (z >= 2) zen.push(['w', 17, 10]);
   LV.push({ name: ZOMBN[z], zombie: true, hint: 'A.I.D.A. ha spento anche loro...', plat: C.plat, solid: C.solid, en: zen });
   const Tw = fl(TPL.tower, 7); LV.push({ name: TOWN[z], hint: 'Sali fino alla porta (SU per entrare). A ogni bandiera arriva un’ondata!', rows: 46, plat: Tw.plat, door: Tw.door, rain: { total: 20, wave: 5, every: Math.max(5, 8 - z) }, en: [] });
   const P = fl(TPL.piani, 8); LV.push({ name: PIAN[z], hint: 'Tre piani, tre strutture diverse', plat: P.plat, solid: P.solid, en: genEn(P, z, 6) });
-  LV.push({ name: BOSSN[z], boss: true, bhp: 50 + 12 * z, hint: z === 4 ? 'L\'ultima sfida: A.I.D.A.!' : 'Il guardiano della zona (sprite provvisorio)', plat: TPL.boss.plat, en: [] });
+  LV.push({ name: BOSSN[z], boss: true, hint: z === 4 ? 'L\'ultima sfida: A.I.D.A.!' : 'Il guardiano della zona (sprite provvisorio)', plat: TPL.boss.plat, en: [] });
 }
 LV[LV.length - 1].final = true;
 // Arene di mini-boss e boss: una diversa per zona.
@@ -74,31 +74,66 @@ LV.forEach((L, i) => {
   if (q !== 4) L.varchi = VARCHI[zoneOf(i)];
   L.hint = q === 4 ? 'Buchi nel pavimento: chi cade rientra dall\'alto!' : q === 6 ? 'Varchi nei muri: esci da un lato, rientri dall\'altro!' : 'Buchi e varchi: qui non ci sono bordi!';
 });
-// Quadri 2 e 3 di ogni zona: scale mobili e scivoli, con solo qualche pianerottolo minuscolo. Due forme diverse.
+// Quadri 2 e 3: scale mobili e scivoli, con solo qualche pianerottolo minuscolo. Piu' forme, che si alternano tra i mondi.
 // ogni rampa: [s = scala | v = scivolo, colonna in cima, riga in cima, colonna in fondo, riga in fondo]
-const FORME = {
-  // 2: un intreccio di rombi, soprattutto scale
-  2: {
-    plat: [[15, 3, 4], [15, 20, 21], [12, 11, 13], [9, 3, 4], [9, 20, 21], [6, 11, 13], [3, 8, 9], [3, 15, 16]],
-    rampe: [['s', 5, 15, 11, 18], ['s', 20, 15, 14, 18], ['v', 11, 12, 5, 15], ['s', 14, 12, 20, 15], ['s', 5, 9, 11, 12], ['v', 20, 9, 14, 12], ['s', 11, 6, 5, 9], ['v', 14, 6, 20, 9]],
-    posti: [[14, 3], [14, 21], [11, 12], [8, 3], [8, 21], [5, 12], [2, 8], [2, 16], [17, 12]], ragno: [13, 12],
-    hint: 'Tutto scale mobili: scegli quella giusta!',
-  },
-  // 3: a sinistra scala, pianerottolo, scala fino in alto; a destra un unico scivolo fino a terra
-  3: {
-    plat: [[12, 1, 2], [6, 11, 12], [12, 7, 8], [3, 8, 9]],
-    rampe: [['v', 13, 6, 23, 18], ['s', 3, 12, 11, 18], ['s', 11, 6, 3, 12]],
-    posti: [[11, 1], [5, 11], [11, 7], [2, 8], [17, 14], [17, 17], [17, 5], [11, 8], [2, 9]], ragno: [7, 11],
-    hint: 'Sali le due scale e buttati sullo scivolo!',
-  },
+const ROMBI = {   // un intreccio di rombi, soprattutto scale
+  plat: [[15, 3, 4], [15, 20, 21], [12, 11, 13], [9, 3, 4], [9, 20, 21], [6, 11, 13], [3, 8, 9], [3, 15, 16]],
+  rampe: [['s', 5, 15, 11, 18], ['s', 20, 15, 14, 18], ['v', 11, 12, 5, 15], ['s', 14, 12, 20, 15], ['s', 5, 9, 11, 12], ['v', 20, 9, 14, 12], ['s', 11, 6, 5, 9], ['v', 14, 6, 20, 9]],
+  posti: [[14, 3], [14, 21], [11, 12], [8, 3], [8, 21], [5, 12], [2, 8], [2, 16], [17, 12]], ragno: [13, 12],
 };
+const ICS = {   // due scaloni che si incrociano al centro
+  plat: [[12, 11, 13], [9, 11, 13], [6, 1, 2], [6, 22, 23], [3, 4, 6], [3, 18, 20]],
+  rampe: [['s', 11, 12, 3, 18], ['s', 14, 12, 22, 18], ['s', 3, 6, 11, 12], ['s', 22, 6, 14, 12]],
+  posti: [[11, 12], [8, 12], [5, 1], [5, 23], [2, 5], [2, 19], [17, 12], [17, 9], [17, 16]], ragno: [10, 12],
+};
+const SCALINATA = {   // gradinata che sale a destra e torna a sinistra, con uno scivolo per scendere
+  plat: [[15, 6, 7], [12, 12, 13], [9, 18, 19], [6, 12, 13], [3, 6, 7]],
+  rampe: [['s', 6, 15, 2, 18], ['s', 12, 12, 8, 15], ['s', 18, 9, 14, 12], ['s', 14, 6, 18, 9], ['s', 8, 3, 12, 6], ['v', 14, 6, 22, 18]],
+  posti: [[14, 6], [11, 13], [8, 19], [5, 12], [2, 7], [17, 10], [17, 14], [17, 17], [8, 18]], ragno: [10, 18],
+};
+const PICCO = {   // a sinistra scala, pianerottolo, scala fino in alto; a destra un unico scivolo fino a terra
+  plat: [[12, 1, 2], [6, 11, 12], [12, 7, 8], [3, 8, 9]],
+  rampe: [['v', 13, 6, 23, 18], ['s', 3, 12, 11, 18], ['s', 11, 6, 3, 12]],
+  posti: [[11, 1], [5, 11], [11, 7], [2, 8], [17, 14], [17, 17], [17, 5], [11, 8], [2, 9]], ragno: [7, 11],
+};
+const SERPENTINE = {   // colonna di scale al centro, due serpentine di scivoli ai lati
+  plat: [[15, 8, 9], [15, 15, 16], [12, 15, 16], [9, 8, 9], [9, 1, 2], [9, 22, 23], [6, 15, 16], [3, 8, 9], [3, 15, 16]],
+  rampe: [['v', 8, 15, 3, 18], ['v', 17, 15, 22, 18], ['v', 3, 9, 8, 15], ['v', 22, 9, 17, 15], ['v', 8, 3, 3, 9], ['v', 17, 3, 22, 9],
+    ['s', 10, 15, 15, 18], ['s', 15, 12, 10, 15], ['s', 10, 9, 15, 12], ['s', 15, 6, 10, 9], ['s', 10, 3, 15, 6]],
+  posti: [[14, 8], [14, 16], [11, 15], [8, 8], [8, 1], [8, 23], [5, 15], [2, 9], [2, 15], [17, 12]], ragno: [13, 15],
+};
+// una forma per mondo
+const FORME = { 2: [ROMBI, ICS, SCALINATA, ROMBI, ICS], 3: [PICCO, SERPENTINE, PICCO, SERPENTINE, PICCO] };
 LV.forEach((L, i) => {
-  const q = (i % 10) + 1, F = FORME[q]; if (!F) return;
-  const specchio = zoneOf(i) % 2 === 1, col = (c) => (specchio ? 25 - c : c), cella = (c) => (specchio ? 24 - c : c);
+  const q = (i % 10) + 1; if (!FORME[q]) return;
+  const z = zoneOf(i), F = FORME[q][z], specchio = (z >> 1) % 2 === 1, col = (c) => (specchio ? 25 - c : c), cella = (c) => (specchio ? 24 - c : c);
   L.plat = F.plat.map(([r, a, b]) => (specchio ? [r, 24 - b, 24 - a] : [r, a, b])); L.solid = [];
   L.rampe = F.rampe.map(([t, xt, yt, xb, yb]) => ({ tipo: t === 's' ? 'scala' : 'scivolo', xt: col(xt) * T, yt: yt * T, xb: col(xb) * T, yb: yb * T }));
   let n = 0;
   L.en = L.en.map(([t]) => { const [r, c] = t === 'p' ? F.ragno : F.posti[n++ % F.posti.length]; return [t, r, cella(c)]; });
-  L.hint = F.hint;
+  L.hint = q === 2 ? 'Scale mobili ovunque: scegli quella giusta!' : 'Sali con le scale, scendi con gli scivoli!';
+});
+// 3-1 "Incrocio": la scalinata raddoppiata a specchio, cosi' le due si incrociano
+{ const L = LV[20]; L.plat = L.plat.concat(L.plat.map(([r, a, b]) => [r, 24 - b, 24 - a])); }
+// Le torri (quadro 8): una forma per mondo. Alle righe delle bandiere e in cima una piattaforma larga e solida;
+// nelle righe intermedie pedane corte, e della prima di ogni riga cede un terzo.
+const PEZZI = { s: [[1, 9]], c: [[8, 16]], d: [[15, 23]], D: [[3, 8], [16, 21]], T: [[1, 6], [10, 15], [18, 23]], M: [[6, 11], [13, 18]] };
+const TORRI = ['scd cs dc sc', 'DTD TM DT TD', 'csc Md Ms cd', 'TDT DM TD DT', 'sMd DT cs MD'];
+const RIGHE_LIBERE = [42, 39, 36, 30, 27, 21, 18, 12, 9];
+LV.forEach((L, i) => {
+  if (!L.rain) return;
+  const z = zoneOf(i), forma = TORRI[z].replace(/ /g, '');
+  L.plat = [[33, 6, 18], [24, 6, 18], [15, 6, 18], [6, 4, 20]]; L.pedane = []; L.door = [6, [7, 17, 12, 6, 18][z]];
+  RIGHE_LIBERE.forEach((r, k) => {
+    PEZZI[forma[k]].forEach(([a, b], j) => {
+      L.plat.push([r, a, b]);
+      if (j !== k % PEZZI[forma[k]].length) return;   // una sola per riga
+      const terzo = Math.max(2, Math.round((b - a + 1) / 3)), quale = (k + z) % 3, da = quale === 0 ? a : quale === 2 ? b - terzo + 1 : a + Math.floor((b - a + 1 - terzo) / 2);
+      L.pedane.push({ tipo: 'friabile', r, a: da, b: da + terzo - 1 });
+    });
+  });
+  const molla = L.plat.find(([r]) => r === 36), nastro = L.plat.filter(([r]) => r === 18).pop();
+  if (!L.pedane.some((q) => q.r === 36 && q.a <= molla[1] + 1)) L.pedane.push({ tipo: 'molla', r: 36, a: molla[1], b: molla[1] + 1 });
+  L.pedane.push({ tipo: 'nastro', r: 33, a: 6, b: 11, dir: z % 2 ? -1 : 1 });
 });
 const PCOL = [{ name: 'ADAM', body: '#2f7bff', cape: '#1a3fa0' }, { name: 'SALOMON', body: '#3ccf7a', cape: '#1c7a45' }];

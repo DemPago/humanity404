@@ -17,9 +17,10 @@ Gioca: https://dempago.github.io/humanity404/
 - Bonus stage: se elimini tutti esci con tutti i poteri, se vieni colpito esci senza. Ha la sua musica, una bossanova.
 - Menù: scegli Adam, Salomon o entrambi, poi la modalità. **Arcade**: continua all'infinito. **20 Coin**: 20 gettoni in tutto (in due il salvadanaio è uno solo). **Time**: di ogni mondo si segnano tempo e gettoni usati. I record restano nel browser.
 - Nel primo mondo le lettere B, O, S, S escono ai quadri 2, 4, 6 e 8: con tutte e quattro, dopo l'8 si entra nel giardino di Mister Perbene (con i gemelli Din e Don).
-- Pedane speciali: il nastro ti trascina, il trampolino ti lancia in alto, quella incrinata si sbriciola e poi ritorna.
+- Pedane speciali (una per quadro, di più nelle torri): il nastro ti trascina, il trampolino ti lancia in alto, quella incrinata si sbriciola e poi ritorna.
 - I quadri 2 e 3 di ogni mondo sono un intreccio di scale mobili e scivoli, con pianerottoli piccolissimi.
 - Più robot con un colpo solo: ogni modalità ha le sue diciture (Arcade: Doppio crash… Errore 404; 20 Coin: Doppio incasso… Banco sbancato; Time: Doppio sprint… Oltre il tempo).
+- Vita dei boss, in sfere lanciate addosso: mini-boss 3, boss finale 10, Din e Don 2, Mister Perbene 5 (uno sparo vale un quarto di sfera, una bomba due).
 - 3 cuori: un colpo a distanza toglie mezzo cuore, un contatto uno intero.
 - Nel bonus stage chi ha raccolto il pugno combatte con la principessa Humanity: la sua lancia elimina i robot al primo colpo.
 - Cinque nemici di fila fanno cadere il cuore nero: chi lo raccoglie diventa principe oscuro (sfere di oscurità che intrappolano in un colpo, ma ogni colpo subìto vale un cuore intero) finché non finisce i cuori.

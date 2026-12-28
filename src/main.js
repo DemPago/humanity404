@@ -11,7 +11,7 @@ function startLevel(n) {
   players.forEach((p) => { if (!p.out) spawn(p); });
   if (Q.get('tp') && L.door) players.forEach((p) => { p.x = L.door[1] * T + 6; p.y = L.door[0] * T - p.h - 2; });
   enemies.forEach((e) => { if (e.t === 'boss') { const a = BOSSES[zoneOf(n)]; e.w = a.w; e.h = a.h; e.h0 = a.h0; e.y = (nr - 1) * T - e.h; e.x = (W - e.w) / 2; }
-    if (e.t === 'boss') e.hp = e.maxHp = L.bhp || 50; if (e.t === 'c') e.hp = e.maxHp = L.chp || 26; });
+    if (e.t === 'boss') e.hp = e.maxHp = COLPI.boss * COLPO; if (e.t === 'c') e.hp = e.maxHp = COLPI.c * COLPO; });
   try { const b = Math.max(n, Number((JSON.parse(localStorage.getItem('h404') || '{}')).best) || 0); localStorage.setItem('h404', JSON.stringify({ best: b })); } catch (e) {}
   door = L.door ? { x: L.door[1] * T, y: L.door[0] * T - 44, w: 32, h: 44 } : null; rainN = 0; rainT = 2.5; camY = Math.max(0, nr * T - H);
   state = 'play'; introT = 2.2;

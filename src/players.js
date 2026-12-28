@@ -43,7 +43,7 @@ function serieOscura(p, e) {
 function detonate(b, p) {
   if (b.dead) return; b.dead = true; if (p) p.bomb = null; const cx = b.x + 8, cy = b.y + 8, R = 105, by = { owner: p, chain: 0, vx: 0 };
   burst(cx, cy, 170); shake = 0.4; beep(70, 0.5, 'sawtooth', 0.09); for (let i = 0; i < 12; i++) pop(cx, cy, '#ffb24a');
-  enemies.forEach((e) => { if (e.dead || Math.hypot(e.x + e.w / 2 - cx, e.y + e.h / 2 - cy) > R) return; if (e.vicino) colpisciVicino(e, 8, p); else if (e.t === 'boss') { e.hp -= 8; e.flash = 0.3; if (e.hp <= 0) bossDown(e, p); } else if (e.t === 'c') { e.hp -= 8; e.flash = 0.3; e.act = 'stun'; e.actT = 1.5; if (e.hp <= 0) capoDown(e, p); } else killBot(e, by); });
+  enemies.forEach((e) => { if (e.dead || Math.hypot(e.x + e.w / 2 - cx, e.y + e.h / 2 - cy) > R) return; if (e.vicino) colpisciVicino(e, 2 * COLPO, p); else if (e.t === 'boss') { e.hp -= 2 * COLPO; e.flash = 0.3; if (e.hp <= 0) bossDown(e, p); } else if (e.t === 'c') { e.hp -= 2 * COLPO; e.flash = 0.3; e.act = 'stun'; e.actT = 1.5; if (e.hp <= 0) capoDown(e, p); } else killBot(e, by); });
   bolts = bolts.filter((q) => Math.hypot(q.x - cx, q.y - cy) > R);
 }
 function throwBall(p) {

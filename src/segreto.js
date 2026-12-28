@@ -26,7 +26,7 @@ const letteraDi = (n) => (zoneOf(n) === 0 && [1, 3, 5, 7].includes(n % 10) && !L
 function letteraDovuta() { const k = letteraDi(lvl); return k >= 0 && !lettere[k] && !items.some((i) => i.t === 'let' && !i.dead) ? k : -1; }
 
 // ---------- i tre del giardino ----------
-function preparaVicino(e) { e.vicino = true; if (e.t === 'vic') { e.w = 60; e.h = 110; e.hp = e.maxHp = 60; } else { e.w = 30; e.h = 44; e.hp = e.maxHp = 14; } return e; }
+function preparaVicino(e) { e.vicino = true; if (e.t === 'vic') { e.w = 60; e.h = 110; e.hp = e.maxHp = COLPI.vic * COLPO; } else { e.w = 30; e.h = 44; e.hp = e.maxHp = COLPI[e.t] * COLPO; } return e; }
 function mkVicino(t, r, c) { const e = preparaVicino(mkEnemy(t, r, c)); e.x = c * T + (T - e.w) / 2; e.y = (r + 1) * T - e.h; return e; }
 function colpisciVicino(e, danno, o) {
   if (e.dead) return; e.hp -= danno; e.flash = 0.12; if (e.hp > 0) return;

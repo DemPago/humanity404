@@ -18,7 +18,7 @@ assert(state === 'play' && enemies.some((e) => e.t === 'din'), 'il quadro non de
 zap(p); assert(enemies.some((e) => e.t === 'din'));
 enemies.filter((e) => e.t === 'din' || e.t === 'don').forEach((e) => colpisciVicino(e, 99, p)); enemies = enemies.filter((e) => !e.dead); update(1 / 60);
 const v = enemies.find((e) => e.t === 'vic'); assert(v, 'Mister Perbene non arriva'); draw(2);
-for (let f = 0; f < 900; f++) { p.imT = 9; v.hp = 60; update(1 / 60); draw(f / 60); assert(v.x >= T - 1 && v.x + v.w <= W - T + 1); }
+for (let f = 0; f < 900; f++) { p.imT = 9; v.hp = v.maxHp; update(1 / 60); draw(f / 60); assert(v.x >= T - 1 && v.x + v.w <= W - T + 1); }
 for (let i = 0; i < 60; i++) shotHit(v, { o: p, big: false }); assert(v.dead);
 for (let f = 0; f < 60 * 20 && lvl === 8 && LV[8].segreto; f++) { p.imT = 9; p.x = v.x + 12; p.y = v.y; update(1 / 60); }
 assert(LV[8] === vero && lvl === 8 && state === 'play', 'deve tornare al quadro 9: ' + lvl + ' ' + state);
