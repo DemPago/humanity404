@@ -35,7 +35,7 @@ function detonate(b, p) {
 }
 function throwBall(p) {
   const e = p.hold; p.hold = null; e.st = 'roll'; e.owner = p; e.bounce = 0; e.rollT = 6; e.chain = 0; e.vx = p.face * 360; e.vy = -120; p.sa = 0.22;
-  e.x = p.x + (p.face > 0 ? p.w + 2 : -e.w - 2); e.y = p.y + 2; if (tile(Math.floor((e.x + (p.face > 0 ? e.w : 0)) / T), Math.floor((e.y + e.h / 2) / T)) === '#') e.x = p.x; beep(260, 0.15, 'square', 0.05);
+  e.x = p.x + (p.face > 0 ? p.w + 2 : -e.w - 2); e.y = p.y + p.h - e.h - 2; if (tile(Math.floor((e.x + (p.face > 0 ? e.w : 0)) / T), Math.floor((e.y + e.h / 2) / T)) === '#') e.x = p.x; beep(260, 0.15, 'square', 0.05);
 }
 function ghost(key, f, x, y, th, vx, face) { fx.push({ k: 'spr', key, f, x, y, th, vx, vy: -330, rot: 0, vr: vx < 0 ? -6 : 6, face: face < 0, life: 1.1 }); }
 function burst(x, y, th) { fx.push({ k: 'burst', x, y, th: th || 40, life: 0.35, l0: 0.35 }); }

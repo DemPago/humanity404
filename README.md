@@ -12,7 +12,7 @@ Gioca: https://dempago.github.io/humanity404/
 - Musica generata dal codice, un genere per zona: elettronica minimal, jazz, rock, pop, classica.
 - Ogni 5.000 punti compare un teletrasporto (ci si entra con SU). Nelle torri due volte su tre riporta alla base, con tutti i piatti; la terza porta al checkpoint successivo o in cima.
 - Nei quadri 4, 6 e 9 di ogni zona ci sono buchi e varchi: si esce da un lato e si rientra dall'altro.
-- Bonus stage: se elimini tutti esci con tutti i poteri, se vieni colpito esci senza.
+- Bonus stage: se elimini tutti esci con tutti i poteri, se vieni colpito esci senza. Ha la sua musica, una bossanova.
 - Finite le vite: conto alla rovescia di 9 secondi, premi 1 (Adam) o 2 (Salomon) per continuare.
 - 5 zone x 10 quadri (X-1…X-10): 6 normali, mini-boss, zombie, torre con porta, tre piani, boss.
 

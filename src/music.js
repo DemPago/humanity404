@@ -46,6 +46,8 @@ const P_MEL = bars(['E5 . E5 G5 . E5 . D5', 'D5 . D5 G5 . D5 . B4', 'C5 . C5 E5 
 const C_CH = [[57, 60, 64], [50, 53, 57], [55, 59, 62], [48, 52, 55], [53, 57, 60], [50, 53, 57], [52, 56, 59], [57, 60, 64]];   // Lam Rem Sol Do Fa Rem Mi Lam
 const C_MEL = bars(['E5 - - . C5 - A4 -', 'F5 - - . D5 - A4 -', 'D5 - G5 - F5 E5 D5 -', 'E5 - - - C5 - G4 -', 'A4 B4 C5 D5 F5 - A5 -', 'F5 - E5 D5 A5 - F5 -', 'E5 - G#5 - B5 - D6 -', 'C6 B5 A5 - - - . .']);
 
+const B_CH = [[48, 52, 55, 59], [45, 49, 52, 55], [50, 53, 57, 60], [43, 47, 50, 53]];   // Domaj7 La7 Rem7 Sol7
+const B_MEL = bars(['E5 - - G5 . B5 - A5', '. . G5 - E5 - C#5 .', 'F5 - - A5 . C6 - B5', '. A5 G5 - F5 - D5 .', 'G5 - E5 . B4 - D5 E5', '- - . . A4 C#5 E5 G5', 'F5 . E5 D5 - A4 - .', 'B4 - D5 F5 E5 - - .']);
 const SONGS = [
   { nome: 'elettronica minimal', bpm: 118, div: 4, len: 16, play: (i, b, t) => {
     if (i % 4 === 0) kick(t, 0.22); if (i % 4 === 2) hat(t, 0.045); if (i === 4 || i === 12) noise(t, 0.05, 0.035, 'bandpass', 1200);
@@ -82,6 +84,15 @@ const SONGS = [
     if (i === 0) { voice(c[0] - 12, t, s * 8, 'sine', 0.1, 0.05); c.forEach((m) => { voice(m + 12, t, s * 8, 'sawtooth', 0.012, 0.25, 1500); }); }   // archi
     play(C_MEL, b, i, (m, len) => { voice(m, t, s * len + 0.18, 'triangle', 0.085, 0.015); voice(m + 12, t, s * len * 0.6, 'sine', 0.018, 0.015); });
   } },
+  { nome: 'bossanova', bpm: 126, div: 2, len: 8, play: (i, b, t, s) => {
+    const c = B_CH[b % 4];
+    hat(t, i % 2 ? 0.03 : 0.016, 0.06);                                                           // shaker
+    if ((b % 2 ? [2, 5] : [0, 3, 6]).includes(i)) noise(t, 0.035, 0.07, 'bandpass', 2400);        // bordo del rullante, clave
+    if (i === 0 || i === 4) { voice(c[0] - 12 + (i ? 7 : 0), t, s * 2.8, 'triangle', 0.14, 0.01, 500); kick(t, 0.1); }
+    if (i === 3 || i === 7) voice(c[0] - 12 + (i === 3 ? 7 : 0), t, s * 0.9, 'triangle', 0.09, 0.01, 500);
+    if ([0, 1, 3, 5, 6].includes(i)) c.forEach((m, k) => voice(m + 12, t + k * 0.012, s * 1.1, 'triangle', 0.028, 0.006, 2400));   // chitarra
+    play(B_MEL, b, i, (m, len) => voice(m, t, s * len + 0.1, 'sine', 0.085, 0.04));              // flauto
+  } },
 ];
 
 // Chiamata a ogni fotogramma: prenota le note dei prossimi 0,2 secondi. Nei quadri boss accelera.
@@ -90,10 +101,10 @@ function musicTick() {
   if (!MU.bus) mixer();
   const silent = muted || !musicOn || paused || state === 'over' || (state === 'play' && players.length && players.every((p) => p.out));
   MU.bus.gain.value = silent ? 0 : 0.55; if (silent) { MU.at = 0; return; }
-  const z = state === 'title' ? 0 : zoneOf(lvl), S = SONGS[z];
+  const z = state === 'title' ? 0 : bonus ? 5 : zoneOf(lvl), S = SONGS[z];
   if (z !== MU.song) { MU.song = z; MU.step = 0; MU.at = 0; }
   if (MU.at < ac.currentTime) MU.at = ac.currentTime + 0.05;
-  const fretta = state === 'play' && LV[lvl].boss ? 1.12 : bonus ? 1.18 : 1, s = 60 / (S.bpm * fretta) / S.div;
+  const fretta = state === 'play' && !bonus && LV[lvl].boss ? 1.12 : 1, s = 60 / (S.bpm * fretta) / S.div;
   while (MU.at < ac.currentTime + 0.2) { S.play(MU.step % S.len, Math.floor(MU.step / S.len), MU.at, s); MU.step++; MU.at += s; }
 }
 // il browser fa partire l'audio solo dopo un tasto o un clic; lo si riattiva da qualunque stato di blocco (anche 'interrupted' di Safari)

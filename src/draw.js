@@ -119,6 +119,12 @@ function drawCage(n) {
   spr('cont', n > 0 ? Math.min(4, Math.max(0, Math.floor((9 - n) / 2))) : 5, W / 2, fy, th);
   ctx.fillStyle = '#1b0508'; ctx.fillRect(W / 2 - 30, y - 17, 60, 34); center(String(n), y + 11, 32, '#ff4a3a');
 }
+// Cartello di inizio del bonus stage.
+function drawBonusLabel() {
+  ctx.fillStyle = 'rgba(30,10,50,.85)'; ctx.fillRect(130, 210, W - 260, 130);
+  ctx.strokeStyle = '#ffd23a'; ctx.lineWidth = 5; ctx.strokeRect(130, 210, W - 260, 130);
+  center('BONUS STAGE', 278, 60, '#ffd23a'); center('Elimina tutti i robot per avere tutti i poteri!', 318, 18, '#fff');
+}
 function center(s, y, size, col) { ctx.font = 'bold ' + size + 'px monospace'; ctx.fillStyle = col || '#fff'; ctx.textAlign = 'center'; ctx.fillText(s, W / 2, y); ctx.textAlign = 'left'; }
 function draw(tm) {
   ctx.save(); if (shake > 0) ctx.translate(rnd(-3, 3), rnd(-3, 3)); drawBG(tm);
@@ -139,6 +145,7 @@ function draw(tm) {
   drawHUD();
   if (bonus && state === 'play') {
     if (bonus.intro > 0) { const k = 1 - bonus.intro / 1.4, th = 20 + 190 * k; spr('portal', 0, bonus.px, bonus.py - camY + th / 2, th, 0, tm * 6, th / 2); center('BONUS STAGE', 130, 44, '#ffd23a'); }
+    else if (bonus.t > 27.5) drawBonusLabel();
     else center('BONUS STAGE · ' + Math.ceil(bonus.t), 58, 26, '#ffd23a');
   }
   if (introT > 0 && state === 'play') { ctx.globalAlpha = Math.min(1, introT); if (lvl % 10 === 0) center('ZONA ' + (zoneOf(lvl) + 1) + ' · ' + ZN[zoneOf(lvl)].n.toUpperCase(), H / 2 - 70, 22, '#ffd23a'); center(lab(lvl) + '  ' + LV[lvl].name, H / 2 - 20, 32, '#5fe0ff'); center(LV[lvl].hint || 'Intrappola, raccogli e lancia le sfere', H / 2 + 20, 18, '#cde'); ctx.globalAlpha = 1; }
