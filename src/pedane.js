@@ -48,6 +48,22 @@ function drawNastro(q, im, m, t) {
   ctx.drawImage(im, 0, 0, m.sx, 56, 0, 0, sx, h); ctx.drawImage(im, m.sx + m.mz, 0, m.dx, 56, sx + dentro, 0, dx, h);
   ctx.restore();
 }
+const friabilePronta = () => { const im = IMG['friab' + (zoneOf(lvl) + 1)]; return im && im.complete && im.naturalWidth > 0; };
+// vero se quella casella la disegna la pedana friabile, non la piattaforma normale
+const casellaFriabile = (r, c) => friabilePronta() && pedane.some((q) => q.tipo === 'friabile' && q.r === r && c >= q.a && c <= q.b);
+// stati: integra, incrinata, fratturata, crollo; poi restano le due staffe. Le pedane lunghe ripetono il modulo da 3 caselle.
+function drawFriabile(q, t) {
+  const k = 'friab' + (zoneOf(lvl) + 1), im = IMG[k], m = SP[k], x = q.a * T - 4, w = (q.b - q.a + 1) * T + 8;
+  const n = Math.max(1, Math.round(w / 100)), largo = w / n, s = largo / m.iw, dw = m.cw * s, dh = m.ch * s, y = q.r * T - m.top * s;
+  if (q.via && q.via < 3) {   // sole staffe, ai due estremi
+    ctx.drawImage(im, 4 * m.cw, 0, m.cw / 2, m.ch, x - (dw - largo) / 2, y, dw / 2, dh);
+    ctx.drawImage(im, 4.5 * m.cw, 0, m.cw / 2, m.ch, x + w - dw / 2 + (dw - largo) / 2, y, dw / 2, dh); return;
+  }
+  const stato = q.via ? 3 : q.t == null ? 0 : q.t > 0.4 ? 1 : 2, trema = !q.via && q.t != null ? Math.sin(t * 55) * 1.5 : 0;
+  ctx.save(); if (q.via) ctx.globalAlpha = Math.min(1, (q.via - 3) * 2.5);
+  for (let i = 0; i < n; i++) ctx.drawImage(im, stato * m.cw, 0, m.cw, m.ch, x + i * largo - (dw - largo) / 2 + trema, y + (q.via ? (3.5 - q.via) * 40 : 0), dw, dh);
+  ctx.restore();
+}
 function drawPedane() {
   const t = performance.now() / 1000;
   for (const q of pedane) {
@@ -58,7 +74,9 @@ function drawPedane() {
       const k = ((t * NASTRO_V * q.dir) % 24 + 24) % 24;
       for (let i = -24; i < w + 24; i += 24) poly('#ffd23a', [[x + i + k - 5 * q.dir, y - 2], [x + i + k + 4 * q.dir, y + 3.5], [x + i + k - 5 * q.dir, y + 9], [x + i + k - 1 * q.dir, y + 3.5]]);
       ctx.restore(); for (const cx of [x + 5, x + w - 5]) { disc(cx, y + 4, 7, '#8a93ad'); disc(cx, y + 4, 2.5, '#2a2f42'); }
-    } else if (q.tipo === 'friabile') {
+    } else if (q.tipo === 'friabile' && friabilePronta()) {
+      drawFriabile(q, t);
+    } else if (q.tipo === 'friabile') {   // finche' il disegno non e' caricato
       if (q.via) { ctx.strokeStyle = 'rgba(220,160,100,.35)'; ctx.setLineDash([5, 5]); ctx.strokeRect(x, y - 2, w, 14); ctx.setLineDash([]); continue; }
       const trema = q.t == null ? 0 : Math.sin(t * 60) * 2;
       for (let c = 0; c < q.b - q.a + 1; c++) {

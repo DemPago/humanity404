@@ -73,7 +73,7 @@ function drawTiles() {
   (LV[lvl].rampe || []).forEach((q) => drawRampa(q));
   for (let r = Math.max(0, Math.floor(camY / T) - 1); r < Math.min(nr, Math.floor((camY + H) / T) + 2); r++) {
     for (let c = 0; c < COLS; c++) if (grid[r][c] === '#') { if (blk.complete && blk.naturalWidth) ctx.drawImage(blk, c * T - 1, r * T - 1, T + 2, T + 2); else { ctx.fillStyle = '#26335c'; ctx.fillRect(c * T, r * T, T, T); } }
-    let c = 0; while (c < COLS) { if (grid[r][c] !== '=') { c++; continue; } let c2 = c; while (c2 + 1 < COLS && grid[r][c2 + 1] === '=') c2++; drawPlat(c * T, r * T, (c2 - c + 1) * T, z); c = c2 + 1; }
+    let c = 0; while (c < COLS) { if (grid[r][c] !== '=' || casellaFriabile(r, c)) { c++; continue; } let c2 = c; while (c2 + 1 < COLS && grid[r][c2 + 1] === '=' && !casellaFriabile(r, c2 + 1)) c2++; drawPlat(c * T, r * T, (c2 - c + 1) * T, z); c = c2 + 1; }
   }
   drawPedane();
   if (LV[lvl].buchi || LV[lvl].varchi) drawVarchi();

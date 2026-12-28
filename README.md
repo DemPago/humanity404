@@ -17,7 +17,7 @@ Gioca: https://dempago.github.io/humanity404/
 - Bonus stage: se elimini tutti esci con tutti i poteri, se vieni colpito esci senza. Ha la sua musica, una bossanova.
 - Menù: scegli Adam, Salomon o entrambi, poi la modalità. **Arcade**: continua all'infinito. **20 Coin**: 20 gettoni in tutto (in due il salvadanaio è uno solo). **Time**: di ogni mondo si segnano tempo e gettoni usati. I record restano nel browser.
 - Nel primo mondo le lettere B, O, S, S escono ai quadri 2, 4, 6 e 8: con tutte e quattro, dopo l'8 si entra nel giardino di Mister Perbene (con i gemelli Din e Don).
-- Pedane speciali: il nastro ti trascina, il trampolino ti lancia in alto, quella marrone si sbriciola e poi ritorna.
+- Pedane speciali: il nastro ti trascina, il trampolino ti lancia in alto, quella incrinata si sbriciola e poi ritorna.
 - I quadri 2 e 3 di ogni mondo sono un intreccio di scale mobili e scivoli, con pianerottoli piccolissimi.
 - Più robot con un colpo solo: ogni modalità ha le sue diciture (Arcade: Doppio crash… Errore 404; 20 Coin: Doppio incasso… Banco sbancato; Time: Doppio sprint… Oltre il tempo).
 - 3 cuori: un colpo a distanza toglie mezzo cuore, un contatto uno intero.
