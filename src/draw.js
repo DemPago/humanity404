@@ -103,11 +103,22 @@ function drawShotOscuro(s, tm) {
   disc(s.x - d * r * 1.3, s.y, r * 0.55, 'rgba(120,50,200,.45)'); disc(s.x - d * r * 2.2, s.y, r * 0.3, 'rgba(120,50,200,.3)');
   disc(s.x, s.y, r + 4 + Math.sin(tm * 30) * 1.5, 'rgba(160,80,255,.45)'); disc(s.x, s.y, r, '#10061c'); disc(s.x - d * 2, s.y - 2, r * 0.25, '#c08bff');
 }
+// La principessa Humanity, libera per la durata del bonus stage.
+function drawHum(p, tm, cx, fy, flip) {
+  const fr = state === 'clear' || state === 'win' ? 11 : p.sa > 0 ? (p.sa > 0.18 ? 8 : 9) : !p.ground ? (p.vy < 0 ? 6 : 7) : Math.abs(p.vx) > 1 ? [2, 3, 4][Math.floor(p.anim) % 3] : Math.floor(tm * 1.6) % 7 === 0 ? 1 : 0;
+  spr('hum', fr, cx, fy, 52, flip);
+}
+// fendente della lancia: una lama di luce
+function drawLance(s) {
+  const d = Math.sign(s.vx); ctx.save(); ctx.translate(s.x, s.y); ctx.scale(d, 1); ctx.globalAlpha = Math.min(1, s.life * 5);
+  poly('rgba(60,230,255,.45)', [[26, 0], [2, -18], [-30, -5], [-12, 0], [-30, 5], [2, 18]]); poly('#3ae0ff', [[24, 0], [0, -11], [-16, 0], [0, 11]]); poly('#eaffff', [[20, 0], [2, -4], [-8, 0], [2, 4]]);
+  ctx.restore();
+}
 function drawPlayer(p, tm) {
   if (p.out) return; if (p.inv > 0 && Math.floor(tm * 14) % 2) return; const key = p.idx ? 'salomon' : 'adam', cx = p.x + p.w / 2, fy = p.y + p.h, f = p.face < 0;
   let fr = 0, run = false; if (state === 'clear' || state === 'win') fr = 11; else if (p.sa > 0) fr = 9; else if (!p.ground) fr = p.vy < 0 ? 6 : 7; else if (Math.abs(p.vx) > 1) { run = true; fr = Math.floor(p.anim) % 8; } else fr = Math.floor(tm * 1.6) % 7 === 0 ? 1 : 0;
   if (p.inv > 0) { ctx.globalAlpha = 0.5; spr('fx', 0, cx, fy + 8, 64, 0, 0, 32); ctx.globalAlpha = 1; }
-  if (p.dark) drawOscuro(p, cx, fy + 1, f); else spr(run ? key + 'run' : key, fr, cx, fy + 1, 46, f);
+  if (p.hum) drawHum(p, tm, cx, fy + 1, f); else if (p.dark) drawOscuro(p, cx, fy + 1, f); else spr(run ? key + 'run' : key, fr, cx, fy + 1, 46, f);
   if (p.sjT > 0 || p.sbT > 0) { ctx.strokeStyle = p.sjT > 0 ? '#7cf' : '#fa5'; ctx.globalAlpha = 0.55; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(cx, p.y + 14, 24, 0, 7); ctx.stroke(); ctx.globalAlpha = 1; }
   if (p.imT > 0 && (p.imT > 3 || Math.floor(tm * 10) % 2)) { const g = ctx.createRadialGradient(cx, p.y + 14, 6, cx, p.y + 14, 30 + Math.sin(tm * 8) * 3); g.addColorStop(0, 'rgba(255,230,120,0)'); g.addColorStop(1, 'rgba(255,215,80,.55)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(cx, p.y + 14, 34, 0, 7); ctx.fill(); }
 }
@@ -161,7 +172,7 @@ function drawCage(n) {
 function drawBonusLabel() {
   ctx.fillStyle = 'rgba(30,10,50,.85)'; ctx.fillRect(130, 210, W - 260, 130);
   ctx.strokeStyle = '#ffd23a'; ctx.lineWidth = 5; ctx.strokeRect(130, 210, W - 260, 130);
-  center('BONUS STAGE', 278, 60, '#ffd23a'); center('Elimina tutti i robot per avere tutti i poteri!', 318, 18, '#fff');
+  center('BONUS STAGE', 272, 56, '#ffd23a'); center('Humanity ha forzato la gabbia!', 301, 20, '#5fe0ff'); center('Elimina tutti i robot per avere tutti i poteri!', 327, 16, '#fff');
 }
 function center(s, y, size, col) { ctx.font = 'bold ' + size + 'px monospace'; ctx.fillStyle = col || '#fff'; ctx.textAlign = 'center'; ctx.fillText(s, W / 2, y); ctx.textAlign = 'left'; }
 function draw(tm) {
@@ -176,7 +187,7 @@ function draw(tm) {
   drawTp(tm);
   bombsL.forEach((b) => { const bx = b.x + 8, by = b.y + 9; ctx.fillStyle = '#16161e'; ctx.beginPath(); ctx.arc(bx, by, 9, 0, 7); ctx.fill(); ctx.strokeStyle = '#ffb24a'; ctx.lineWidth = 2; ctx.stroke(); ctx.fillStyle = Math.floor(tm * 6) % 2 ? '#ff4a3a' : '#ffd23a'; ctx.beginPath(); ctx.arc(bx + 5, by - 10, 3, 0, 7); ctx.fill(); });
   enemies.forEach((e) => drawBot(e, tm)); players.forEach((p) => drawPlayer(p, tm));
-  shots.forEach((s) => s.dark ? drawShotOscuro(s, tm) : spr('fx', 3, s.x, s.y + (s.big ? 16 : 11), s.big ? 46 : 30, s.vx < 0));
+  shots.forEach((s) => s.lance ? drawLance(s) : s.dark ? drawShotOscuro(s, tm) : spr('fx', 3, s.x, s.y + (s.big ? 16 : 11), s.big ? 46 : 30, s.vx < 0));
   bolts.forEach((b) => { if (BOLT[b.k]) { drawBolt(b, tm); return; } const rt = Math.atan2(b.vy, Math.abs(b.vx)) * (b.vx < 0 ? -1 : 1); if (b.slime) spr('slime', 0, b.x, b.y + 7, 14, b.vx < 0, rt, 7); else spr('fx', 4, b.x, b.y + 9, 24, b.vx < 0, rt, 9); });
   fx.forEach((f) => { if (f.k === 'spr') { ctx.globalAlpha = Math.min(1, f.life * 2); if (f.tint) ctx.filter = f.tint; spr(f.key, f.f, f.x, f.y, f.th, f.face, f.rot, f.th * 0.5); ctx.filter = 'none'; ctx.globalAlpha = 1; } else if (f.k === 'burst') { const a = 1 - f.life / f.l0; ctx.globalAlpha = 1 - a * a; spr('fx', 9, f.x, f.y + f.th * (0.25 + a * 0.2), f.th * (0.6 + a * 0.9)); ctx.globalAlpha = 1; } else if (f.k === 'p') { ctx.fillStyle = f.col; ctx.globalAlpha = Math.min(1, f.life * 2); ctx.fillRect(f.x, f.y, 4, 4); ctx.globalAlpha = 1; } else { ctx.font = 'bold 14px monospace'; ctx.fillStyle = f.col; ctx.fillText(f.s, f.x, f.y); } });
   ctx.restore();

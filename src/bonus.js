@@ -20,6 +20,7 @@ function enterBonus() {
 }
 function openRoom() {
   LV[lvl] = BONUS_L; build(BONUS_L); enemies = BONUS_POS.map(([r, c], i) => mkEnemy(GADGET[i], r, c));
+  bonus.who.hum = true;   // chi ha preso il pugno combatte con la principessa
   shots = []; bolts = []; items = []; fx = []; bombsL = []; door = null; cp = 0; introT = 0; camY = Math.max(0, nr * T - H);
   players.forEach((p) => { p.hold = null; p.bomb = null; if (!p.out) spawn(p); });
 }
@@ -31,7 +32,7 @@ function exitBonus() {
   if (clear) b.who.score += 5000;
   const won = players.reduce((a, p) => a + p.score, 0) - b.score;
   LV[lvl] = s.L; ({ grid, nr, camY, enemies, shots, bolts, items, fx, door, rainN, rainT, cp, bombsL, introT } = s);
-  players.forEach((p, i) => { Object.assign(p, s.pl[i]); if (p.out) return; p.inv = 2; if (b.hit.includes(p)) losePowers(p); else if (clear) allPowers(p); });
+  players.forEach((p, i) => { Object.assign(p, s.pl[i]); p.hum = false; if (p.out) return; p.inv = 2; if (b.hit.includes(p)) losePowers(p); else if (clear) allPowers(p); });
   bonus = null;
   text(W / 2 - 110, camY + 150, (b.end ? b.end + ' SENZA POTERI' : clear ? 'TUTTI I POTERI!' : 'TEMPO!') + '  +' + won, '#ffd23a'); beep(660, 0.4, 'triangle', 0.06);
 }

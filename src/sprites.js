@@ -1,5 +1,6 @@
 // generato da tools/sheet.py
 window.SP = {
+  hum: { f: 'ch/hum.webp', cols: 4, cw: 206, ch: 152, base: 146, refH: 124 },
   scala1: { f: 'ch/scala1.webp', cols: 1, cw: 375, ch: 222, base: 222, refH: 222, tx: 106, ty: 51, bx: 284, by: 184 },
   scala2: { f: 'ch/scala2.webp', cols: 1, cw: 375, ch: 223, base: 223, refH: 223, tx: 106, ty: 51, bx: 284, by: 184 },
   scala3: { f: 'ch/scala3.webp', cols: 1, cw: 375, ch: 224, base: 224, refH: 224, tx: 106, ty: 51, bx: 284, by: 184 },

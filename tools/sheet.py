@@ -231,6 +231,13 @@ def run_rampe():
         salva(a, k, taglia(a, k, fg, comps, [70, 685, 1347, 1949], 590, y, 300), 'scivolo%d' % (z + 1), [(232, 120 + z * 272.5), (500, 276 + z * 272.5)])
     return out
 
+def run_humanity():
+    """La principessa del bonus stage. Soglia alta: capelli e vestito sono chiarissimi."""
+    global THR
+    old, THR = THR, 232
+    try: return [run('hum', 'humanity.jpeg', 4, 3, 0.30, 'c')]
+    finally: THR = old
+
 def run_food():
     """Piatti: hanno parti molto chiare (pasta, panna), quindi serve una soglia dello sfondo piu' severa."""
     global THR
@@ -258,7 +265,7 @@ def run_bonus():
     return out
 
 if __name__ == '__main__':
-    meta = [run(*s) for s in SHEETS] + [run_auto(*s) for s in AUTO] + run_bonus() + run_food() + run_cerbero() + run_bosses() + run_continua() + run_oscuri() + run_rampe()
+    meta = [run(*s) for s in SHEETS] + [run_auto(*s) for s in AUTO] + run_bonus() + run_food() + run_cerbero() + run_bosses() + run_continua() + run_oscuri() + run_rampe() + run_humanity()
     for i in range(1, 6):  # sfondi: 1280x720 webp
         Image.open(os.path.join(ROOT, 'sprite-progetti', 'bg%d.jpeg' % i)).convert('RGB').resize((1280, 720), Image.LANCZOS).save(os.path.join(ROOT, 'assets', 'bg', 'z%d.webp' % i), quality=82, method=6)
     open(os.path.join(ROOT, 'src', 'sprites.js'), 'w').write("// generato da tools/sheet.py\nwindow.SP = {\n" + "\n".join(meta) + "\n};\n")

@@ -9,6 +9,7 @@ function killBot(e, by) {
   if (o) o.score += pts; if (o && !LV[lvl].bonus) serieOscura(o, e); text(e.x, e.y, '+' + pts, '#ffd23a'); pop(e.x + 12, e.y + 13, '#ff6a3a'); dropItem(e.x + 12, e.y + 13); if (by.st === 'roll') dropFood(e.x + e.w / 2, e.y + e.h / 2, by.chain); beep(220, 0.2, 'square', 0.05);
 }
 function shotHit(e, s) {
+  if (s.lance) { if (e.st !== 'held') killBot(e, { owner: s.o, chain: 0, vx: s.vx }); return; }   // la lancia di Humanity: un colpo solo
   if (e.t === 'boss') { e.hp--; e.flash = 0.1; if (e.hp <= 0) bossDown(e, s.o); return; }
   if (e.t === 'c') { e.hp -= s.big ? 3 : 2; e.flash = 0.1; if (e.hp <= 0) capoDown(e, s.o); return; }
   if (e.t === 'a' && e.st === 'walk' && s.vx * e.dir < 0) { pop(s.x, s.y, '#9cf'); beep(900, 0.05, 'square', 0.03); return; }

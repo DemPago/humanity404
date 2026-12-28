@@ -1,7 +1,7 @@
 'use strict';
 // HUMANITY 404 — protagonisti, comandi, bombe, oggetti e "Continua".
 // ---------- creazione ----------
-function mkPlayer(i) { return { idx: i, x: 0, y: 0, w: 20, h: 30, sa: 0, hold: null, hc: 0, vx: 0, vy: 0, face: i ? -1 : 1, ground: false, hp: 6, dark: false, serie: 0, serieT: 0, score: 0, inv: 0, shotCd: 0, sjT: 0, sbT: 0, oneT: 0, imT: 0, bombs: 0, bomb: null, out: false, anim: 0, gift: 0, tpNext: TP_OGNI }; }
+function mkPlayer(i) { return { idx: i, x: 0, y: 0, w: 20, h: 30, sa: 0, hold: null, hc: 0, vx: 0, vy: 0, face: i ? -1 : 1, ground: false, hp: 6, hum: false, dark: false, serie: 0, serieT: 0, score: 0, inv: 0, shotCd: 0, sjT: 0, sbT: 0, oneT: 0, imT: 0, bombs: 0, bomb: null, out: false, anim: 0, gift: 0, tpNext: TP_OGNI }; }
 // Torri: tre checkpoint (righe delle piattaforme). Ognuno fa cadere un'ondata e diventa il punto di rientro.
 const CPS = [33, 24, 15];
 let cp = 0;
@@ -72,7 +72,7 @@ function updPlayer(p, dt) {
   p.vx = (I.r ? sp : 0) - (I.l ? sp : 0); if (I.r && !I.l) p.face = 1; if (I.l && !I.r) p.face = -1; if (p.vx) p.anim += dt * 12;
   if (I.j && p.ground) { p.vy = p.sjT > 0 ? -745 : -610; beep(330, 0.1, 'triangle', 0.03); }
   p.vy = Math.min(p.vy + G * dt, 720); moveBody(p, dt);
-  if (p.hold) { if (I.t && p.hc <= 0) throwBall(p); } else if (I.s && p.shotCd <= 0) { p.shotCd = 0.26; p.sa = 0.22; shots.push({ x: p.x + 11 + p.face * 12, y: p.y + 13, vx: p.face * 470, life: p.sbT > 0 ? 0.65 : p.dark ? 0.55 : 0.3, big: p.sbT > 0, dark: p.dark, o: p }); beep(700, 0.07, 'square', 0.03); }
+  if (p.hold) { if (I.t && p.hc <= 0) throwBall(p); } else if (I.s && p.shotCd <= 0 && p.hum) { p.shotCd = 0.4; p.sa = 0.25; shots.push({ x: p.x + 11 + p.face * 30, y: p.y + 13, vx: p.face * 620, life: 0.45, lance: true, o: p }); beep(1180, 0.12, 'sawtooth', 0.04); } else if (I.s && p.shotCd <= 0) { p.shotCd = 0.26; p.sa = 0.22; shots.push({ x: p.x + 11 + p.face * 12, y: p.y + 13, vx: p.face * 470, life: p.sbT > 0 ? 0.65 : p.dark ? 0.55 : 0.3, big: p.sbT > 0, dark: p.dark, o: p }); beep(700, 0.07, 'square', 0.03); }
   if (I.b) { if (p.bomb) detonate(p.bomb, p); else if (p.bombs > 0) { p.bombs--; p.bomb = { x: p.x + 2, y: p.y + 14, w: 16, h: 16, vx: 0, vy: 0, t: 0, o: p }; bombsL.push(p.bomb); beep(300, 0.1, 'triangle', 0.05); } }
   enemies.forEach((e) => {
     if (e.dead || !ov(p, e)) return;

@@ -16,6 +16,7 @@ Gioca: https://dempago.github.io/humanity404/
 - Il bonus stage esce una volta per mondo, con il pugno lasciato da un nemico.
 - Bonus stage: se elimini tutti esci con tutti i poteri, se vieni colpito esci senza. Ha la sua musica, una bossanova.
 - 3 cuori: un colpo a distanza toglie mezzo cuore, un contatto uno intero.
+- Nel bonus stage chi ha raccolto il pugno combatte con la principessa Humanity: la sua lancia elimina i robot al primo colpo.
 - Cinque nemici di fila fanno cadere il cuore nero: chi lo raccoglie diventa principe oscuro (sfere di oscurità che intrappolano in un colpo, ma ogni colpo subìto vale un cuore intero) finché non finisce i cuori.
 - Finiti i cuori: conto alla rovescia di 9 secondi, premi 1 (Adam) o 2 (Salomon) per continuare.
 - 5 zone x 10 quadri (X-1…X-10): 6 normali, mini-boss, zombie, torre con porta, tre piani, boss.
