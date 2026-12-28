@@ -27,58 +27,23 @@ function drawVarchi() {
 }
 // Scala mobile o scivolo del mondo: il disegno viene inclinato (e specchiato) perche' il suo percorso
 // (tx,ty)-(bx,by) cada esattamente sulla rampa del gioco. Le verticali restano verticali.
-// Scale mobili e scivoli sono disegnati dal codice: un pezzo unico, senza giunture, che scorre in modo continuo.
-// Per mondo: colore della luce, del metallo e del metallo in ombra.
-const RAMPE_COL = [['#8fd8ff', '#9aabc4', '#4a5872'], ['#ffb24a', '#a87752', '#59392a'], ['#ff6ad5', '#7d6ab0', '#3a2d62'], ['#bfeaff', '#dbe3ee', '#77859c'], ['#d08cff', '#6b4890', '#2f1c48']];
-// striscia fra due quote (misurate in verticale dalla linea dove si cammina)
-function fascia(q, su, giu, col) { poly(col, [[q.xt, q.yt + su], [q.xb, q.yb + su], [q.xb, q.yb + giu], [q.xt, q.yt + giu]]); }
-function linea(q, dy, spessore, col) { ctx.strokeStyle = col; ctx.lineWidth = spessore; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(q.xt, q.yt + dy); ctx.lineTo(q.xb, q.yb + dy); ctx.stroke(); }
-function drawScala(q, davanti) {
-  const [luce, chiaro, ombra] = RAMPE_COL[zoneOf(lvl)], t = performance.now() / 1000, dir = q.xb > q.xt ? 1 : -1;
-  if (davanti) {   // vetro sottile e corrimano dal lato di chi guarda
-    ctx.save(); ctx.globalAlpha = 0.13; fascia(q, -17, -3, luce); ctx.globalAlpha = 1;
-    linea(q, -19, 6, '#141a2c'); linea(q, -20, 2, luce);
-    for (const [x, y, v] of [[q.xt, q.yt, -dir], [q.xb, q.yb, dir]]) {   // il corrimano gira verso il basso alle estremita'
-      ctx.strokeStyle = '#141a2c'; ctx.lineWidth = 6; ctx.beginPath(); ctx.moveTo(x, y - 19); ctx.lineTo(x + v * 6, y - 17); ctx.lineTo(x + v * 8, y - 11); ctx.lineTo(x + v * 5, y - 5); ctx.stroke();
-    }
-    ctx.restore(); return;
-  }
-  const x0 = Math.min(q.xt, q.xb), x1 = Math.max(q.xt, q.xb), m = (q.yb - q.yt) / (q.xb - q.xt), sul = (x) => q.yt + (x - q.xt) * m;
-  ctx.save();
-  linea(q, -22, 3, ombra);                              // corrimano di fondo
-  fascia(q, -1, 19, '#141a2c'); fascia(q, 1, 17, ombra); fascia(q, 9, 14, chiaro); linea(q, 12, 2, luce);   // fiancata con la striscia luminosa
-  // gradini: pedate orizzontali che salgono senza scatti
-  const passo = 14, sale = -dir, scorre = ((t * VEL_RAMPA.scala * Math.abs(q.xb - q.xt) / Math.hypot(q.xb - q.xt, q.yb - q.yt)) % passo) * sale;
-  ctx.beginPath(); ctx.rect(x0, Math.min(q.yt, q.yb) - 12, x1 - x0, Math.abs(q.yb - q.yt) + 24); ctx.clip();
-  for (let x = x0 - 2 * passo + scorre; x < x1 + passo; x += passo) {
-    const y = sul(x + passo / 2);
-    poly(chiaro, [[x, y], [x + passo, y], [x + passo, sul(x + passo) + 8], [x, sul(x) + 8]]);
-    ctx.fillStyle = '#f2f7ff'; ctx.fillRect(x, y - 1, passo - 1, 2); ctx.fillStyle = '#141a2c'; ctx.fillRect(x + passo - 1, y - 1, 1.5, Math.abs(m) * passo / 2 + 4);
-  }
-  ctx.restore();
-}
-function drawTubo(q, davanti) {
-  const [luce, chiaro, ombra] = RAMPE_COL[zoneOf(lvl)], t = performance.now() / 1000;
-  const len = Math.hypot(q.xb - q.xt, q.yb - q.yt), ux = (q.xb - q.xt) / len, uy = (q.yb - q.yt) / len, su = -7;
-  ctx.save();
-  if (davanti) {   // riflessi del vetro davanti a chi scende
-    ctx.globalAlpha = 0.16; linea(q, su, 24, luce); ctx.globalAlpha = 0.6; linea(q, su - 9, 2, '#ffffff'); ctx.globalAlpha = 1; linea(q, su + 13, 4, chiaro); ctx.restore(); return;
-  }
-  linea(q, su, 32, '#141a2c'); linea(q, su, 28, ombra); linea(q, su, 22, '#1d2a45'); ctx.globalAlpha = 0.28; linea(q, su, 22, luce); ctx.globalAlpha = 0.9;
-  ctx.strokeStyle = luce; ctx.lineWidth = 3; ctx.lineJoin = 'round';
-  for (let d = (t * 110) % 34; d < len - 8; d += 34) {   // frecce che scendono
-    const x = q.xt + ux * d, y = q.yt + uy * d + su;
-    ctx.beginPath(); ctx.moveTo(x - ux * 5 - uy * 6, y - uy * 5 + ux * 6); ctx.lineTo(x + ux * 3, y + uy * 3); ctx.lineTo(x - ux * 5 + uy * 6, y - uy * 5 - ux * 6); ctx.stroke();
-  }
-  ctx.globalAlpha = 1;
-  for (const d of [3, len - 3]) {   // anelli alle due bocche
-    const x = q.xt + ux * d, y = q.yt + uy * d + su;
-    for (const [w, col] of [[9, '#141a2c'], [5, chiaro]]) { ctx.strokeStyle = col; ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(x - uy * 16, y + ux * 16); ctx.lineTo(x + uy * 16, y - ux * 16); ctx.stroke(); }
-  }
-  ctx.restore();
-}
+// Scala mobile o scivolo del mondo: il disegno viene inclinato (e specchiato) perche' il suo percorso
+// (tx,ty)-(bx,by) cada esattamente sulla rampa del gioco. Le verticali restano verticali.
+const ALTEZZA_RAMPA = { scala: 0.66, scivolo: 0.72 };
 function drawRampa(q, davanti) {
-  if (q.tipo === 'scivolo') drawTubo(q, davanti); else if (q.tipo === 'scala') drawScala(q, davanti);
+  if (q.tipo === 'pendio') return;   // le siepi del giardino le disegna drawGiardino
+  const t = performance.now() / 1000, key = q.tipo + (zoneOf(lvl) + 1) + (davanti ? 'f' : ''), a = SP[key], im = IMG[key];
+  // l'altezza del disegno ha un tetto: sulle rampe lunghe non diventa enorme
+  const sx = (q.xb - q.xt) / (a.bx - a.tx), sy = Math.min(Math.abs(sx), ALTEZZA_RAMPA[q.tipo]), k = (q.yb - q.yt - sy * (a.by - a.ty)) / (a.bx - a.tx);
+  if (im.complete && im.naturalWidth) {
+    ctx.save(); ctx.beginPath(); ctx.rect(0, 0, W, Math.max(q.yt, q.yb) + 2); ctx.clip();   // niente sporge sotto il piano d'arrivo
+    ctx.transform(sx, k, 0, sy, q.xt - sx * a.tx, q.yt - k * a.tx - sy * a.ty);
+    ctx.drawImage(im, (Math.floor(t * 8) % a.cols) * a.cw, 0, a.cw, a.ch, 0, 0, a.cw, a.ch); ctx.restore();
+  }
+  if (davanti || q.tipo !== 'scala') return;
+  // luci che salgono sui gradini, per far capire che la scala si muove
+  const len = Math.hypot(q.xb - q.xt, q.yb - q.yt);
+  for (let i = 0; i < 5; i++) { const u = 1 - ((i / 5 + t * VEL_RAMPA.scala / len) % 1), x = q.xt + (q.xb - q.xt) * u, y = q.yt + (q.yb - q.yt) * u; ctx.fillStyle = 'rgba(255,214,70,.85)'; ctx.fillRect(x - 7, y, 14, 2); }
 }
 function drawTiles() {
   if (LV[lvl].segreto) { drawGiardino(); return; }
