@@ -84,13 +84,12 @@ const FORME = {
     posti: [[14, 3], [14, 21], [11, 12], [8, 3], [8, 21], [5, 12], [2, 8], [2, 16], [17, 12]], ragno: [13, 12],
     hint: 'Tutto scale mobili: scegli quella giusta!',
   },
-  // 3: colonna di scale al centro per salire, due serpentine di scivoli ai lati per scendere
+  // 3: scala, pianerottolo, scala fino in alto, e da li' un unico scivolo fino a terra
   3: {
-    plat: [[15, 8, 9], [15, 15, 16], [12, 15, 16], [9, 8, 9], [9, 1, 2], [9, 22, 23], [6, 15, 16], [3, 8, 9], [3, 15, 16]],
-    rampe: [['v', 8, 15, 3, 18], ['v', 17, 15, 22, 18], ['v', 3, 9, 8, 15], ['v', 22, 9, 17, 15], ['v', 8, 3, 3, 9], ['v', 17, 3, 22, 9],
-      ['s', 10, 15, 15, 18], ['s', 15, 12, 10, 15], ['s', 10, 9, 15, 12], ['s', 15, 6, 10, 9], ['s', 10, 3, 15, 6]],
-    posti: [[14, 8], [14, 16], [11, 15], [8, 8], [8, 1], [8, 23], [5, 15], [2, 9], [2, 15], [17, 12]], ragno: [13, 15],
-    hint: 'Sali al centro, scendi dagli scivoli ai lati!',
+    plat: [[12, 8, 9], [6, 14, 15], [9, 2, 4], [3, 9, 10]],
+    rampe: [['v', 16, 6, 23, 18], ['s', 8, 12, 4, 18], ['s', 14, 6, 10, 12]],
+    posti: [[11, 8], [8, 2], [5, 14], [2, 9], [17, 10], [8, 4], [17, 14], [2, 10], [17, 17]], ragno: [10, 3],
+    hint: 'Sali le due scale e buttati sullo scivolo!',
   },
 };
 LV.forEach((L, i) => {

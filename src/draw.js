@@ -30,7 +30,7 @@ function drawVarchi() {
 function drawRampa(q, davanti) {
   if (q.tipo === 'pendio') return;
   const t = performance.now() / 1000, key = q.tipo + (zoneOf(lvl) + 1) + (davanti ? 'f' : ''), a = SP[key], im = IMG[key];
-  const sx = (q.xb - q.xt) / (a.bx - a.tx), sy = Math.abs(sx) * (q.snella ? 0.42 : 1), k = (q.yb - q.yt - sy * (a.by - a.ty)) / (a.bx - a.tx);
+  const sx = (q.xb - q.xt) / (a.bx - a.tx), sy = q.snella ? 72 / Math.abs(a.bx - a.tx) * Math.hypot(q.xb - q.xt, q.yb - q.yt) / Math.abs(q.xb - q.xt) : Math.abs(sx),   // snella: stesso spessore a ogni pendenza k = (q.yb - q.yt - sy * (a.by - a.ty)) / (a.bx - a.tx);
   if (im.complete && im.naturalWidth) {
     ctx.save(); ctx.beginPath(); const m = q.snella ? 14 : W; ctx.rect(Math.min(q.xt, q.xb) - m, 0, Math.abs(q.xb - q.xt) + 2 * m, Math.max(q.yt, q.yb) + (q.snella ? 8 : 2)); ctx.clip();   // niente sporge sotto il piano d'arrivo
     ctx.transform(sx, k, 0, sy, q.xt - sx * a.tx, q.yt - k * a.tx - sy * a.ty);
