@@ -169,7 +169,7 @@ const ET = {
   v: { k: 'ghost', th: 32, walk: [0, 1, 2, 3], wind: 4, atk: 5, hit: 6, ko: 7 }, x: { k: 'glitch', th: 38, walk: [0, 1, 2, 3], wind: 4, atk: 5, hit: 6, ko: 7 }, q: { k: 'repl', th: 30, walk: [0, 1, 2, 3], wind: 4, atk: 5, hit: 6, ko: 7 },
   c: { k: 'capo', th: 72 },
 };
-const ZD = { w: { k: 'zwalk', th: 34, walk: [0, 1, 2, 3, 4], hit: 5, ko: 6 }, j: { k: 'zjump', th: 28, idle: 0, air: 1, hit: 3, ko: 4 }, s: { k: 'zspit', th: 36, idle: 0, atk: 1, hit: 3, ko: 4 } };
+const ZD = { w: { k: 'zwalk', th: 44, walk: [0, 1, 2, 3, 4], hit: 5, ko: 6 }, j: { k: 'zjump', th: 37, idle: 0, air: 1, hit: 3, ko: 4 }, s: { k: 'zspit', th: 46, idle: 0, atk: 1, hit: 3, ko: 4 } };
 const KERN = { g0: 'w', g1: 'j', g2: 'w', g3: 'w', g4: 'j', g5: 'j', g6: 'w', g7: 'w', g8: 'j', g9: 'w', t: 's', h: 's', q: 's', y: 'd', v: 'd' };
 function sprDef(e) {
   if (LV[lvl].zombie && ZD[e.t]) { const d = Object.assign({}, ZD[e.t]), z = zoneOf(lvl); if (e.t === 'w') { if (z === 2) d.k = e.t0 > 4.5 ? 'zvig' : 'zimp'; if (z === 3) d.k = 'zast'; } return d; }
