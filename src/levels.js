@@ -93,11 +93,13 @@ const SCALE_AL_CENTRO = {   // dai lati del pavimento due scale portano al centr
   posti: [[14, 12], [11, 3], [11, 21], [8, 12], [5, 3], [5, 21], [2, 12], [17, 12], [17, 1]], ragno: [10, 12],
 };
 // Il quadro 3: piattaforme vere, solo quattro rampe e tre pezzi speciali.
-const DUE_SCALE = {   // dal centro del pavimento due scale a V; dall'alto due scivoli verso i lati
-  plat: [[15, 1, 5], [15, 19, 23], [12, 7, 17], [9, 1, 3], [9, 10, 14], [9, 21, 23], [6, 9, 15], [3, 3, 7], [3, 17, 21]],
+const DUE_SCALE = {   // due scale a V, due molle, due nastri contrari e l'ascensore che completa il piano in alto
+  plat: [[15, 1, 5], [15, 19, 23], [12, 7, 17], [9, 1, 3], [9, 10, 14], [9, 21, 23], [3, 3, 8], [3, 16, 21]],
   rampe: [['v', 16, 6, 21, 9], ['v', 9, 6, 4, 9], ['s', 6, 15, 12, 18], ['s', 19, 15, 13, 18]],
-  pedane: [['molla', 15, 2, 3], ['nastro', 12, 7, 17], ['friabile', 9, 10, 14]],
-  posti: [[14, 4], [14, 21], [11, 9], [11, 15], [8, 2], [8, 22], [5, 12], [2, 5], [2, 19]], ragno: [7, 12],
+  pedane: [['molla', 15, 2, 3], ['molla', 15, 21, 22], ['nastro', 12, 7, 17, 1], ['nastro', 9, 10, 14, -1]],
+  ascensore: { a: 9, b: 15, alto: 3, basso: 6 },
+  posti: [[14, 4], [14, 20], [11, 9], [11, 15], [8, 2], [8, 22], [8, 12], [2, 6], [2, 18]], ragno: [10, 12],
+  extra: [[2, 4], [2, 20]],
 };
 const DUE_ANGOLI = {   // le scale salgono dagli angoli al centro; dalla cima due scivoli verso i lati
   plat: [[15, 8, 16], [12, 1, 5], [12, 19, 23], [9, 6, 18], [6, 1, 3], [6, 9, 15], [6, 21, 23], [3, 9, 15]],
@@ -112,9 +114,11 @@ LV.forEach((L, i) => {
   const z = zoneOf(i), F = FORME[q][z], specchio = (z >> 1) % 2 === 1, col = (c) => (specchio ? 25 - c : c), cella = (c) => (specchio ? 24 - c : c);
   L.plat = F.plat.map(([r, a, b]) => (specchio ? [r, 24 - b, 24 - a] : [r, a, b])); L.solid = [];
   L.rampe = F.rampe.map(([t, xt, yt, xb, yb]) => ({ tipo: t === 's' ? 'scala' : 'scivolo', xt: col(xt) * T, yt: yt * T, xb: col(xb) * T, yb: yb * T }));
-  if (F.pedane) L.pedane = F.pedane.map(([tipo, r, a, b]) => ({ tipo, r, a: specchio ? 24 - b : a, b: specchio ? 24 - a : b, dir: z % 2 ? -1 : 1 }));
+  if (F.pedane) L.pedane = F.pedane.map(([tipo, r, a, b, verso = 1]) => ({ tipo, r, a: specchio ? 24 - b : a, b: specchio ? 24 - a : b, dir: (z % 2 ? -1 : 1) * verso }));
+  L.ascensore = F.ascensore;   // le forme sono simmetriche: non serve specchiarlo
   let n = 0;
   L.en = L.en.map(([t]) => { const [r, c] = t === 'p' ? F.ragno : F.posti[n++ % F.posti.length]; return [t, r, cella(c)]; });
+  if (F.extra) L.en = L.en.concat(F.extra.map(([r, c]) => [z ? ZT[z].W[0] : 'w', r, cella(c)]));
   L.hint = q === 2 ? 'Le scale mobili ti danno un passaggio!' : 'Scale, scivoli e qualche sorpresa!';
 });
 // 3-1 "Incrocio": la scalinata raddoppiata a specchio, cosi' le due si incrociano

@@ -3,8 +3,13 @@
 // Le caselle restano normali piattaforme: qui si ricorda solo cosa hanno di speciale.
 let pedane = [];
 const NASTRO_V = 65, MOLLA_V = 820;
+// Ascensore: una piattaforma che va su e giu' tra due righe. Per i corpi vale come una rampa piatta (vedi moveBody).
+const ASC_VEL = 55, ASC_SOSTA = 1.5;
+let ascensori = [];
 function preparaPedane(L) {
   pedane = [];
+  const A = L.ascensore;
+  ascensori = A ? [{ tipo: 'ascensore', xt: A.a * T, xb: (A.b + 1) * T, yt: A.basso * T, yb: A.basso * T, alto: A.alto * T, basso: A.basso * T, verso: -1, sosta: ASC_SOSTA }] : [];
   if (L.pedane) { pedane = L.pedane.map((q) => Object.assign({ t: q.tipo === 'molla' ? 0 : null, via: 0 }, q)); return; }   // le torri le hanno scritte a mano
   const n = LV.indexOf(L); if (n < 1 || L.boss || L.mini || L.rain || L.bonus || L.segreto) return;   // il primo quadro resta semplice
   const capi = (L.rampe || []).flatMap((q) => [q.yt / T, q.yb / T]);   // dove arrivano le rampe non si tocca nulla
@@ -27,6 +32,11 @@ function pedanaSotto(b) {
   return pedane.find((q) => q.r === r && !q.via && cx >= q.a * T && cx < (q.b + 1) * T);
 }
 function pedaneStep(dt) {
+  for (const q of ascensori) {
+    if (q.sosta > 0) { q.sosta -= dt; continue; }
+    q.yt = q.yb = Math.max(q.alto, Math.min(q.basso, q.yt + q.verso * ASC_VEL * dt));
+    if (q.yt === q.alto || q.yt === q.basso) { q.verso = -q.verso; q.sosta = ASC_SOSTA; }
+  }
   for (const p of players) {
     if (p.out || !p.ground || p.rampa) continue;
     const q = pedanaSotto(p); if (!q) continue;
@@ -80,6 +90,12 @@ function disegnaModulo(c, r, passo, q, t) {
 }
 function drawPedane() {
   const t = performance.now() / 1000;
+  for (const q of ascensori) {   // due guide sottili, la piattaforma e le frecce del verso
+    ctx.fillStyle = 'rgba(160,200,255,.22)'; for (const x of [q.xt + 4, q.xb - 6]) ctx.fillRect(x, q.alto, 2, q.basso - q.alto + 10);
+    drawPlat(q.xt, q.yt, q.xb - q.xt, zoneOf(lvl));
+    const cx = (q.xt + q.xb) / 2, v = q.verso;
+    for (const d of [-18, 18]) poly('#ffd23a', [[cx + d - 6, q.yt + 7 - 4 * v], [cx + d, q.yt + 7 + 4 * v], [cx + d + 6, q.yt + 7 - 4 * v]]);
+  }
   for (const q of pedane) {
     const x = q.a * T, y = q.r * T, w = (q.b - q.a + 1) * T;
     if (q.tipo === 'nastro') { const k = 'nastro' + (zoneOf(lvl) + 1); if (IMG[k].complete && IMG[k].naturalWidth) { drawNastro(q, IMG[k], SP[k], t); continue; } }

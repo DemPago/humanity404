@@ -40,11 +40,11 @@ function build(L) {
   (L.varchi || []).forEach(([a, b]) => { for (let r = a; r <= b; r++) grid[r][0] = grid[r][COLS - 1] = '.'; });
 }
 // Rampe: ci si appoggia solo arrivando da sopra; la scala mobile porta in cima, lo scivolo spinge in fondo.
-const VEL_RAMPA = { scala: 70, scivolo: -150, pendio: 0 };   // px/s verso la cima
+const VEL_RAMPA = { scala: 70, scivolo: -150, pendio: 0, ascensore: 0 };   // px/s verso la cima
 const rampY = (q, x) => q.yt + (x - q.xt) / (q.xb - q.xt) * (q.yb - q.yt);
 const sopra = (q, x) => x >= Math.min(q.xt, q.xb) && x <= Math.max(q.xt, q.xb);
 function moveBody(b, dt) {
-  const rampe = (LV[lvl] && LV[lvl].rampe) || [], cx0 = b.x + b.w / 2, piedi0 = b.y + b.h, su = b.rampa;
+  const rampe = ((LV[lvl] && LV[lvl].rampe) || []).concat(ascensori), cx0 = b.x + b.w / 2, piedi0 = b.y + b.h, su = b.rampa;
   b.hitX = 0; b.x += b.vx * dt; if (su) b.x += Math.sign(su.xt - su.xb) * VEL_RAMPA[su.tipo] * dt;
   if (b.nastro) b.x += b.nastro * dt;
   const top = Math.floor(b.y / T), bot = Math.floor((b.y + b.h - 0.01) / T);
