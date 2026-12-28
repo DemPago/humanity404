@@ -6,7 +6,7 @@ const GIARDINO_BG = new Image(); GIARDINO_BG.src = 'assets/bg/segreto.webp?v=46'
 // piattaforme in diagonale a zig-zag: quelle alte vengono prima, cosi' camminando si sale
 const pendio = (ax, ay, bx, by) => ({ tipo: 'pendio', xt: ax * T, yt: ay * T, xb: bx * T, yb: by * T });
 const SEGRETO_L = {
-  name: 'Il giardino di Mister Perbene', segreto: true, en: [['din', 8, 11], ['don', 8, 13]], hint: 'Prima i gemelli, poi il vicino!',
+  name: 'Il giardino di Mister Perbene', segreto: true, en: [['din', 8, 11], ['don', 8, 13], ['vic', 17, 12]], hint: 'Batti il vicino e anche i gemelli si fermano!',
   plat: [[15, 9, 15], [12, 1, 2], [12, 22, 23], [9, 9, 15], [6, 1, 3], [6, 21, 23]],
   rampe: [
     pendio(4, 6, 9, 9), pendio(21, 6, 16, 9), pendio(9, 9, 3, 12), pendio(16, 9, 22, 12),
@@ -62,11 +62,11 @@ function updVicino(e, dt, near) {
     if (!gemello && e.mossa % 2 === 0) { e.act = 'carica'; e.actT = 2.2; beep(120, 0.8, 'sawtooth', 0.06); } else { e.act = 'lancio'; e.actT = 0.7; }
   }
 }
-// Caduti i gemelli arriva Mister Perbene. Ogni tanto tornano dei piccoli robot da lanciare.
+// Mister Perbene saluta all'inizio. Ogni tanto arrivano dei piccoli robot da lanciare.
 function segretoStep(dt) {
   if (!LV[lvl].segreto) return;
-  const L = originale, vivi = (t) => enemies.some((e) => e.t === t);
-  if (!L.entrato && !vivi('din') && !vivi('don')) { L.entrato = true; enemies.push(mkVicino('vic', 17, 12)); burst(W / 2, 17 * T, 120); text(W / 2 - 90, 16 * T, 'CIAO, VICINO!', '#ffd23a'); beep(330, 0.5, 'triangle', 0.07); }
+  const L = originale, v = enemies.find((e) => e.t === 'vic');
+  if (!L.entrato && v) { L.entrato = true; v.cd = 3; text(v.x - 40, v.y - 12, 'CIAO, VICINO!', '#ffd23a'); beep(330, 0.5, 'triangle', 0.07); }
   if (!enemies.length || enemies.some((e) => !e.vicino)) return;
   L.attesa = (L.attesa == null ? 6 : L.attesa) - dt;
   if (L.attesa <= 0) { L.attesa = 10; for (const c of [2, 22]) { const b = mkEnemy(ZT[0].W[0], 11, c); enemies.push(b); burst(b.x + 12, b.y + 14, 30); } }

@@ -11,12 +11,12 @@ for (const [n, k] of [[1, 0], [3, 1], [5, 2], [7, 3]]) {
 }
 // dopo il quadro 8 si entra nel giardino, poi si torna al 9 vero
 const vero = LV[8]; startLevel(7); avanza(); assert(LV[lvl].segreto && lvl === 8);
-assert.deepEqual(enemies.map((e) => e.t), ['din', 'don']); draw(1);
+assert.deepEqual(enemies.map((e) => e.t), ['din', 'don', 'vic']); draw(1);
 for (let f = 0; f < 1500; f++) { p.imT = 9; update(1 / 60); draw(f / 60); for (const o of [...enemies, ...bolts]) assert(Number.isFinite(o.x + o.y)); }
 assert(state === 'play' && enemies.some((e) => e.t === 'din'), 'il quadro non deve finire da solo');
 // bombe e fulmine non rompono nulla
 zap(p); assert(enemies.some((e) => e.t === 'din'));
-enemies.filter((e) => e.vicino).forEach((e) => colpisciVicino(e, 99, p)); enemies = enemies.filter((e) => !e.dead); update(1 / 60);
+enemies.filter((e) => e.t === 'din' || e.t === 'don').forEach((e) => colpisciVicino(e, 99, p)); enemies = enemies.filter((e) => !e.dead); update(1 / 60);
 const v = enemies.find((e) => e.t === 'vic'); assert(v, 'Mister Perbene non arriva'); draw(2);
 for (let f = 0; f < 900; f++) { p.imT = 9; v.hp = 60; update(1 / 60); draw(f / 60); assert(v.x >= T - 1 && v.x + v.w <= W - T + 1); }
 for (let i = 0; i < 60; i++) shotHit(v, { o: p, big: false }); assert(v.dead);
