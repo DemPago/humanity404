@@ -4,10 +4,12 @@ const load = require('./harness');
 
 load().run(`for (let z = 0; z < 5; z++) {
   newGame(1, z * 10 + 2); const p = players[0], specchio = z % 2 === 1; enemies = []; p.imT = 999;
-  const avanti = specchio ? CTRL[0].l : CTRL[0].r;
-  p.x = (specchio ? 25 - 2.5 : 2.5) * T - p.w / 2; p.y = 18 * T - p.h; p.vx = p.vy = 0; keys[avanti] = true;
-  let alto = p.y; for (let f = 0; f < 600; f++) { updPlayer(p, 1 / 60); alto = Math.min(alto, p.y); }
-  keys[avanti] = false;
+  const destra = specchio ? CTRL[0].l : CTRL[0].r, sinistra = specchio ? CTRL[0].r : CTRL[0].l;
+  p.x = (specchio ? 25 - 12.5 : 12.5) * T - p.w / 2; p.y = 18 * T - p.h; p.vx = p.vy = 0; keys[sinistra] = true;
+  let alto = p.y; for (let f = 0; f < 240; f++) { updPlayer(p, 1 / 60); alto = Math.min(alto, p.y); }
+  keys[sinistra] = false; assert(Math.abs(p.y + p.h - 12 * T) < 2, lab(lvl) + ' non arriva al pianerottolo: ' + (p.y + p.h));
+  keys[destra] = true; for (let f = 0; f < 420; f++) { updPlayer(p, 1 / 60); alto = Math.min(alto, p.y); }
+  keys[destra] = false;
   assert(alto + p.h <= 6 * T + 2, lab(lvl) + ' non arriva in cima: ' + (alto + p.h));
   assert(Math.abs(p.y + p.h - 18 * T) < 2, lab(lvl) + ' non torna a terra: ' + (p.y + p.h));
 }`);

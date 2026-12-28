@@ -42,20 +42,30 @@ function drawTubo(q, davanti) {
   const uw = 42, uh = SP.tubouscita.th * uw / SP.tubouscita.tw;
   ctx.save(); ctx.translate(q.xb, q.yb + 4); ctx.scale(dir, 1); ctx.drawImage(u, -26, -uh, uw, uh); ctx.restore();
 }
-function drawRampa(q, davanti) {
-  if (q.tipo === 'pendio') return;
-  if (q.tipo === 'scivolo') { drawTubo(q, davanti); return; }
-  const t = performance.now() / 1000, key = q.tipo + (zoneOf(lvl) + 1) + (davanti ? 'f' : ''), a = SP[key], im = IMG[key];
-  const sx = (q.xb - q.xt) / (a.bx - a.tx), sy = q.snella ? 72 / Math.abs(a.bx - a.tx) * Math.hypot(q.xb - q.xt, q.yb - q.yt) / Math.abs(q.xb - q.xt) : Math.abs(sx), /* snella: stesso spessore a ogni pendenza */ k = (q.yb - q.yt - sy * (a.by - a.ty)) / (a.bx - a.tx);
-  if (im.complete && im.naturalWidth) {
-    ctx.save(); ctx.beginPath(); const m = q.snella ? 30 : W; ctx.rect(Math.min(q.xt, q.xb) - m, 0, Math.abs(q.xb - q.xt) + 2 * m, Math.max(q.yt, q.yb) + (q.snella ? 8 : 2)); ctx.clip();   // niente sporge sotto il piano d'arrivo
-    ctx.transform(sx, k, 0, sy, q.xt - sx * a.tx, q.yt - k * a.tx - sy * a.ty);
-    ctx.drawImage(im, (Math.floor(t * 8) % a.cols) * a.cw, 0, a.cw, a.ch, 0, 0, a.cw, a.ch); ctx.restore();
+// Scala mobile: la rampa di gradini del mondo, ruotata lungo la pendenza, con il tratto centrale che scorre verso l'alto.
+// Davanti a chi sale resta solo un corrimano sottile.
+function drawScala(q, davanti) {
+  const k = 'scala' + (zoneOf(lvl) + 1), im = IMG[k], m = SP[k], dir = q.xb > q.xt ? 1 : -1;
+  if (davanti) {
+    const alto = 17;
+    ctx.save(); ctx.lineCap = 'round'; ctx.strokeStyle = 'rgba(190,210,235,.55)'; ctx.lineWidth = 2; ctx.beginPath();
+    for (let i = 0; i <= 4; i++) { const x = q.xt + (q.xb - q.xt) * i / 4, y = q.yt + (q.yb - q.yt) * i / 4; ctx.moveTo(x, y); ctx.lineTo(x, y - alto); }
+    ctx.stroke(); ctx.strokeStyle = '#1b2236'; ctx.lineWidth = 6; ctx.beginPath(); ctx.moveTo(q.xt, q.yt - alto); ctx.lineTo(q.xb, q.yb - alto); ctx.stroke();
+    ctx.strokeStyle = '#8fd8ff'; ctx.lineWidth = 2; ctx.stroke(); ctx.restore(); return;
   }
-  if (davanti || q.tipo !== 'scala') return;
-  // luci che salgono sui gradini, per far capire che la scala si muove
-  const len = Math.hypot(q.xb - q.xt, q.yb - q.yt);
-  for (let i = 0; i < 5; i++) { const u = 1 - ((i / 5 + t * VEL_RAMPA.scala / len) % 1), x = q.xt + (q.xb - q.xt) * u, y = q.yt + (q.yb - q.yt) * u; ctx.fillStyle = 'rgba(255,214,70,.85)'; ctx.fillRect(x - 7, y, 14, 2); }
+  if (!im.complete || !im.naturalWidth) return;
+  const h = 34, s = h / m.th, w = m.tw * s, cap = m.cap * s, mezzo = w - 2 * cap, len = Math.hypot(q.xb - q.xt, q.yb - q.yt), t = performance.now() / 1000;
+  ctx.save(); ctx.translate(q.xt, q.yt); ctx.rotate(Math.atan2(q.yb - q.yt, q.xb - q.xt)); if (dir < 0) ctx.scale(1, -1);
+  const giu = dir < 0 ? -9 : 9;                // il piano dei gradini passa sotto i piedi
+  ctx.translate(0, dir < 0 ? -giu : giu);
+  ctx.save(); ctx.beginPath(); ctx.rect(cap - 0.5, -h, len - 2 * cap + 1, 2 * h); ctx.clip();
+  for (let x = cap - ((t * VEL_RAMPA.scala) % mezzo); x < len - cap; x += mezzo) ctx.drawImage(im, m.cap, 0, m.tw - 2 * m.cap, m.th, x, -h / 2, mezzo + 0.6, h);
+  ctx.restore();
+  ctx.drawImage(im, 0, 0, m.cap, m.th, -4, -h / 2, cap, h); ctx.drawImage(im, m.tw - m.cap, 0, m.cap, m.th, len - cap + 4, -h / 2, cap, h);
+  ctx.restore();
+}
+function drawRampa(q, davanti) {
+  if (q.tipo === 'scivolo') drawTubo(q, davanti); else if (q.tipo === 'scala') drawScala(q, davanti);
 }
 function drawTiles() {
   if (LV[lvl].segreto) { drawGiardino(); return; }

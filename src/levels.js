@@ -84,11 +84,11 @@ const FORME = {
     posti: [[14, 3], [14, 21], [11, 12], [8, 3], [8, 21], [5, 12], [2, 8], [2, 16], [17, 12]], ragno: [13, 12],
     hint: 'Tutto scale mobili: scegli quella giusta!',
   },
-  // 3: scala, pianerottolo, scala fino in alto, e da li' un unico scivolo fino a terra
+  // 3: a sinistra scala, pianerottolo, scala fino in alto; a destra un unico scivolo fino a terra
   3: {
-    plat: [[12, 8, 9], [6, 14, 15], [9, 2, 4], [3, 9, 10]],
-    rampe: [['v', 16, 6, 23, 18], ['s', 8, 12, 4, 18], ['s', 14, 6, 10, 12]],
-    posti: [[11, 8], [8, 2], [5, 14], [2, 9], [17, 10], [8, 4], [17, 14], [2, 10], [17, 17]], ragno: [10, 3],
+    plat: [[12, 1, 2], [6, 11, 12], [12, 7, 8], [3, 8, 9]],
+    rampe: [['v', 13, 6, 23, 18], ['s', 3, 12, 11, 18], ['s', 11, 6, 3, 12]],
+    posti: [[11, 1], [5, 11], [11, 7], [2, 8], [17, 14], [17, 17], [17, 5], [11, 8], [2, 9]], ragno: [7, 11],
     hint: 'Sali le due scale e buttati sullo scivolo!',
   },
 };
@@ -96,7 +96,7 @@ LV.forEach((L, i) => {
   const q = (i % 10) + 1, F = FORME[q]; if (!F) return;
   const specchio = zoneOf(i) % 2 === 1, col = (c) => (specchio ? 25 - c : c), cella = (c) => (specchio ? 24 - c : c);
   L.plat = F.plat.map(([r, a, b]) => (specchio ? [r, 24 - b, 24 - a] : [r, a, b])); L.solid = [];
-  L.rampe = F.rampe.map(([t, xt, yt, xb, yb]) => ({ tipo: t === 's' ? 'scala' : 'scivolo', snella: true, xt: col(xt) * T, yt: yt * T, xb: col(xb) * T, yb: yb * T }));
+  L.rampe = F.rampe.map(([t, xt, yt, xb, yb]) => ({ tipo: t === 's' ? 'scala' : 'scivolo', xt: col(xt) * T, yt: yt * T, xb: col(xb) * T, yb: yb * T }));
   let n = 0;
   L.en = L.en.map(([t]) => { const [r, c] = t === 'p' ? F.ragno : F.posti[n++ % F.posti.length]; return [t, r, cella(c)]; });
   L.hint = F.hint;

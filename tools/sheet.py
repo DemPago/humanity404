@@ -345,30 +345,16 @@ def run_pezzi():
         righe.append("  nastro%d: { f: 'ch/nastro%d.webp', sx: %d, mz: %d, dx: %d }," % (z + 1, z + 1, parti[0].width, parti[1].width, parti[2].width))
     a, k = foglio('scale_zone.jpeg')
     for z, y in enumerate([0, 280, 555, 828, 1102]):
-        box = (340, y + 35, 800, y + 345)
-        im = pezzo(a, k, box, False)
-        lab, n = ndi.label(np.array(im.getchannel('A')) > 30); big = 1 + int(np.argmax(ndi.sum(np.ones(lab.shape), lab, range(1, n + 1))))
-        yy, xx = np.nonzero(lab == big); x0, y0 = xx.min(), yy.min()
-        solo = np.array(im); solo[..., 3] = np.where(lab == big, solo[..., 3], 0)
-        if z == 1: solo[..., 3] = np.where(solo[..., :3].min(axis=2) > 236, 0, solo[..., 3])   # bianco chiuso tra le catene
-        im = Image.fromarray(solo, 'RGBA').crop((x0, y0, xx.max() + 1, yy.max() + 1)); sc = 360 / im.width; im = scala_a(im, sc)
-        # la linea dei gradini, dal pianerottolo in alto alla pedana in basso
-        punto = lambda px, py: (round((px * k - box[0] * k - x0) * sc), round(((py + y) * k - box[1] * k - int(0) - y0) * sc))
-        t, b = punto(490, 150), punto(668, 283)
-        # pianerottoli accorciati: in gioco devono sporgere poco oltre la rampa
-        sin = scala_a(im.crop((0, 0, t[0], im.height)), 1).resize((round(t[0] * 0.4), im.height), Image.LANCZOS)
-        mez = im.crop((t[0], 0, b[0], im.height)); des = im.crop((b[0], 0, im.width, im.height)); des = des.resize((round(des.width * 0.4), im.height), Image.LANCZOS)
-        corta = Image.new('RGBA', (sin.width + mez.width + des.width, im.height))
-        x = 0
-        for q in (sin, mez, des): corta.alpha_composite(q, (x, 0)); x += q.width
-        im = corta; b = (sin.width + b[0] - t[0], b[1]); t = (sin.width, t[1])
-        salva(im, 'scala%d' % (z + 1))
-        arr = np.array(im); yy2, xx2 = np.mgrid[0:arr.shape[0], 0:arr.shape[1]]
-        linea = t[1] + (xx2 - t[0]) * (b[1] - t[1]) / (b[0] - t[0])
-        arr[..., 3] = np.where(yy2 > linea - 12, arr[..., 3], 0)   # davanti a chi sale: fiancata e corrimano vicino
-        salva(Image.fromarray(arr, 'RGBA'), 'scala%df' % (z + 1))
-        for suf in ('', 'f'):
-            righe.append("  scala%d%s: { f: 'ch/scala%d%s.webp', cols: 1, cw: %d, ch: %d, tx: %d, ty: %d, bx: %d, by: %d }," % (z + 1, suf, z + 1, suf, im.width, im.height, t[0], t[1], b[0], b[1]))
+        # la rampa di soli gradini (terza colonna): si raddrizza in orizzontale, poi in gioco si ruota e si ripete
+        im = np.array(pezzo(a, k, (1168, y + 75, 1458, y + 325), False))
+        lab, n = ndi.label(im[..., 3] > 30); big = 1 + int(np.argmax(ndi.sum(np.ones(lab.shape), lab, range(1, n + 1))))
+        im[..., 3] = np.where(lab == big, im[..., 3], 0)
+        yy, xx = np.nonzero(lab == big); v = np.linalg.eigh(np.cov(np.vstack([xx, yy])))[1][:, -1]
+        ang = np.degrees(np.arctan(v[1] / v[0]))
+        r = Image.fromarray(im, 'RGBA').rotate(ang, Image.BICUBIC, expand=True)
+        r = r.crop(r.getchannel('A').point(lambda p: 255 if p > 40 else 0).getbbox()); r = scala_a(r, 68 / r.height)
+        salva(r, 'scala%d' % (z + 1))
+        righe.append("  scala%d: { f: 'ch/scala%d.webp', tw: %d, th: %d, cap: %d }," % (z + 1, z + 1, r.width, r.height, round(r.width * 0.22)))
     a, k = foglio('modulari.jpeg')
     tubo = pezzo(a, k, (505, 905, 920, 1335)).rotate(-47.5, Image.BICUBIC, expand=True)
     tubo = tubo.crop(tubo.getchannel('A').point(lambda v: 255 if v > 40 else 0).getbbox())
