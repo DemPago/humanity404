@@ -81,7 +81,7 @@ function drawMenu() {
 // Riga sotto il quadro: gettoni rimasti, oppure cronometro del mondo.
 function drawModoHUD() {
   if (modo === 'arcade') return;
-  center(modo === 'coin' ? 'GETTONI ' + gettoni : fmt(tempoMondo) + ' · gettoni ' + gettoniMondo, LV[lvl].rain ? 68 : 46, 16, modo === 'coin' && gettoni <= 3 ? '#ff6a5a' : '#ffd23a');
+  center(modo === 'coin' ? 'GETTONI ' + gettoni : fmt(tempoMondo) + ' · gettoni ' + gettoniMondo, LV[lvl].rain ? 90 : 68, 16, modo === 'coin' && gettoni <= 3 ? '#ff6a5a' : '#ffd23a');
 }
 function drawTempoMondo(y) {
   const m = mondi[zoneOf(lvl)]; if (modo !== 'time' || !m) return;
