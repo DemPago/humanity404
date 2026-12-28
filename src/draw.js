@@ -204,7 +204,7 @@ function drawAnnuncio(tm) {
 }
 function drawMulti() {
   const m = fx.find((f) => f.k === 'multi'); if (!m || (state !== 'play' && state !== 'clear')) return;
-  const [nome, col] = MULTI[Math.min(m.n, 5) - 2], k = Math.min(1, (1.8 - m.life) / 0.15), size = Math.round((44 + 6 * Math.min(m.n, 5)) * (1.6 - 0.6 * k));
+  const [nome, col] = multiDi(m.n), k = Math.min(1, (1.8 - m.life) / 0.15), size = Math.round((44 + 6 * Math.min(m.n, 5)) * (1.6 - 0.6 * k));
   ctx.save(); ctx.globalAlpha = Math.min(1, m.life / 0.35); ctx.font = 'bold ' + size + 'px monospace'; ctx.textAlign = 'center';
   ctx.lineWidth = 8; ctx.strokeStyle = '#0a0618'; ctx.strokeText(nome, W / 2, 330); ctx.fillStyle = col; ctx.fillText(nome, W / 2, 330);
   center('x' + m.n, 368, 24, '#fff'); ctx.restore();

@@ -56,7 +56,7 @@ function rainStep(dt) {
   text(W / 2 - 60, camY + 70, 'ONDATA ' + rainN / R.wave + '/' + R.total / R.wave + '!', '#ff8a5a'); beep(200, 0.3, 'sawtooth', 0.05);
 }
 function updCam(dt) { const al = players.filter((p) => !p.out); if (!al.length) return; const my = al.reduce((a, p) => a + p.y, 0) / al.length, tgt = Math.max(0, Math.min(nr * T - H, my - H * 0.55)); camY += (tgt - camY) * Math.min(1, dt * 5); }
-function fxStep(dt) { fx.forEach((f) => { f.life -= dt; if (f.k === 'multi' && !f.detto && f.life < 1.45) { f.detto = true; annunciaVoce(MULTI[Math.min(f.n, 5) - 2][0]); } if (f.still) return; f.x += (f.vx || 0) * dt; f.y += f.vy * dt; if (f.k === 'p' || f.k === 'spr') f.vy += (f.k === 'p' ? 700 : 900) * dt; if (f.k === 'spr') f.rot += f.vr * dt; }); fx = fx.filter((f) => f.life > 0); }
+function fxStep(dt) { fx.forEach((f) => { f.life -= dt; if (f.k === 'multi' && !f.detto && f.life < 1.45) { f.detto = true; annunciaVoce(multiDi(f.n)[0]); } if (f.still) return; f.x += (f.vx || 0) * dt; f.y += f.vy * dt; if (f.k === 'p' || f.k === 'spr') f.vy += (f.k === 'p' ? 700 : 900) * dt; if (f.k === 'spr') f.rot += f.vr * dt; }); fx = fx.filter((f) => f.life > 0); }
 // Se si cambia finestra i tasti si considerano rilasciati e la partita va in pausa.
 addEventListener('blur', () => { for (const k in keys) keys[k] = false; if (state === 'play' || state === 'clear') paused = true; });
 let last = performance.now();

@@ -9,7 +9,13 @@ function killBot(e, by) {
   if (o) o.score += pts; if (o && !LV[lvl].bonus) serieOscura(o, e); text(e.x, e.y, '+' + pts, '#ffd23a'); pop(e.x + 12, e.y + 13, '#ff6a3a'); dropItem(e.x + 12, e.y + 13); if (by.st === 'roll') dropFood(e.x + e.w / 2, e.y + e.h / 2, by.chain); beep(220, 0.2, 'square', 0.05);
 }
 // Uccisioni multiple con un colpo solo (sfera lanciata o bomba): scritta grande e voce.
-const MULTI = [['DOPPIO CRASH!', '#5fe0ff'], ['TRIPLO BUG!', '#7dff8a'], ['BLACKOUT!', '#ffb02a'], ['ERRORE 404!', '#ff4a6a']];
+// ogni modalita' ha le sue: Arcade a tema robot, 20 Coin a tema monete, Time a tema velocita'
+const MULTI = {
+  arcade: [['DOPPIO CRASH!', '#5fe0ff'], ['TRIPLO BUG!', '#7dff8a'], ['BLACKOUT!', '#ffb02a'], ['ERRORE 404!', '#ff4a6a']],
+  coin: [['DOPPIO INCASSO!', '#cfe8ff'], ['TRIS D\'ORO!', '#ffd23a'], ['JACKPOT!', '#ffb02a'], ['BANCO SBANCATO!', '#ff4a6a']],
+  time: [['DOPPIO SPRINT!', '#8dffcf'], ['TRIPLO TURBO!', '#5fe0ff'], ['SUPERSONICO!', '#c58bff'], ['OLTRE IL TEMPO!', '#ff6ad5']],
+};
+const multiDi = (n) => (MULTI[modo] || MULTI.arcade)[Math.min(n, 5) - 2];
 function multi(n) { fx = fx.filter((f) => f.k !== 'multi'); fx.push({ k: 'multi', n, life: 1.8, still: true }); beep(300 + 120 * Math.min(n, 8), 0.2, 'sawtooth', 0.05); }
 // la voce parte quando la serie si e' fermata, cosi' dice solo l'ultimo nome
 function annunciaVoce(testo) {
