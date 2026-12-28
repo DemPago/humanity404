@@ -1,7 +1,7 @@
 'use strict';
 // HUMANITY 404 — protagonisti, comandi, bombe, oggetti e "Continua".
 // ---------- creazione ----------
-function mkPlayer(i) { return { idx: i, x: 0, y: 0, w: 20, h: 30, sa: 0, hold: null, hc: 0, vx: 0, vy: 0, face: i ? -1 : 1, ground: false, hp: 6, hum: false, dark: false, serie: 0, serieT: 0, score: 0, inv: 0, shotCd: 0, sjT: 0, sbT: 0, oneT: 0, imT: 0, bombs: 0, bomb: null, out: false, anim: 0, gift: 0, tpNext: TP_OGNI }; }
+function mkPlayer(i) { return { idx: i, x: 0, y: 0, w: 20, h: 30, sa: 0, hold: null, hc: 0, vx: 0, vy: 0, face: i ? -1 : 1, ground: false, hp: 6, tapGiu: 0, giuT: 0, hum: false, dark: false, serie: 0, serieT: 0, score: 0, inv: 0, shotCd: 0, sjT: 0, sbT: 0, oneT: 0, imT: 0, bombs: 0, bomb: null, out: false, anim: 0, gift: 0, tpNext: TP_OGNI }; }
 // Torri: tre checkpoint (righe delle piattaforme). Ognuno fa cadere un'ondata e diventa il punto di rientro.
 const CPS = [33, 24, 15];
 let cp = 0;
@@ -19,7 +19,7 @@ function input(p) {
     const want = t.st === 'ball' || t.st === 'door' ? 0 : 120;
     return { l: dx < -want - 6, r: dx > want + 6, j: dy < -40 && p.ground && Math.random() < 0.08, s: t.st === 'door' || (t.st === 'walk' && Math.abs(dy) < 30 && Math.abs(dx) < 240), t: true, u: true, b: p.bomb ? (nearestE(p) && Math.abs(nearestE(p).x - p.bomb.x) < 90 && Math.abs(nearestE(p).y - p.bomb.y) < 60) : (p.bombs > 0 && Math.random() < 0.02) };
   }
-  const k = CTRL[p.idx]; return { l: keys[k.l], r: keys[k.r], j: hit[k.j], s: keys[k.s], t: hit[k.s], u: hit[k.j], b: hit[k.b] };
+  const k = CTRL[p.idx]; return { l: keys[k.l], r: keys[k.r], j: hit[k.j], s: keys[k.s], t: hit[k.s], u: hit[k.j], d: hit[k.d], b: hit[k.b] };
 }
 
 // ---------- logica ----------
@@ -66,11 +66,24 @@ function zap(p) {
   shake = 0.5; beep(90, 0.6, 'sawtooth', 0.09); bolts = []; players.forEach((q) => { q.hold = null; });
   enemies.forEach((e) => { if (e.dead || e.t === 'boss' || e.t === 'c') return; burst(e.x + e.w / 2, e.y + e.h / 2, 60); killBot(e, { owner: p, chain: 0, vx: 0 }); });
 }
+// Si attraversano solo le piattaforme sottili (e le rampe): muri, blocchi pieni e ultimo piano reggono.
+function scendi(p) {
+  if (!p.rampa) {
+    const r = Math.floor((p.y + p.h + 1) / T);
+    if (r >= nr - 1) return false;
+    for (let c = Math.floor(p.x / T); c <= Math.floor((p.x + p.w - 0.01) / T); c++) if (tile(c, r) === '#') return false;
+  }
+  p.y += 2; p.vy = 120; p.ground = false; p.rampa = null; p.giuT = 0.25; beep(240, 0.1, 'triangle', 0.03);
+  return true;
+}
 function updPlayer(p, dt) {
   if (p.out) return; const I = input(p), sp = 165;
   p.inv = Math.max(0, p.inv - dt); p.sa -= dt; p.hc -= dt; p.shotCd -= dt; p.sjT -= dt; p.sbT -= dt; p.oneT -= dt; p.imT -= dt; p.serieT -= dt;
   p.vx = (I.r ? sp : 0) - (I.l ? sp : 0); if (I.r && !I.l) p.face = 1; if (I.l && !I.r) p.face = -1; if (p.vx) p.anim += dt * 12;
   if (I.j && p.ground) { p.vy = p.sjT > 0 ? -745 : -610; beep(330, 0.1, 'triangle', 0.03); }
+  // due volte giu' per scendere di un piano
+  p.tapGiu -= dt; p.giuT -= dt;
+  if (I.d) { if (p.tapGiu > 0 && p.ground && scendi(p)) p.tapGiu = 0; else p.tapGiu = 0.35; }
   p.vy = Math.min(p.vy + G * dt, 720); moveBody(p, dt);
   if (p.hold) { if (I.t && p.hc <= 0) throwBall(p); } else if (I.s && p.shotCd <= 0 && p.hum) { p.shotCd = 0.4; p.sa = 0.25; shots.push({ x: p.x + 11 + p.face * 30, y: p.y + 13, vx: p.face * 620, life: 0.45, lance: true, o: p }); beep(1180, 0.12, 'sawtooth', 0.04); } else if (I.s && p.shotCd <= 0) { p.shotCd = 0.26; p.sa = 0.22; shots.push({ x: p.x + 11 + p.face * 12, y: p.y + 13, vx: p.face * 470, life: p.sbT > 0 ? 0.65 : p.dark ? 0.55 : 0.3, big: p.sbT > 0, dark: p.dark, o: p }); beep(700, 0.07, 'square', 0.03); }
   if (I.b) { if (p.bomb) detonate(p.bomb, p); else if (p.bombs > 0) { p.bombs--; p.bomb = { x: p.x + 2, y: p.y + 14, w: 16, h: 16, vx: 0, vy: 0, t: 0, o: p }; bombsL.push(p.bomb); beep(300, 0.1, 'triangle', 0.05); } }

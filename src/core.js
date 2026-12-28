@@ -6,7 +6,7 @@ const Q = new URLSearchParams(location.search);
 const keys = {}, hit = {};
 addEventListener('keydown', (e) => { if (e.code.startsWith('Arrow') || e.code === 'Space') e.preventDefault(); if (!keys[e.code]) hit[e.code] = true; keys[e.code] = true; });
 addEventListener('keyup', (e) => { keys[e.code] = false; });
-const CTRL = [{ l: 'ArrowLeft', r: 'ArrowRight', j: 'ArrowUp', s: 'Space', b: 'KeyC' }, { l: 'KeyA', r: 'KeyD', j: 'KeyW', s: 'KeyF', b: 'KeyS' }];
+const CTRL = [{ l: 'ArrowLeft', r: 'ArrowRight', j: 'ArrowUp', d: 'ArrowDown', s: 'Space', b: 'KeyC' }, { l: 'KeyA', r: 'KeyD', j: 'KeyW', d: 'KeyS', s: 'KeyF', b: 'KeyG' }];
 const rnd = (a, b) => a + Math.random() * (b - a);
 const IMG = {}; for (const k in window.SP) { const im = new Image(); im.src = 'assets/' + SP[k].f + '?v=43'; IMG[k] = im; }
 // disegna il frame f dello sheet 'key': piedi in (cx,fy), altezza di riferimento th; flip orizzontale, rotazione attorno al perno piv
@@ -55,7 +55,7 @@ function moveBody(b, dt) {
   if (b.vy > 0) { const row = Math.floor((b.y + b.h) / T); for (let c = l; c <= r2; c++) { const t = tile(c, row); if (t === '#' || (t === '=' && py + b.h <= row * T + 0.5)) { b.y = row * T - b.h; b.vy = 0; b.ground = true; break; } } }
   else if (b.vy < 0) { const row = Math.floor(b.y / T); for (let c = l; c <= r2; c++) if (tile(c, row) === '#') { b.y = (row + 1) * T; b.vy = 0; break; } }
   b.rampa = null;
-  if (b.vy >= 0) for (const q of rampe) {
+  if (b.vy >= 0 && !(b.giuT > 0)) for (const q of rampe) {
     const cx = b.x + b.w / 2; if (!sopra(q, cx)) continue;
     const y = rampY(q, cx), prima = rampY(q, Math.max(Math.min(q.xt, q.xb), Math.min(Math.max(q.xt, q.xb), cx0)));
     if (piedi0 <= prima + 4 && b.y + b.h >= y - (su === q ? 12 : 0)) { b.y = y - b.h; b.vy = 0; b.ground = true; b.rampa = q; break; }
