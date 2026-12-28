@@ -52,29 +52,22 @@ function drawNastro(q, im, m, t) {
   ctx.drawImage(im, 0, 0, m.sx, 56, 0, 0, sx, h); ctx.drawImage(im, m.sx + m.mz, 0, m.dx, 56, sx + dentro, 0, dx, h);
   ctx.restore();
 }
-// La pedana che cede e' disegnata con la piattaforma del mondo, identica alle altre: si scopre solo salendoci.
-const casellaFriabile = (r, c) => pedane.some((q) => q.tipo === 'friabile' && q.r === r && c >= q.a && c <= q.b);
+// La pedana che cede, finche' e' intatta, fa tutt'uno con la piattaforma: la disegna drawTiles insieme al resto.
+// Solo quando si crepa o crolla quelle caselle diventano sue.
+const casellaFriabile = (r, c) => pedane.some((q) => q.tipo === 'friabile' && q.t != null && q.r === r && c >= q.a && c <= q.b);
 // Crepa e crollo usano i disegni delle trappole (1 incrinata, 2 spaccata, 3 crollo, 4 monconi).
 function drawFriabile(q, t) {
   const y = q.r * T, z = zoneOf(lvl), intera = () => drawPlat(q.a * T, y, (q.b - q.a + 1) * T, z);
-  if (q.via ? q.via < 0.4 : q.t == null) { ctx.globalAlpha = q.via ? 1 - q.via / 0.4 : 1; intera(); ctx.globalAlpha = 1; return; }
+  if (!q.via && q.t == null) return;   // intatta: e' gia' disegnata
+  if (q.via && q.via < 0.4) { ctx.globalAlpha = 1 - q.via / 0.4; intera(); ctx.globalAlpha = 1; return; }   // ritorna
   if (!trappolaPronta()) { if (!q.via) intera(); return; }
   for (const [c, passo] of moduli(q.a, q.b)) disegnaModulo(c, q.r, passo, q, t);
 }
-// Torri: ogni piattaforma e' fatta di moduli uguali (le strette di tre), e il terzo che cede e' uno di quelli:
-// finche' non ci si sale non si distingue dagli altri.
 const trappolaPronta = () => { const im = IMG['trap' + (zoneOf(lvl) + 1)]; return im && im.complete && im.naturalWidth > 0; };
+// il pezzo che si rompe, diviso in moduli di circa tre caselle
 function moduli(a, b) {
-  const lun = b - a + 1, n = lun <= 9 ? 3 : Math.round(lun / 3), passo = lun / n;
+  const lun = b - a + 1, n = Math.max(1, Math.round(lun / 3)), passo = lun / n;
   return Array.from({ length: n }, (_, i) => [a + i * passo, passo]);
-}
-function drawTrappole(t) {
-  for (const [r, a, b] of LV[lvl].plat) {
-    if (r * T < camY - 3 * T || r * T > camY + H + T) continue;
-    for (const [c, passo] of moduli(a, b)) {
-      disegnaModulo(c, r, passo, pedane.find((p) => p.tipo === 'friabile' && p.r === r && Math.abs(p.a - c) < 0.5), t);
-    }
-  }
 }
 // un modulo dei disegni delle trappole, nello stato in cui si trova la pedana q (senza q: integro)
 function disegnaModulo(c, r, passo, q, t) {
@@ -95,8 +88,6 @@ function drawPedane() {
       const k = ((t * NASTRO_V * q.dir) % 24 + 24) % 24;
       for (let i = -24; i < w + 24; i += 24) poly('#ffd23a', [[x + i + k - 5 * q.dir, y - 2], [x + i + k + 4 * q.dir, y + 3.5], [x + i + k - 5 * q.dir, y + 9], [x + i + k - 1 * q.dir, y + 3.5]]);
       ctx.restore(); for (const cx of [x + 5, x + w - 5]) { disc(cx, y + 4, 7, '#8a93ad'); disc(cx, y + 4, 2.5, '#2a2f42'); }
-    } else if (q.tipo === 'friabile' && LV[lvl].pedane && trappolaPronta()) {
-      continue;   // nelle torri la disegna drawTrappole, insieme alle pedane sane
     } else if (q.tipo === 'friabile') {
       drawFriabile(q, t);
     } else if (IMG['molla' + (zoneOf(lvl) + 1)].naturalWidth) {   // trampolino del mondo: fermo, schiacciato, lancio, ritorno
