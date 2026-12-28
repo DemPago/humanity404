@@ -28,7 +28,7 @@ for (const f of files) vm.runInContext(fs.readFileSync(path.join(root, f), 'utf8
 
 const report = vm.runInContext(`(() => {
   const out = { levels: LV.length, bonus: 0, clear: 0 };
-  const snap = () => [state, lvl, players.map((p) => [p.x, p.y, p.lives, p.score, p.out]), enemies.map((e) => [e.t, e.x, e.y, e.hp, e.st]), bolts.length, items.length];
+  const snap = () => [state, lvl, players.map((p) => [p.x, p.y, p.hp, p.score, p.out]), enemies.map((e) => [e.t, e.x, e.y, e.hp, e.st]), bolts.length, items.length];
   for (let n = 0; n < LV.length; n++) {
     newGame(n % 2 ? 2 : 1, n);
     for (let f = 0; f < 1500; f++) {

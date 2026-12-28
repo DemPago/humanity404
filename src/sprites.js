@@ -1,5 +1,11 @@
 // generato da tools/sheet.py
 window.SP = {
+  dadam1: { f: 'ch/dadam1.webp', cols: 8, cw: 130, ch: 121, base: 115, refH: 108 },
+  dadam2: { f: 'ch/dadam2.webp', cols: 8, cw: 124, ch: 134, base: 128, refH: 106 },
+  dadam3: { f: 'ch/dadam3.webp', cols: 8, cw: 152, ch: 128, base: 122, refH: 110 },
+  dsal1: { f: 'ch/dsal1.webp', cols: 8, cw: 136, ch: 126, base: 120, refH: 113 },
+  dsal2: { f: 'ch/dsal2.webp', cols: 8, cw: 132, ch: 133, base: 127, refH: 108 },
+  dsal3: { f: 'ch/dsal3.webp', cols: 8, cw: 132, ch: 125, base: 119, refH: 112 },
   cont: { f: 'ch/cont.webp', cols: 6, cw: 250, ch: 469, base: 463, refH: 459 },
   forg1: { f: 'ch/forg1.webp', cols: 8, cw: 150, ch: 155, base: 148, refH: 125 },
   forg2: { f: 'ch/forg2.webp', cols: 8, cw: 170, ch: 180, base: 166, refH: 122 },

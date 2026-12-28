@@ -15,7 +15,9 @@ Gioca: https://dempago.github.io/humanity404/
 - In ogni zona il quadro 2 ha una scala mobile e il quadro 3 uno scivolo.
 - Il bonus stage esce una volta per mondo, con il pugno lasciato da un nemico.
 - Bonus stage: se elimini tutti esci con tutti i poteri, se vieni colpito esci senza. Ha la sua musica, una bossanova.
-- Finite le vite: conto alla rovescia di 9 secondi, premi 1 (Adam) o 2 (Salomon) per continuare.
+- 3 cuori: un colpo a distanza toglie mezzo cuore, un contatto uno intero.
+- Cinque nemici di fila fanno cadere il cuore nero: chi lo raccoglie diventa principe oscuro (sfere di oscurità che intrappolano in un colpo, ma ogni colpo subìto vale un cuore intero) finché non finisce i cuori.
+- Finiti i cuori: conto alla rovescia di 9 secondi, premi 1 (Adam) o 2 (Salomon) per continuare.
 - 5 zone x 10 quadri (X-1…X-10): 6 normali, mini-boss, zombie, torre con porta, tre piani, boss.
 
 Struttura: in `src/` script semplici caricati in ordine da `index.html` (`core`, `levels`, `players`, `enemies`, `bosses`, `bonus`, `teleport`, `draw`, `music`, `main`), `src/sprites.js` (generato), `tools/sheet.py` (ritaglia i fogli sprite in `assets/`), fogli originali in `sprite-progetti/` (non versionati).

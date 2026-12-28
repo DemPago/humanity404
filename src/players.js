@@ -1,7 +1,7 @@
 'use strict';
 // HUMANITY 404 — protagonisti, comandi, bombe, oggetti e "Continua".
 // ---------- creazione ----------
-function mkPlayer(i) { return { idx: i, x: 0, y: 0, w: 20, h: 30, sa: 0, hold: null, hc: 0, vx: 0, vy: 0, face: i ? -1 : 1, ground: false, lives: 3, score: 0, inv: 0, shotCd: 0, sjT: 0, sbT: 0, oneT: 0, imT: 0, bombs: 0, bomb: null, out: false, anim: 0, gift: 0, tpNext: TP_OGNI }; }
+function mkPlayer(i) { return { idx: i, x: 0, y: 0, w: 20, h: 30, sa: 0, hold: null, hc: 0, vx: 0, vy: 0, face: i ? -1 : 1, ground: false, hp: 6, dark: false, serie: 0, serieT: 0, score: 0, inv: 0, shotCd: 0, sjT: 0, sbT: 0, oneT: 0, imT: 0, bombs: 0, bomb: null, out: false, anim: 0, gift: 0, tpNext: TP_OGNI }; }
 // Torri: tre checkpoint (righe delle piattaforme). Ognuno fa cadere un'ondata e diventa il punto di rientro.
 const CPS = [33, 24, 15];
 let cp = 0;
@@ -23,9 +23,20 @@ function input(p) {
 }
 
 // ---------- logica ----------
-function hurt(p) {
-  if (p.inv > 0 || p.imT > 0 || p.out) return; if (bonus) { bonus.end = 'COLPITO!'; bonus.hit.push(p); return; } if (p.hold) { p.hold.st = 'ball'; p.hold.vy = -200; p.hold = null; } ghost(p.idx ? 'salomon' : 'adam', 10, p.x + 10, p.y + 30, 46, -p.face * 120, p.face); p.lives--; shake = 0.25; beep(120, 0.4, 'sawtooth', 0.06); pop(p.x + 11, p.y + 14, '#7cf');
-  if (p.lives <= 0) { p.out = true; p.cont = 9; return; } spawn(p); p.sjT = p.sbT = p.oneT = 0;
+// dmg e' in mezzi cuori: 1 = colpo a distanza, 2 = contatto. Da principe oscuro ogni colpo vale un cuore intero.
+function hurt(p, dmg) {
+  if (p.inv > 0 || p.imT > 0 || p.out) return; if (bonus) { bonus.end = 'COLPITO!'; bonus.hit.push(p); return; } if (p.hold) { p.hold.st = 'ball'; p.hold.vy = -200; p.hold = null; } p.hp -= p.dark ? 2 : dmg; p.serie = p.serieT = 0; p.inv = 2; shake = 0.25; beep(120, 0.4, 'sawtooth', 0.06); pop(p.x + 11, p.y + 14, '#7cf');
+  if (p.hp > 0) return;
+  const d = p.dark ? (p.idx ? 'dsal2' : 'dadam2') : null;
+  ghost(d || (p.idx ? 'salomon' : 'adam'), d ? 6 : 10, p.x + 10, p.y + 30, 46, -p.face * 120, p.face);
+  p.hp = 0; p.out = true; p.cont = 9; p.dark = false; p.sjT = p.sbT = p.oneT = 0;
+}
+// Cinque nemici di fila (a pochi secondi l'uno dall'altro, senza farsi colpire) fanno cadere il cuore nero: chi lo raccoglie
+// diventa principe oscuro finche' non finisce i cuori.
+function serieOscura(p, e) {
+  p.serie = p.serieT > 0 ? p.serie + 1 : 1; p.serieT = 6;
+  if (p.serie < 5 || p.dark || items.some((i) => i.t === 'dk' && !i.dead)) return;
+  p.serie = 0; items.push({ t: 'dk', x: e.x + e.w / 2 - 9, y: e.y + e.h / 2 - 9, w: 18, h: 18, vx: 0, vy: -260, life: 8 }); text(e.x - 10, e.y - 20, '5 DI FILA!', '#c08bff');
 }
 function detonate(b, p) {
   if (b.dead) return; b.dead = true; if (p) p.bomb = null; const cx = b.x + 8, cy = b.y + 8, R = 105, by = { owner: p, chain: 0, vx: 0 };
@@ -57,25 +68,25 @@ function zap(p) {
 }
 function updPlayer(p, dt) {
   if (p.out) return; const I = input(p), sp = 165;
-  p.inv = Math.max(0, p.inv - dt); p.sa -= dt; p.hc -= dt; p.shotCd -= dt; p.sjT -= dt; p.sbT -= dt; p.oneT -= dt; p.imT -= dt;
+  p.inv = Math.max(0, p.inv - dt); p.sa -= dt; p.hc -= dt; p.shotCd -= dt; p.sjT -= dt; p.sbT -= dt; p.oneT -= dt; p.imT -= dt; p.serieT -= dt;
   p.vx = (I.r ? sp : 0) - (I.l ? sp : 0); if (I.r && !I.l) p.face = 1; if (I.l && !I.r) p.face = -1; if (p.vx) p.anim += dt * 12;
   if (I.j && p.ground) { p.vy = p.sjT > 0 ? -745 : -610; beep(330, 0.1, 'triangle', 0.03); }
   p.vy = Math.min(p.vy + G * dt, 720); moveBody(p, dt);
-  if (p.hold) { if (I.t && p.hc <= 0) throwBall(p); } else if (I.s && p.shotCd <= 0) { p.shotCd = 0.26; p.sa = 0.22; shots.push({ x: p.x + 11 + p.face * 12, y: p.y + 13, vx: p.face * 470, life: p.sbT > 0 ? 0.65 : 0.3, big: p.sbT > 0, o: p }); beep(700, 0.07, 'square', 0.03); }
+  if (p.hold) { if (I.t && p.hc <= 0) throwBall(p); } else if (I.s && p.shotCd <= 0) { p.shotCd = 0.26; p.sa = 0.22; shots.push({ x: p.x + 11 + p.face * 12, y: p.y + 13, vx: p.face * 470, life: p.sbT > 0 ? 0.65 : p.dark ? 0.55 : 0.3, big: p.sbT > 0, dark: p.dark, o: p }); beep(700, 0.07, 'square', 0.03); }
   if (I.b) { if (p.bomb) detonate(p.bomb, p); else if (p.bombs > 0) { p.bombs--; p.bomb = { x: p.x + 2, y: p.y + 14, w: 16, h: 16, vx: 0, vy: 0, t: 0, o: p }; bombsL.push(p.bomb); beep(300, 0.1, 'triangle', 0.05); } }
   enemies.forEach((e) => {
     if (e.dead || !ov(p, e)) return;
     if (e.st === 'ball') { if (!p.hold) { e.st = 'held'; e.owner = p; p.hold = e; p.hc = 0.25; beep(520, 0.1, 'triangle', 0.05); } }
-    else if (e.st === 'walk' && e.act !== 'stun' && !e.ch && ov(p, e, 4)) hurt(p);
+    else if (e.st === 'walk' && e.act !== 'stun' && !e.ch && ov(p, e, 4)) hurt(p, 2);
   });
   if (door && I.u && state === 'play' && ov(p, door)) { state = 'clear'; timer = 2.2; players.forEach((q) => { q.score += 1000; }); beep(660, 0.4, 'triangle', 0.06); }
-  items.forEach((it) => { if (it.dead || !ov(p, it)) return; it.dead = true; if (it.t === 'food') { p.score += it.pts; if (it.gift) p.gift += it.pts; text(p.x - 10, p.y - 10, '+' + it.pts, '#ffd23a'); beep(1040, 0.12, 'triangle', 0.05); return; } if (it.t === 'sj') p.sjT = 15; if (it.t === 'sb') p.sbT = 15; if (it.t === 'bm') p.bombs = Math.min(3, p.bombs + 2); if (it.t === 'im') p.imT = 20; if (it.t === 'mr') p.oneT = 12; if (it.t === 'zp') zap(p); if (it.t === 'pg') wantBonus = p; if (it.t === 'life') p.lives = Math.min(5, p.lives + 1); p.score += 50; beep(880, 0.15, 'triangle', 0.05); text(p.x - 20, p.y - 10, { sj: 'SUPER SALTO', sb: 'SUPER PALLA', bm: 'BOMBE', im: 'IMMORTALE 20s', life: '+1 VITA', mr: 'UN SOLO COLPO', zp: 'FULMINE!', pg: 'BONUS STAGE!' }[it.t], '#7cf'); });
+  items.forEach((it) => { if (it.dead || !ov(p, it)) return; it.dead = true; if (it.t === 'food') { p.score += it.pts; if (it.gift) p.gift += it.pts; text(p.x - 10, p.y - 10, '+' + it.pts, '#ffd23a'); beep(1040, 0.12, 'triangle', 0.05); return; } if (it.t === 'sj') p.sjT = 15; if (it.t === 'sb') p.sbT = 15; if (it.t === 'bm') p.bombs = Math.min(3, p.bombs + 2); if (it.t === 'im') p.imT = 20; if (it.t === 'mr') p.oneT = 12; if (it.t === 'zp') zap(p); if (it.t === 'pg') wantBonus = p; if (it.t === 'life') p.hp = Math.min(10, p.hp + 2); if (it.t === 'dk') p.dark = true; p.score += 50; beep(880, 0.15, 'triangle', 0.05); text(p.x - 20, p.y - 10, { sj: 'SUPER SALTO', sb: 'SUPER PALLA', bm: 'BOMBE', im: 'IMMORTALE 20s', life: '+1 CUORE', dk: 'PRINCIPE OSCURO!', mr: 'UN SOLO COLPO', zp: 'FULMINE!', pg: 'BONUS STAGE!' }[it.t], '#7cf'); });
 }
 // Continua da sala giochi: chi ha finito le vite ha 9 secondi per premere il proprio numero (1 o 2).
 function contStep(dt) {
   players.forEach((p) => {
     if (!p.out || !(p.cont > 0)) return;
     p.cont -= dt;
-    if (hit['Digit' + (p.idx + 1)] || hit['Numpad' + (p.idx + 1)]) { p.out = false; p.cont = 0; p.lives = 3; p.sjT = p.sbT = p.oneT = 0; spawn(p); beep(660, 0.3, 'triangle', 0.06); }
+    if (hit['Digit' + (p.idx + 1)] || hit['Numpad' + (p.idx + 1)]) { p.out = false; p.cont = 0; p.hp = 6; p.sjT = p.sbT = p.oneT = 0; spawn(p); beep(660, 0.3, 'triangle', 0.06); }
   });
 }
