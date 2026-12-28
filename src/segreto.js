@@ -26,18 +26,19 @@ const letteraDi = (n) => (zoneOf(n) === 0 && [1, 3, 5, 7].includes(n % 10) && !L
 function letteraDovuta() { const k = letteraDi(lvl); return k >= 0 && !lettere[k] && !items.some((i) => i.t === 'let' && !i.dead) ? k : -1; }
 
 // ---------- i tre del giardino ----------
-function preparaVicino(e) { e.vicino = true; if (e.t === 'vic') { e.w = 44; e.h = 92; e.hp = e.maxHp = 60; } else { e.w = 30; e.h = 44; e.hp = e.maxHp = 14; } return e; }
+function preparaVicino(e) { e.vicino = true; if (e.t === 'vic') { e.w = 60; e.h = 110; e.hp = e.maxHp = 60; } else { e.w = 30; e.h = 44; e.hp = e.maxHp = 14; } return e; }
 function mkVicino(t, r, c) { const e = preparaVicino(mkEnemy(t, r, c)); e.x = c * T + (T - e.w) / 2; e.y = (r + 1) * T - e.h; return e; }
 function colpisciVicino(e, danno, o) {
   if (e.dead) return; e.hp -= danno; e.flash = 0.12; if (e.hp > 0) return;
   e.dead = true; const vic = e.t === 'vic';
-  fx.push({ k: 'spr', key: e.t, f: vic ? 23 : 7, x: e.x + e.w / 2, y: e.y + e.h, th: vic ? 104 : 56, vx: 0, vy: 0, rot: 0, vr: 0, face: e.dir < 0, life: 2.5, still: true });
+  fx.push({ k: 'spr', key: e.t, f: vic ? 23 : 7, x: e.x + e.w / 2, y: e.y + e.h, th: vic ? 150 : 56, vx: 0, vy: 0, rot: 0, vr: 0, face: e.dir < 0, life: 2.5, still: true });
   if (o) o.score += vic ? 10000 : 1500; for (let i = 0; i < (vic ? 6 : 2); i++) pop(e.x + rnd(0, e.w), e.y + rnd(0, e.h), '#ffd23a'); beep(vic ? 80 : 200, 0.6, 'sawtooth', 0.07);
   if (vic) { bolts = []; enemies.forEach((x) => { x.dead = true; }); items.push({ t: 'life', x: e.x + 12, y: e.y + 20, w: 18, h: 18, vx: 0, vy: -250, life: 12 }); }
 }
 function updVicino(e, dt, near) {
   const cx = e.x + e.w / 2, gemello = e.t !== 'vic';
-  if (e.act === 'stun') { e.actT -= dt; e.vx = 0; moveBody(e, dt); if (e.actT <= 0) { e.act = null; e.cd = 1; } return; }
+  if (e.act === 'stun') { e.lancio = 0; e.actT -= dt; e.vx = 0; moveBody(e, dt); if (e.actT <= 0) { e.act = null; e.cd = 1; } return; }
+  if (!gemello && !e.act && lanciaStep(e, dt)) return;
   if (e.act === 'carica') {   // Perbene: parte con la tagliasiepi, al muro resta stordito
     e.actT -= dt; e.vx = e.actT > 0.9 ? 0 : e.dir * 270; moveBody(e, dt);
     if (e.hitX || e.actT <= 0) { e.act = 'stun'; e.actT = 1.3; shake = 0.25; }
@@ -47,7 +48,7 @@ function updVicino(e, dt, near) {
     e.actT -= dt; e.vx = 0; moveBody(e, dt);
     if (e.actT < 0.3 && !e.did && near) {
       e.did = true; const d = near.x > cx ? 1 : -1, dist = Math.abs(near.x - cx);
-      if (e.t === 'vic') for (const k of [0.7, 1, 1.3]) bolts.push({ x: cx + d * 24, y: e.y + 30, vx: d * Math.max(90, dist * 1.1) * k, vy: -460, g: 900, k: 'torta', life: 3 });
+      if (e.t === 'vic') for (const k of [0.7, 1, 1.3]) bolts.push({ x: cx + d * 36, y: e.y + e.h - 70, vx: d * Math.max(90, dist * 1.1) * k, vy: -460, g: 900, k: 'torta', life: 3 });
       else if (e.t === 'din') bolts.push({ x: cx + d * 14, y: e.y + 14, vx: d * Math.max(80, dist), vy: -380, g: 900, k: 'cubo', life: 3 });
       else { const a = Math.atan2(near.y + 10 - (e.y + 14), near.x - cx); bolts.push({ x: cx, y: e.y + 14, vx: Math.cos(a) * 280, vy: Math.sin(a) * 280, k: 'sasso', life: 2.5 }); }
       beep(e.t === 'don' ? 500 : 260, 0.15, 'square', 0.05);
@@ -62,14 +63,11 @@ function updVicino(e, dt, near) {
     if (!gemello && e.mossa % 2 === 0) { e.act = 'carica'; e.actT = 2.2; beep(120, 0.8, 'sawtooth', 0.06); } else { e.act = 'lancio'; e.actT = 0.7; }
   }
 }
-// Mister Perbene saluta all'inizio. Ogni tanto arrivano dei piccoli robot da lanciare.
-function segretoStep(dt) {
+// Mister Perbene saluta all'inizio. I robottini li lancia lui.
+function segretoStep() {
   if (!LV[lvl].segreto) return;
   const L = originale, v = enemies.find((e) => e.t === 'vic');
   if (!L.entrato && v) { L.entrato = true; v.cd = 3; text(v.x - 40, v.y - 12, 'CIAO, VICINO!', '#ffd23a'); beep(330, 0.5, 'triangle', 0.07); }
-  if (!enemies.length || enemies.some((e) => !e.vicino)) return;
-  L.attesa = (L.attesa == null ? 6 : L.attesa) - dt;
-  if (L.attesa <= 0) { L.attesa = 10; for (const c of [2, 22]) { const b = mkEnemy(ZT[0].W[0], 11, c); enemies.push(b); burst(b.x + 12, b.y + 14, 30); } }
 }
 // ---------- disegno ----------
 function drawVicino(e, tm, cx, fy, flip) {
@@ -79,7 +77,7 @@ function drawVicino(e, tm, cx, fy, flip) {
   else if (e.act === 'lancio') f = vic ? (e.actT > 0.45 ? 12 : e.actT > 0.3 ? 13 : 14) : e.actT > 0.3 ? 4 : 5;
   else if (e.act === 'stun') f = vic ? 20 : 6;
   if (e.flash > 0.05) ctx.globalAlpha = 0.65;
-  spr(e.t, f, cx, fy, vic ? 104 : 56, flip); ctx.globalAlpha = 1;
+  spr(e.t, f, cx, fy, vic ? 150 : 56, flip); ctx.globalAlpha = 1;
   if (!vic) { ctx.fillStyle = '#300'; ctx.fillRect(cx - 16, e.y - 16, 32, 4); ctx.fillStyle = '#f55'; ctx.fillRect(cx - 16, e.y - 16, 32 * Math.max(0, e.hp) / e.maxHp, 4); }
 }
 // tavola del giardino con la siepe sopra, orizzontale o in pendenza

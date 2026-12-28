@@ -309,6 +309,15 @@ def run_segreto():
             run_celle('din', 'gemelli.jpeg', [(250, 750)], [0, 420, 725, 1030, 1270, 1580, 1925, 2180, 2576]),
             run_celle('don', 'gemelli.jpeg', [(950, 1420)], [0, 420, 725, 1030, 1270, 1580, 1915, 2180, 2576])]
 
+def run_rosse():
+    """Le sfere di Salomon: lo stesso foglio degli effetti, virato in rosso."""
+    im = Image.open(os.path.join(ROOT, 'assets', 'ch', 'fx.webp')).convert('RGBA')
+    h, s, v = im.convert('RGB').convert('HSV').split()
+    rosso = Image.merge('HSV', (h.point(lambda x: 253), s.point(lambda x: min(255, int(x * 1.35))), v)).convert('RGBA')
+    rosso.putalpha(im.getchannel('A'))
+    rosso.save(os.path.join(ROOT, 'assets', 'ch', 'fxr.webp'), quality=90, method=6)
+    return "  fxr: { f: 'ch/fxr.webp', cols: 5, cw: 188, ch: 183, base: 177, refH: 143 },"
+
 def run_food():
     """Piatti: hanno parti molto chiare (pasta, panna), quindi serve una soglia dello sfondo piu' severa."""
     global THR
@@ -336,7 +345,7 @@ def run_bonus():
     return out
 
 if __name__ == '__main__':
-    meta = [run(*s) for s in SHEETS] + [run_auto(*s) for s in AUTO] + run_bonus() + run_food() + run_cerbero() + run_bosses() + run_continua() + run_oscuri() + run_rampe() + run_humanity() + run_segreto()
+    meta = [run(*s) for s in SHEETS] + [run_auto(*s) for s in AUTO] + run_bonus() + run_food() + run_cerbero() + run_bosses() + run_continua() + run_oscuri() + run_rampe() + run_humanity() + run_segreto() + [run_rosse()]
     for i in range(1, 6):  # sfondi: 1280x720 webp
         Image.open(os.path.join(ROOT, 'sprite-progetti', 'bg%d.jpeg' % i)).convert('RGB').resize((1280, 720), Image.LANCZOS).save(os.path.join(ROOT, 'assets', 'bg', 'z%d.webp' % i), quality=82, method=6)
     open(os.path.join(ROOT, 'src', 'sprites.js'), 'w').write("// generato da tools/sheet.py\nwindow.SP = {\n" + "\n".join(meta) + "\n};\n")

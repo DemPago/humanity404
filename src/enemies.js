@@ -1,7 +1,7 @@
 'use strict';
 // HUMANITY 404 — nemici, mini-boss, boss e loro sprite.
 function mkEnemy(t, r, c) {
-  const S = { boss: [100, 100], c: [42, 64], p: [34, 20], a: [28, 34], d: [30, 26], j: [24, 28], f: [28, 34], m: [34, 36], n: [36, 22], k: [26, 34], r: [40, 22], t: [26, 42], y: [30, 28], g: [30, 32], h: [24, 36], v: [28, 30], x: [26, 36], q: [30, 28] }[t] || [24, 30], w = S[0], h = S[1], hp = t === 'boss' ? 50 : t === 'c' ? 26 : 1;
+  const S = { boss: [100, 100], c: [62, 90], p: [34, 20], a: [28, 34], d: [30, 26], j: [24, 28], f: [28, 34], m: [34, 36], n: [36, 22], k: [26, 34], r: [40, 22], t: [26, 42], y: [30, 28], g: [30, 32], h: [24, 36], v: [28, 30], x: [26, 36], q: [30, 28] }[t] || [24, 30], w = S[0], h = S[1], hp = t === 'boss' ? 50 : t === 'c' ? 26 : 1;
   return { t, x: c * T + (T - w) / 2, y: t === 'p' ? r * T : (r + 1) * T - h, w, h, vx: 0, vy: 0, dir: Math.random() < 0.5 ? -1 : 1, st: 'walk', ch: 0, chT: 0, ballT: 0, cd: rnd(1, 2.5), bounce: 0, sf: 0, hp, maxHp: hp, flash: 0, ground: false, chain: 0, owner: null, t0: Math.random() * 9, spawnCd: 5, hang: t === 'p', act: null, actT: 0, dv: 0 };
 }
 function killBot(e, by) {
@@ -14,12 +14,34 @@ function shotHit(e, s) {
   if (e.t === 'boss') { e.hp--; e.flash = 0.1; if (e.hp <= 0) bossDown(e, s.o); return; }
   if (e.t === 'c') { e.hp -= s.big ? 3 : 2; e.flash = 0.1; if (e.hp <= 0) capoDown(e, s.o); return; }
   if (e.t === 'a' && e.st === 'walk' && s.vx * e.dir < 0) { pop(s.x, s.y, '#9cf'); beep(900, 0.05, 'square', 0.03); return; }
-  if (e.st !== 'walk') return; e.ch++; e.chT = 3; e.flash = 0.12; beep(500 + e.ch * 120, 0.08, 'triangle', 0.05);
+  if (e.st !== 'walk') return; e.chi = s.o; e.ch++; e.chT = 3; e.flash = 0.12; beep(500 + e.ch * 120, 0.08, 'triangle', 0.05);
   if (s.o.oneT > 0 || s.dark || e.ch >= (e.t === 't' ? 4 : 3) - (s.o.sbT > 0 ? 1 : 0)) { e.st = 'ball'; e.ballT = 7; e.vx = 0; e.owner = s.o; }
 }
 const MK = ['capo', 'm2', 'm3', 'm4', 'm5'];
-function capoDown(e, o) { e.dead = true; enemies.forEach((x) => { if (x !== e && !x.dead) { x.dead = true; burst(x.x + 12, x.y + 14, 30); } }); fx.push({ k: 'spr', key: MK[zoneOf(lvl)], f: 7, x: e.x + e.w / 2, y: e.y + e.h, th: 72, vx: 0, vy: 0, rot: 0, vr: 0, face: false, life: 2.5, still: true, }); o.score += 2000; burst(e.x + 20, e.y + 30, 90); for (let i = 0; i < 5; i++) pop(e.x + rnd(0, e.w), e.y + rnd(0, e.h), '#ffd23a'); items.push({ t: 'life', x: e.x + 12, y: e.y + 20, w: 18, h: 18, vx: 0, vy: -250, life: 12 }); beep(100, 0.6, 'sawtooth', 0.07); }
+function capoDown(e, o) { e.dead = true; enemies.forEach((x) => { if (x !== e && !x.dead) { x.dead = true; burst(x.x + 12, x.y + 14, 30); } }); fx.push({ k: 'spr', key: MK[zoneOf(lvl)], f: 7, x: e.x + e.w / 2, y: e.y + e.h, th: 112, vx: 0, vy: 0, rot: 0, vr: 0, face: false, life: 2.5, still: true, }); o.score += 2000; burst(e.x + 20, e.y + 30, 90); for (let i = 0; i < 5; i++) pop(e.x + rnd(0, e.w), e.y + rnd(0, e.h), '#ffd23a'); items.push({ t: 'life', x: e.x + 12, y: e.y + 20, w: 18, h: 18, vx: 0, vy: -250, life: 12 }); beep(100, 0.6, 'sawtooth', 0.07); }
 function bossDown(e, o) { e.dead = true; const a = bossArt(); fx.push({ k: 'spr', key: bossSheet(e, a.dead[0]), f: a.dead[1], x: e.x + e.w / 2, y: e.y + e.h, th: a.th, vx: 0, vy: 0, rot: 0, vr: 0, face: e.dir < 0, life: 99, still: true }); o.score += 5000; for (let i = 0; i < 6; i++) pop(e.x + rnd(0, e.w), e.y + rnd(0, e.h), '#ff9a3a'); beep(80, 0.8, 'sawtooth', 0.08); enemies.forEach((x) => { if (x !== e) x.dead = true; }); if (LV[lvl].final) { state = 'win'; timer = 0; } else { state = 'frag'; timer = 4.5; } }
+// I boss lanciano i sottoposti: un attimo di preavviso (fermi e lampeggianti), poi i robot volano ad arco.
+// mini-boss: 1 alla volta, al massimo 2 in campo; boss: 2 alla volta, al massimo 4. Ritorna true mentre il boss si prepara.
+function lanciaStep(e, dt) {
+  const mini = e.t === 'c', max = mini ? 2 : 4, sm = enemies.filter((o) => o !== e && !o.dead && o.t !== 'c' && o.t !== 'boss' && !o.vicino);
+  if (e.lancio > 0) {
+    if (e.act) { e.lancio = 0; return false; }   // stordito: niente lancio
+    e.lancio -= dt; e.vx = 0; e.flash = Math.floor(e.lancio * 12) % 2 ? 0.05 : 0; if (e.ground) moveBody(e, dt); else e.vy = 0;
+    if (e.lancio <= 0) {
+      const W0 = ZT[zoneOf(lvl)].W, quanti = Math.min(mini ? 1 : 2, max - sm.length);
+      for (let i = 0; i < quanti; i++) {
+        const m = mkEnemy(W0[mini || i === 0 ? 0 : W0.length - 1], 1, 1), d = i ? -e.dir : e.dir;
+        m.x = Math.max(T, Math.min(W - T - m.w, e.x + e.w / 2 - m.w / 2)); m.y = Math.max(T, e.y - 12); m.dir = d; m.vx = d * rnd(110, 230); m.vy = -rnd(260, 420); m.volo = true;
+        enemies.push(m); burst(m.x + m.w / 2, m.y + m.h / 2, 40);
+      }
+      e.cd = Math.max(e.cd, 0.8); beep(380, 0.25, 'square', 0.06);
+    }
+    return true;
+  }
+  e.lanT = (e.lanT == null ? 3 : e.lanT) - dt;
+  if (e.lanT <= 0 && !e.act && sm.length < max) { e.lanT = mini ? 6 : 7; e.lancio = 0.6; beep(150, 0.4, 'sawtooth', 0.05); }
+  return false;
+}
 function wake(e) { e.st = 'walk'; e.ch = 0; e.bx = 0; e.dv = 0; e.ret = false; if (e.t === 'p') e.hang = false; }
 // Drone: percorso a quote diverse, cosi' passa sempre a un'altezza raggiungibile. A e' il punto di partenza, B quello opposto;
 // il secondo numero e' la quota in righe (positiva = piu' in alto). Spara un colpo alla fine di ogni tratta orizzontale.
@@ -68,7 +90,7 @@ const MINI_AI = [
   // 3 Vigile Capo: fermo, si teletrasporta e spara un colpo dritto.
   (e, dt, near) => {
     e.vx = 0; moveBody(e, dt);
-    if (e.act === 'laser') { e.actT -= dt; if (e.actT < 0.45 && !e.did) { e.did = true; bolts.push({ x: e.x + e.w / 2 + e.dir * 24, y: e.y + 26, vx: e.dir * 420, vy: 0, life: 2.5, k: 'laser' }); beep(500, 0.2, 'sawtooth', 0.05); } if (e.actT <= 0) { e.act = null; e.cd = 1.4; } return; }
+    if (e.act === 'laser') { e.actT -= dt; if (e.actT < 0.45 && !e.did) { e.did = true; bolts.push({ x: e.x + e.w / 2 + e.dir * 38, y: e.y + e.h - 38, vx: e.dir * 420, vy: 0, life: 2.5, k: 'laser' }); beep(500, 0.2, 'sawtooth', 0.05); } if (e.actT <= 0) { e.act = null; e.cd = 1.4; } return; }
     toward(e, near);
     if (e.cd <= 0) {
       const spots = [[17, 3], [17, 20], [14, 12], [11, 6], [11, 17]].filter(([r, c]) => !near || Math.abs(c * T - near.x) > 140 || Math.abs(r * T - near.y) > 100), [r, c] = spots[Math.floor(Math.random() * spots.length)];
@@ -83,15 +105,14 @@ const MINI_AI = [
   },
   // 5 Cavaliere Corrotto: si tiene a distanza e lancia tre bombe a parabola.
   (e, dt, near) => {
-    if (e.act === 'laser') { e.actT -= dt; e.vx = 0; moveBody(e, dt); if (e.actT < 0.45 && !e.did) { e.did = true; for (const v of [110, 200, 290]) bolts.push({ x: e.x + e.w / 2, y: e.y + 10, vx: e.dir * v, vy: -420, g: 650, life: 3.5, k: 'bomb' }); beep(160, 0.3, 'square', 0.05); } if (e.actT <= 0) { e.act = null; e.cd = rnd(2, 2.6); } return; }
+    if (e.act === 'laser') { e.actT -= dt; e.vx = 0; moveBody(e, dt); if (e.actT < 0.45 && !e.did) { e.did = true; for (const v of [110, 200, 290]) bolts.push({ x: e.x + e.w / 2, y: e.y + 20, vx: e.dir * v, vy: -420, g: 650, life: 3.5, k: 'bomb' }); beep(160, 0.3, 'square', 0.05); } if (e.actT <= 0) { e.act = null; e.cd = rnd(2, 2.6); } return; }
     toward(e, near); const d = near ? Math.abs(near.x - e.x) : 250; e.vx = d < 200 ? -e.dir * 75 : d > 320 ? e.dir * 75 : 0; moveBody(e, dt);
     if (e.cd <= 0) { e.act = 'laser'; e.actT = 0.9; e.did = false; }
   },
 ];
 function updCapo(e, dt, near) {
-  const sm = enemies.filter((o) => o !== e && !o.dead && o.t !== 'c' && o.t !== 'boss');   // i "piccoli": munizioni per le sfere, tornano ogni 10 s
-  if (sm.length >= 2) e.rsT = 10; else { e.rsT = (e.rsT == null ? 10 : e.rsT) - dt; if (e.rsT <= 0) { e.rsT = 10; const left = sm.some((o) => o.x < W / 2), b = mkEnemy(ZT[zoneOf(lvl)].W[0], 14, left ? 21 : 3); enemies.push(b); burst(b.x + 12, b.y + 14, 30); } }
   if (e.act === 'stun') { e.actT -= dt; e.vx = 0; moveBody(e, dt); if (e.actT <= 0) { e.act = null; e.cd = 1; } return; }
+  if (lanciaStep(e, dt)) return;
   MINI_AI[zoneOf(lvl)](e, dt, near);
 }
 function updEnemy(e, dt) {
@@ -108,6 +129,7 @@ function updEnemy(e, dt) {
   if (e.ch > 0 && e.t !== 'boss' && e.t !== 'c') {  // colpito: resta bloccato finche' la carica non svanisce
     e.act = null; e.vx = 0; const kk = KERN[e.t] || e.t; if (kk === 'd' || (kk === 'p' && e.hang)) { e.vy = 0; e.dv = 0; } else moveBody(e, dt); return;
   }
+  if (e.volo) { moveBody(e, dt); if (e.hitX) e.vx = -e.vx; if (e.ground) e.volo = false; return; }
   const pl = players.filter((p) => !p.out), near = pl.sort((a, b) => Math.abs(a.x - e.x) - Math.abs(b.x - e.x))[0], kn = KERN[e.t] || e.t;
   e.cd -= dt;
   if (kn === 'd') { updDrone(e, dt, near); return; }
@@ -115,8 +137,7 @@ function updEnemy(e, dt) {
   if (kn === 'c') { updCapo(e, dt, near); return; }
   if (e.vicino) { updVicino(e, dt, near); return; }
   if (kn === 'boss') {
-    bossArt().ai(e, dt, near);
-    e.spawnCd -= dt; if (e.spawnCd <= 0 && enemies.length < 5) { e.spawnCd = 7; const z = zoneOf(lvl), b = mkEnemy(ZT[z].W[ZT[z].W.length - 1], nr - 2, e.dir > 0 ? 1 : 23); enemies.push(b); }
+    if (!lanciaStep(e, dt)) { bMano = e; bossArt().ai(e, dt, near); bMano = null; }
     if (e.form == null) e.form = 0; const fm = e.hp / e.maxHp > 0.66 ? 0 : e.hp / e.maxHp > 0.33 ? 1 : 2; if (zoneOf(lvl) === 4 && fm > e.form) { e.form = fm; e.act = null; e.fl = 0; e.flash = 0.6; e.cd = 1.5; shake = 0.5; text(e.x - 10, e.y - 10, 'FORMA ' + (fm + 1), '#f6f'); enemies.forEach((o) => { if (o !== e && !o.dead) { o.dead = true; burst(o.x + 12, o.y + 12, 30); } }); }
     return;
   }

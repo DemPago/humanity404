@@ -10,7 +10,7 @@ function startLevel(n) {
   cp = 0; tp = null;
   players.forEach((p) => { if (!p.out) spawn(p); });
   if (Q.get('tp') && L.door) players.forEach((p) => { p.x = L.door[1] * T + 6; p.y = L.door[0] * T - p.h - 2; });
-  enemies.forEach((e) => { if (e.t === 'boss') { const a = BOSSES[zoneOf(n)]; e.w = a.w; e.h = a.h; e.y = (nr - 1) * T - e.h; e.x = (W - e.w) / 2; }
+  enemies.forEach((e) => { if (e.t === 'boss') { const a = BOSSES[zoneOf(n)]; e.w = a.w; e.h = a.h; e.h0 = a.h0; e.y = (nr - 1) * T - e.h; e.x = (W - e.w) / 2; }
     if (e.t === 'boss') e.hp = e.maxHp = L.bhp || 50; if (e.t === 'c') e.hp = e.maxHp = L.chp || 26; });
   try { const b = Math.max(n, Number((JSON.parse(localStorage.getItem('h404') || '{}')).best) || 0); localStorage.setItem('h404', JSON.stringify({ best: b })); } catch (e) {}
   door = L.door ? { x: L.door[1] * T, y: L.door[0] * T - 44, w: 32, h: 44 } : null; rainN = 0; rainT = 2.5; camY = Math.max(0, nr * T - H);
@@ -44,7 +44,7 @@ function update(dt) {
   shots = shots.filter((s) => s.life > 0); bolts = bolts.filter((b) => b.life > 0); items = items.filter((i) => !i.dead); enemies = enemies.filter((e) => !e.dead); fxStep(dt);
   if (players.every((p) => p.out)) return;
   if (bonus) return;
-  segretoStep(dt);
+  segretoStep();
   if (wantBonus) { enterBonus(); return; }
   if (state === 'play' && !LV[lvl].boss && !LV[lvl].door && enemies.length === 0 && items.length === 0) { state = 'clear'; timer = 2.2; players.forEach((p) => { p.score += 500; }); beep(660, 0.4, 'triangle', 0.06); }
 }

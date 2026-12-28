@@ -3,12 +3,21 @@
 // Ogni boss: un attacco si prepara (posa di avviso), parte, poi c'e' una pausa. Da stordito ('stun') e' il momento di colpirlo.
 const bAct = (e, act, t) => { e.act = act; e.actT = t; };
 const bEnd = (e, pausa) => { e.act = null; e.cd = pausa; };
-const bShot = (x, y, vx, vy, k, life, g) => bolts.push({ x, y, vx, vy, k, life, g });
+// I boss sono disegnati piu' grandi delle mosse originali: i colpi partono piu' larghi, ma alla stessa altezza da terra.
+let bMano = null;
+const INGR = 1.45;
+function bShot(x, y, vx, vy, k, life, g) {
+  const e = bMano; if (e) { x = e.x + e.w / 2 + (x - e.x - e.w / 2) * INGR; if (y < e.y + e.h - 30) y += e.h - e.h0; }
+  bolts.push({ x, y, vx, vy, k, life, g });
+}
 const bFloor = (e) => (nr - 1) * T - e.h;
 const bMid = (e) => e.x + e.w / 2;
 // colpo mirato al giocatore, con uno scarto in radianti
-function bAim(x, y, near, off, sp, k) { const a = Math.atan2(near.y - y, near.x - x) + off; bShot(x, y, Math.cos(a) * sp, Math.sin(a) * sp, k, 4); }
-function bSky(near) { for (let k = -2; k <= 2; k++) bShot(near.x + 10 + k * 56, camY + T + 6, 0, 220, 'sky', 3.2); }
+function bAim(x, y, near, off, sp, k) {
+  const e = bMano; if (e) { x = e.x + e.w / 2 + (x - e.x - e.w / 2) * INGR; y = e.y + e.h - (e.y + e.h - y) * INGR; }
+  const a = Math.atan2(near.y - y, near.x - x) + off; bolts.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, k, life: 4 });
+}
+function bSky(near) { for (let k = -2; k <= 2; k++) bolts.push({ x: near.x + 10 + k * 56, y: camY + T + 6, vx: 0, vy: 220, k: 'sky', life: 3.2 }); }
 // salto verso il giocatore; ritorna true finche' e' in aria
 function bLeap(e, dt, waveList) {
   moveBody(e, dt); if (e.hitX) e.vx = 0; if (!e.ground) return true;
@@ -144,5 +153,7 @@ const BOSSES = [
   { key: 'aid', ai: aida, w: 100, h: 100, th: 114, walk: [[0, 0], [0, 1]], idle: [0, 0], hit: [0, 4], dead: [0, 5], fermo: true,
     acts: { stun: [0, 4], charge: [0, 2], attack: [0, 3], leap: [0, 1] } },
 ];
+// disegno una volta e mezza; il rettangolo di gioco cresce meno in altezza, cosi' si riesce ancora a scavalcarli
+BOSSES.forEach((b) => { b.h0 = b.h; b.w = Math.round(b.w * 1.35); b.h = Math.round(b.h * 1.15); b.th = Math.round(b.th * 1.5); });
 const bossArt = () => BOSSES[zoneOf(lvl)];
 const bossSheet = (e, s) => bossArt().key + (s || (e.form || 0) + 1);   // foglio 0 = quello della forma attuale

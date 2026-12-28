@@ -1,5 +1,6 @@
 // generato da tools/sheet.py
 window.SP = {
+  fxr: { f: 'ch/fxr.webp', cols: 5, cw: 188, ch: 183, base: 177, refH: 143 },
   vic: { f: 'ch/vic.webp', cols: 8, cw: 136, ch: 136, base: 130, refH: 122 },
   din: { f: 'ch/din.webp', cols: 8, cw: 170, ch: 135, base: 129, refH: 117 },
   don: { f: 'ch/don.webp', cols: 8, cw: 180, ch: 132, base: 126, refH: 115 },
