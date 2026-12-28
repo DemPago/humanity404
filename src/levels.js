@@ -74,20 +74,32 @@ LV.forEach((L, i) => {
   if (q !== 4) L.varchi = VARCHI[zoneOf(i)];
   L.hint = q === 4 ? 'Buchi nel pavimento: chi cade rientra dall\'alto!' : q === 6 ? 'Varchi nei muri: esci da un lato, rientri dall\'altro!' : 'Buchi e varchi: qui non ci sono bordi!';
 });
-// Quadri 2 e 3 di ogni zona: un intreccio di scale mobili e scivoli, con solo qualche pianerottolo minuscolo.
-const PIANEROTTOLI = [[15, 3, 4], [15, 20, 21], [12, 11, 13], [9, 3, 4], [9, 20, 21], [6, 11, 13], [3, 8, 9], [3, 15, 16]];
-// ogni rampa: [colonna in cima, riga in cima, colonna in fondo, riga in fondo]; a coppie speculari, dal basso in alto
-const TRATTI = [[5, 15, 11, 18], [20, 15, 14, 18], [11, 12, 5, 15], [14, 12, 20, 15], [5, 9, 11, 12], [20, 9, 14, 12], [11, 6, 5, 9], [14, 6, 20, 9]];
-// s = scala, v = scivolo: ad ogni piano c'e' almeno una scala per risalire (tranne l'ultimo del quadro degli scivoli)
-const TIPI = { 2: 'ssvssvsv', 3: 'vsvssvvv' };
-const POSTI = [[14, 3], [14, 21], [11, 12], [8, 3], [8, 21], [5, 12], [2, 8], [2, 16], [17, 12]];
+// Quadri 2 e 3 di ogni zona: scale mobili e scivoli, con solo qualche pianerottolo minuscolo. Due forme diverse.
+// ogni rampa: [s = scala | v = scivolo, colonna in cima, riga in cima, colonna in fondo, riga in fondo]
+const FORME = {
+  // 2: un intreccio di rombi, soprattutto scale
+  2: {
+    plat: [[15, 3, 4], [15, 20, 21], [12, 11, 13], [9, 3, 4], [9, 20, 21], [6, 11, 13], [3, 8, 9], [3, 15, 16]],
+    rampe: [['s', 5, 15, 11, 18], ['s', 20, 15, 14, 18], ['v', 11, 12, 5, 15], ['s', 14, 12, 20, 15], ['s', 5, 9, 11, 12], ['v', 20, 9, 14, 12], ['s', 11, 6, 5, 9], ['v', 14, 6, 20, 9]],
+    posti: [[14, 3], [14, 21], [11, 12], [8, 3], [8, 21], [5, 12], [2, 8], [2, 16], [17, 12]], ragno: [13, 12],
+    hint: 'Tutto scale mobili: scegli quella giusta!',
+  },
+  // 3: colonna di scale al centro per salire, due serpentine di scivoli ai lati per scendere
+  3: {
+    plat: [[15, 8, 9], [15, 15, 16], [12, 15, 16], [9, 8, 9], [9, 1, 2], [9, 22, 23], [6, 15, 16], [3, 8, 9], [3, 15, 16]],
+    rampe: [['v', 8, 15, 3, 18], ['v', 17, 15, 22, 18], ['v', 3, 9, 8, 15], ['v', 22, 9, 17, 15], ['v', 8, 3, 3, 9], ['v', 17, 3, 22, 9],
+      ['s', 10, 15, 15, 18], ['s', 15, 12, 10, 15], ['s', 10, 9, 15, 12], ['s', 15, 6, 10, 9], ['s', 10, 3, 15, 6]],
+    posti: [[14, 8], [14, 16], [11, 15], [8, 8], [8, 1], [8, 23], [5, 15], [2, 9], [2, 15], [17, 12]], ragno: [13, 15],
+    hint: 'Sali al centro, scendi dagli scivoli ai lati!',
+  },
+};
 LV.forEach((L, i) => {
-  const q = (i % 10) + 1; if (q !== 2 && q !== 3) return;
-  const z = zoneOf(i), specchio = z % 2 === 1, col = (c) => (specchio ? 25 - c : c);
-  L.plat = PIANEROTTOLI.map(([r, a, b]) => (specchio ? [r, 24 - b, 24 - a] : [r, a, b])); L.solid = [];
-  L.rampe = TRATTI.map(([xt, yt, xb, yb], k) => ({ tipo: TIPI[q][k] === 's' ? 'scala' : 'scivolo', snella: true, xt: col(xt) * T, yt: yt * T, xb: col(xb) * T, yb: yb * T }));
+  const q = (i % 10) + 1, F = FORME[q]; if (!F) return;
+  const specchio = zoneOf(i) % 2 === 1, col = (c) => (specchio ? 25 - c : c), cella = (c) => (specchio ? 24 - c : c);
+  L.plat = F.plat.map(([r, a, b]) => (specchio ? [r, 24 - b, 24 - a] : [r, a, b])); L.solid = [];
+  L.rampe = F.rampe.map(([t, xt, yt, xb, yb]) => ({ tipo: t === 's' ? 'scala' : 'scivolo', snella: true, xt: col(xt) * T, yt: yt * T, xb: col(xb) * T, yb: yb * T }));
   let n = 0;
-  L.en = L.en.map(([t, r, c]) => { if (t === 'p') return [t, 13, specchio ? 12 : 11 + (n % 3)]; const [y, x] = POSTI[n++ % POSTI.length]; return [t, y, specchio ? 24 - x : x]; });
-  L.hint = q === 2 ? 'Tutto scale mobili: scegli quella giusta!' : 'Quanti scivoli: tieniti forte!';
+  L.en = L.en.map(([t]) => { const [r, c] = t === 'p' ? F.ragno : F.posti[n++ % F.posti.length]; return [t, r, cella(c)]; });
+  L.hint = F.hint;
 });
 const PCOL = [{ name: 'ADAM', body: '#2f7bff', cape: '#1a3fa0' }, { name: 'SALOMON', body: '#3ccf7a', cape: '#1c7a45' }];
