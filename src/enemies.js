@@ -18,9 +18,12 @@ const MULTI = {
 const multiDi = (n) => (MULTI[modo] || MULTI.arcade)[Math.min(n, 5) - 2];
 function multi(n) { fx = fx.filter((f) => f.k !== 'multi'); fx.push({ k: 'multi', n, life: 1.8, still: true }); beep(300 + 120 * Math.min(n, 8), 0.2, 'sawtooth', 0.05); }
 // la voce parte quando la serie si e' fermata, cosi' dice solo l'ultimo nome
+// parole inglesi scritte come le deve leggere una voce italiana
+const PRONUNCIA = { '404': 'quattro zero quattro', jackpot: 'gèc pot', blackout: 'blec àut', crash: 'cresh' };
+const daLeggere = (testo) => testo.toLowerCase().replace(/404|jackpot|blackout|crash/g, (p) => PRONUNCIA[p]);
 function annunciaVoce(testo) {
   if (muted || typeof speechSynthesis === 'undefined') return;
-  const u = new SpeechSynthesisUtterance(testo.replace('404', 'quattro zero quattro').toLowerCase()); u.lang = 'it-IT'; u.pitch = 0.6; u.rate = 0.95; speechSynthesis.cancel(); speechSynthesis.speak(u);
+  const u = new SpeechSynthesisUtterance(daLeggere(testo)); u.lang = 'it-IT'; u.pitch = 0.6; u.rate = 0.95; speechSynthesis.cancel(); speechSynthesis.speak(u);
 }
 function shotHit(e, s) {
   if (e.vicino) { colpisciVicino(e, s.big ? 2 : 1, s.o); return; }

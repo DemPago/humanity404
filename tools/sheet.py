@@ -318,6 +318,88 @@ def run_rosse():
     rosso.save(os.path.join(ROOT, 'assets', 'ch', 'fxr.webp'), quality=90, method=6)
     return "  fxr: { f: 'ch/fxr.webp', cols: 5, cw: 188, ch: 183, base: 177, refH: 143 },"
 
+def run_pezzi():
+    """Pezzi nuovi: nastro e scala mobile per ogni mondo, tubo e uscita dello scivolo. Coordinate sul foglio visto a 2576 px."""
+    def foglio(fn):
+        a = strip(Image.open(os.path.join(ROOT, 'sprite-progetti', fn))); return a, a.shape[1] / 2576
+    def pezzo(a, k, box, stringi=True):
+        im = Image.fromarray(a[int(box[1] * k):int(box[3] * k), int(box[0] * k):int(box[2] * k)], 'RGBA')
+        return im.crop(im.getchannel('A').point(lambda v: 255 if v > 30 else 0).getbbox()) if stringi else im
+    def salva(im, name):
+        im.save(os.path.join(ROOT, 'assets', 'ch', name + '.webp'), quality=90, method=6)
+    def scala_a(im, sc):
+        return im.convert('RGBa').resize((max(1, round(im.width * sc)), max(1, round(im.height * sc))), Image.LANCZOS).convert('RGBA')
+    righe = []
+    a, k = foglio('nastri_zone.jpeg')
+    for z, (y0, y1) in enumerate([(140, 325), (400, 590), (675, 850), (945, 1140), (1210, 1390)]):
+        parti = [pezzo(a, k, (x0, y0, x1, y1), False) for x0, x1 in [(645, 765), (793, 904), (930, 1110)]]
+        alfa = np.maximum.reduce([np.array(q.getchannel('A')).max(axis=1) for q in parti]); ys = np.nonzero(alfa > 40)[0]
+        parti = [q.crop((0, ys.min(), q.width, ys.max() + 1)) for q in parti]
+        for i in (0, 2):
+            parti[i] = parti[i].crop((parti[i].getchannel('A').getbbox()[0], 0, parti[i].getchannel('A').getbbox()[2], parti[i].height))
+        sc = 56 / parti[1].height   # doppia risoluzione: in gioco e' alto 28
+        parti = [scala_a(q, sc) for q in parti]
+        out = Image.new('RGBA', (sum(q.width for q in parti), 56)); x = 0
+        for q in parti: out.alpha_composite(q, (x, 0)); x += q.width
+        salva(out, 'nastro%d' % (z + 1))
+        righe.append("  nastro%d: { f: 'ch/nastro%d.webp', sx: %d, mz: %d, dx: %d }," % (z + 1, z + 1, parti[0].width, parti[1].width, parti[2].width))
+    a, k = foglio('scale_zone.jpeg')
+    for z, y in enumerate([0, 280, 555, 828, 1102]):
+        box = (340, y + 35, 800, y + 345)
+        im = pezzo(a, k, box, False)
+        lab, n = ndi.label(np.array(im.getchannel('A')) > 30); big = 1 + int(np.argmax(ndi.sum(np.ones(lab.shape), lab, range(1, n + 1))))
+        yy, xx = np.nonzero(lab == big); x0, y0 = xx.min(), yy.min()
+        solo = np.array(im); solo[..., 3] = np.where(lab == big, solo[..., 3], 0)
+        if z == 1: solo[..., 3] = np.where(solo[..., :3].min(axis=2) > 236, 0, solo[..., 3])   # bianco chiuso tra le catene
+        im = Image.fromarray(solo, 'RGBA').crop((x0, y0, xx.max() + 1, yy.max() + 1)); sc = 360 / im.width; im = scala_a(im, sc)
+        # la linea dei gradini, dal pianerottolo in alto alla pedana in basso
+        punto = lambda px, py: (round((px * k - box[0] * k - x0) * sc), round(((py + y) * k - box[1] * k - int(0) - y0) * sc))
+        t, b = punto(490, 150), punto(668, 283)
+        # pianerottoli accorciati: in gioco devono sporgere poco oltre la rampa
+        sin = scala_a(im.crop((0, 0, t[0], im.height)), 1).resize((round(t[0] * 0.4), im.height), Image.LANCZOS)
+        mez = im.crop((t[0], 0, b[0], im.height)); des = im.crop((b[0], 0, im.width, im.height)); des = des.resize((round(des.width * 0.4), im.height), Image.LANCZOS)
+        corta = Image.new('RGBA', (sin.width + mez.width + des.width, im.height))
+        x = 0
+        for q in (sin, mez, des): corta.alpha_composite(q, (x, 0)); x += q.width
+        im = corta; b = (sin.width + b[0] - t[0], b[1]); t = (sin.width, t[1])
+        salva(im, 'scala%d' % (z + 1))
+        arr = np.array(im); yy2, xx2 = np.mgrid[0:arr.shape[0], 0:arr.shape[1]]
+        linea = t[1] + (xx2 - t[0]) * (b[1] - t[1]) / (b[0] - t[0])
+        arr[..., 3] = np.where(yy2 > linea - 12, arr[..., 3], 0)   # davanti a chi sale: fiancata e corrimano vicino
+        salva(Image.fromarray(arr, 'RGBA'), 'scala%df' % (z + 1))
+        for suf in ('', 'f'):
+            righe.append("  scala%d%s: { f: 'ch/scala%d%s.webp', cols: 1, cw: %d, ch: %d, tx: %d, ty: %d, bx: %d, by: %d }," % (z + 1, suf, z + 1, suf, im.width, im.height, t[0], t[1], b[0], b[1]))
+    a, k = foglio('modulari.jpeg')
+    tubo = pezzo(a, k, (505, 905, 920, 1335)).rotate(-47.5, Image.BICUBIC, expand=True)
+    tubo = tubo.crop(tubo.getchannel('A').point(lambda v: 255 if v > 40 else 0).getbbox())
+    tubo = scala_a(tubo, 64 / tubo.height)
+    mezzo = tubo.crop((int(tubo.width * 0.24), 0, int(tubo.width * 0.76), tubo.height)); salva(mezzo, 'tubo')
+    anello = tubo.crop((int(tubo.width * 0.84), 0, tubo.width, tubo.height)); salva(anello, 'tubofine')
+    uscita = scala_a(pezzo(a, k, (975, 1065, 1335, 1355)), 0.3); salva(uscita, 'tubouscita')
+    righe += ["  tubo: { f: 'ch/tubo.webp', tw: %d, th: %d }," % mezzo.size, "  tubofine: { f: 'ch/tubofine.webp', tw: %d, th: %d }," % anello.size,
+              "  tubouscita: { f: 'ch/tubouscita.webp', tw: %d, th: %d }," % uscita.size]
+    return righe
+
+def run_trampolini():
+    """Trampolino per ogni mondo: fermo, schiacciato, lancio, ritorno. Coordinate sul foglio visto a 2576 px."""
+    a = strip(Image.open(os.path.join(ROOT, 'sprite-progetti', 'trampolini.jpeg'))); k = a.shape[1] / 2576
+    righe = []; sc = 128 / (335 * k)
+    bianco, n = ndi.label((a[..., 3] > 40) & (a[..., :3].min(axis=2) > 238))   # le chiazze chiuse tra molle e sostegni
+    grandi = np.nonzero(ndi.sum(np.ones(bianco.shape), bianco, range(1, n + 1)) > 200 * k * k)[0] + 1
+    a[..., 3] = np.where(np.isin(bianco, grandi), 0, a[..., 3])
+    for z, (y0, y1) in enumerate([(85, 335), (370, 605), (625, 875), (900, 1150), (1170, 1425)]):
+        pose = []
+        for cx in (510, 920, 1330, 1740):
+            im = Image.fromarray(a[int(y0 * k):int(y1 * k), int((cx - 200) * k):int((cx + 200) * k)], 'RGBA')
+            box = im.getchannel('A').point(lambda v: 255 if v > 40 else 0).getbbox(); im = im.crop(box)
+            pose.append(im.convert('RGBa').resize((round(im.width * sc), round(im.height * sc)), Image.LANCZOS).convert('RGBA'))
+        cw = max(p.width for p in pose) + 4; ch = max(p.height for p in pose) + 4
+        out = Image.new('RGBA', (cw * 4, ch))
+        for i, p in enumerate(pose): out.alpha_composite(p, (i * cw + (cw - p.width) // 2, ch - 2 - p.height))
+        name = 'molla%d' % (z + 1); out.save(os.path.join(ROOT, 'assets', 'ch', name + '.webp'), quality=90, method=6)
+        righe.append("  %s: { f: 'ch/%s.webp', cols: 4, cw: %d, ch: %d, base: %d, refH: %d }," % (name, name, cw, ch, ch - 2, pose[0].height))
+    return righe
+
 def run_food():
     """Piatti: hanno parti molto chiare (pasta, panna), quindi serve una soglia dello sfondo piu' severa."""
     global THR
@@ -345,7 +427,7 @@ def run_bonus():
     return out
 
 if __name__ == '__main__':
-    meta = [run(*s) for s in SHEETS] + [run_auto(*s) for s in AUTO] + run_bonus() + run_food() + run_cerbero() + run_bosses() + run_continua() + run_oscuri() + run_rampe() + run_humanity() + run_segreto() + [run_rosse()]
+    meta = [run(*s) for s in SHEETS] + [run_auto(*s) for s in AUTO] + run_bonus() + run_food() + run_cerbero() + run_bosses() + run_continua() + run_oscuri() + run_rampe() + run_humanity() + run_segreto() + [run_rosse()] + run_pezzi() + run_trampolini()
     for i in range(1, 6):  # sfondi: 1280x720 webp
         Image.open(os.path.join(ROOT, 'sprite-progetti', 'bg%d.jpeg' % i)).convert('RGB').resize((1280, 720), Image.LANCZOS).save(os.path.join(ROOT, 'assets', 'bg', 'z%d.webp' % i), quality=82, method=6)
     open(os.path.join(ROOT, 'src', 'sprites.js'), 'w').write("// generato da tools/sheet.py\nwindow.SP = {\n" + "\n".join(meta) + "\n};\n")

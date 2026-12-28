@@ -27,12 +27,28 @@ function drawVarchi() {
 }
 // Scala mobile o scivolo del mondo: il disegno viene inclinato (e specchiato) perche' il suo percorso
 // (tx,ty)-(bx,by) cada esattamente sulla rampa del gioco. Le verticali restano verticali.
+// Scivolo: un tubo modulare ripetuto lungo la pendenza (non si deforma mai); davanti si ripassa in trasparenza, cosi' si vede chi scende dentro.
+function drawTubo(q, davanti) {
+  const im = IMG.tubo, fine = IMG.tubofine, u = IMG.tubouscita; if (!im.complete || !im.naturalWidth) return;
+  const m = SP.tubo, h = 30, w = m.tw * h / m.th, len = Math.hypot(q.xb - q.xt, q.yb - q.yt), dir = q.xb > q.xt ? 1 : -1, t = performance.now() / 1000;
+  ctx.save(); ctx.translate(q.xt, q.yt); ctx.rotate(Math.atan2(q.yb - q.yt, q.xb - q.xt)); if (dir < 0) ctx.scale(1, -1);
+  if (davanti) ctx.globalAlpha = 0.35;
+  ctx.save(); ctx.beginPath(); ctx.rect(0, -h, len, 2 * h); ctx.clip();
+  for (let x = ((t * 90) % w) - w; x < len; x += w) ctx.drawImage(im, x, 4 - h / 2, w + 0.6, h);
+  ctx.restore();
+  if (fine.complete && fine.naturalWidth) ctx.drawImage(fine, -4, 4 - h / 2, SP.tubofine.tw * h / SP.tubofine.th, h);
+  ctx.restore();
+  if (davanti || !u.complete || !u.naturalWidth) return;
+  const uw = 42, uh = SP.tubouscita.th * uw / SP.tubouscita.tw;
+  ctx.save(); ctx.translate(q.xb, q.yb + 4); ctx.scale(dir, 1); ctx.drawImage(u, -26, -uh, uw, uh); ctx.restore();
+}
 function drawRampa(q, davanti) {
   if (q.tipo === 'pendio') return;
+  if (q.tipo === 'scivolo') { drawTubo(q, davanti); return; }
   const t = performance.now() / 1000, key = q.tipo + (zoneOf(lvl) + 1) + (davanti ? 'f' : ''), a = SP[key], im = IMG[key];
   const sx = (q.xb - q.xt) / (a.bx - a.tx), sy = q.snella ? 72 / Math.abs(a.bx - a.tx) * Math.hypot(q.xb - q.xt, q.yb - q.yt) / Math.abs(q.xb - q.xt) : Math.abs(sx), /* snella: stesso spessore a ogni pendenza */ k = (q.yb - q.yt - sy * (a.by - a.ty)) / (a.bx - a.tx);
   if (im.complete && im.naturalWidth) {
-    ctx.save(); ctx.beginPath(); const m = q.snella ? 14 : W; ctx.rect(Math.min(q.xt, q.xb) - m, 0, Math.abs(q.xb - q.xt) + 2 * m, Math.max(q.yt, q.yb) + (q.snella ? 8 : 2)); ctx.clip();   // niente sporge sotto il piano d'arrivo
+    ctx.save(); ctx.beginPath(); const m = q.snella ? 30 : W; ctx.rect(Math.min(q.xt, q.xb) - m, 0, Math.abs(q.xb - q.xt) + 2 * m, Math.max(q.yt, q.yb) + (q.snella ? 8 : 2)); ctx.clip();   // niente sporge sotto il piano d'arrivo
     ctx.transform(sx, k, 0, sy, q.xt - sx * a.tx, q.yt - k * a.tx - sy * a.ty);
     ctx.drawImage(im, (Math.floor(t * 8) % a.cols) * a.cw, 0, a.cw, a.ch, 0, 0, a.cw, a.ch); ctx.restore();
   }

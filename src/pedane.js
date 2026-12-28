@@ -38,11 +38,22 @@ function pedaneStep(dt) {
   }
 }
 // ---------- disegno ----------
+// nastro del mondo: testata, tratto centrale che scorre, coda. Verso sinistra si specchia tutto.
+function drawNastro(q, im, m, t) {
+  const w = (q.b - q.a + 1) * T, h = 28, k = h / 56, sx = m.sx * k, mz = m.mz * k, dx = m.dx * k, dentro = w + 8 - sx - dx;
+  ctx.save(); ctx.translate(q.a * T + w / 2, q.r * T - 4); ctx.scale(q.dir, 1); ctx.translate(-w / 2 - 4, 0);
+  ctx.save(); ctx.beginPath(); ctx.rect(sx - 0.5, 0, dentro + 1, h); ctx.clip();
+  for (let x = sx - mz + ((t * NASTRO_V) % mz); x < sx + dentro; x += mz) ctx.drawImage(im, m.sx, 0, m.mz, 56, x, 0, mz + 0.5, h);
+  ctx.restore();
+  ctx.drawImage(im, 0, 0, m.sx, 56, 0, 0, sx, h); ctx.drawImage(im, m.sx + m.mz, 0, m.dx, 56, sx + dentro, 0, dx, h);
+  ctx.restore();
+}
 function drawPedane() {
   const t = performance.now() / 1000;
   for (const q of pedane) {
     const x = q.a * T, y = q.r * T, w = (q.b - q.a + 1) * T;
-    if (q.tipo === 'nastro') {   // tappeto scuro con frecce gialle che scorrono
+    if (q.tipo === 'nastro') { const k = 'nastro' + (zoneOf(lvl) + 1); if (IMG[k].complete && IMG[k].naturalWidth) { drawNastro(q, IMG[k], SP[k], t); continue; } }
+    if (q.tipo === 'nastro') {   // finche' il disegno non e' caricato: tappeto scuro con frecce
       ctx.fillStyle = '#15161f'; ctx.fillRect(x, y - 3, w, 13); ctx.save(); ctx.beginPath(); ctx.rect(x, y - 3, w, 13); ctx.clip();
       const k = ((t * NASTRO_V * q.dir) % 24 + 24) % 24;
       for (let i = -24; i < w + 24; i += 24) poly('#ffd23a', [[x + i + k - 5 * q.dir, y - 2], [x + i + k + 4 * q.dir, y + 3.5], [x + i + k - 5 * q.dir, y + 9], [x + i + k - 1 * q.dir, y + 3.5]]);
@@ -55,7 +66,10 @@ function drawPedane() {
         ctx.fillStyle = '#7a4a26'; ctx.fillRect(bx + 1, by, T - 2, 17); ctx.fillStyle = '#c98a4a'; ctx.fillRect(bx + 2, by + 1, T - 4, 6);
         ctx.strokeStyle = '#2b170a'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(bx + 8, by + 1); ctx.lineTo(bx + 15, by + 8); ctx.lineTo(bx + 11, by + 16); ctx.moveTo(bx + 15, by + 8); ctx.lineTo(bx + 25, by + 11); ctx.stroke();
       }
-    } else {   // molla: piastra rossa su due spirali
+    } else if (IMG['molla' + (zoneOf(lvl) + 1)].naturalWidth) {   // trampolino del mondo: fermo, schiacciato, lancio, ritorno
+      const k = 'molla' + (zoneOf(lvl) + 1);
+      spr(k, q.t > 0.18 ? 1 : q.t > 0.07 ? 2 : q.t > 0 ? 3 : 0, x + w / 2, y + 3, SP[k].refH * (w + 8) / 128);
+    } else {   // finche' il disegno non e' caricato: piastra rossa su due spirali
       const su = q.t > 0 ? 8 : 0;
       ctx.strokeStyle = '#dfe6f5'; ctx.lineWidth = 2.5; ctx.beginPath();
       for (const cx of [x + 14, x + w - 14]) for (let i = 0; i < 4; i++) { const yy = y + 2 - (10 + su) * (i / 4); ctx.moveTo(cx - 7, yy); ctx.lineTo(cx + 7, yy - (10 + su) / 8); }

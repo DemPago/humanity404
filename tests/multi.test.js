@@ -15,5 +15,6 @@ assert(!fx.some((f) => f.k === 'multi'));
 // ogni modalita' ha quattro diciture sue, tutte diverse
 assert.deepEqual(Object.keys(MULTI), MODI.map((m) => m.id));
 assert.equal(new Set(Object.values(MULTI).flat().map((x) => x[0])).size, 12);
-modo = 'time'; assert.equal(multiDi(3)[0], 'TRIPLO TURBO!'); modo = 'coin'; assert.equal(multiDi(9)[0], 'BANCO SBANCATO!');`);
+modo = 'time'; assert.equal(multiDi(3)[0], 'TRIPLO TURBO!'); modo = 'coin'; assert.equal(multiDi(9)[0], 'BANCO SBANCATO!');
+assert.equal(daLeggere('JACKPOT!'), 'gèc pot!'); assert.equal(daLeggere('ERRORE 404!'), 'errore quattro zero quattro!');`);
 console.log('test multi ok');
