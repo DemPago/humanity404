@@ -5,7 +5,7 @@ const load = require('./harness');
 load().run(`newGame(1, 0); const p = players[0];
 startLevel(0); assert(!pedane.length);
 const tipi = new Set(); let con = 0;
-LV.forEach((L, i) => { startLevel(i); if (L.boss || L.mini) assert(L.rain || i === 4 || !pedane.length, 'pedane nel quadro ' + i); if (!L.rain && i !== 4 && i % 10 !== 2) assert(pedane.length <= 1, 'troppe pedane nel quadro ' + i); if (pedane.length) con++; pedane.forEach((q) => tipi.add(q.tipo)); draw(1); });
+LV.forEach((L, i) => { startLevel(i); if (L.boss || L.mini) assert(L.rain || i === 4 || !pedane.length, 'pedane nel quadro ' + i); if (!L.rain && i !== 4 && i % 10 !== 2) assert(pedane.length <= (L.zombie ? 2 : 1), 'troppe pedane nel quadro ' + i); if (pedane.length) con++; pedane.forEach((q) => tipi.add(q.tipo)); draw(1); });
 assert(con >= 20 && tipi.size === 3, con + ' ' + [...tipi]);
 const trova = (t) => { for (let i = 1; i < LV.length; i++) { startLevel(i); const q = pedane.find((x) => x.tipo === t); if (q) { enemies = []; items = []; p.imT = 999; p.x = (q.a + q.b + 1) / 2 * T - p.w / 2; p.y = q.r * T - p.h; p.vy = 0; p.rampa = null; return q; } } };
 const passo = (n) => { for (let f = 0; f < n; f++) { updPlayer(p, 1 / 60); pedaneStep(1 / 60); } };

@@ -66,8 +66,8 @@ const BOSS_H = ['Soffia, balza e incendia: colpiscilo quando è stordito!', 'Mar
 LV.forEach((L, i) => { if (L.mini) { L.plat = MINI_P[zoneOf(i)]; L.hint = MINI_H[zoneOf(i)]; } if (L.boss) { L.plat = BOSS_P[zoneOf(i)]; L.hint = BOSS_H[zoneOf(i)]; } });
 // Primo mini-boss: le due piattaforme a meta' altezza sono nastri che portano al centro, con un robottino sopra.
 { const L = LV[4]; L.pedane = [{ tipo: 'nastro', r: 9, a: 1, b: 6, dir: 1 }, { tipo: 'nastro', r: 9, a: 18, b: 23, dir: -1 }]; L.en = L.en.concat([['w', 8, 3], ['w', 8, 21]]); }
-// Quadri zombie: un tetto unisce le due colonne e nella casetta ci sono tre zombie in piu'.
-LV.forEach((L) => { if (L.zombie) { L.plat = L.plat.concat([[15, 9, 15]]); L.en = L.en.concat([['w', 17, 10], ['w', 17, 12], ['w', 17, 14]]); } });
+// Quadri zombie: un tetto (che cede) unisce le due colonne; nella casetta solo tre zombie che sputano.
+LV.forEach((L) => { if (L.zombie) { L.plat = L.plat.concat([[15, 9, 15]]); L.en = L.en.filter(([, r, c]) => !(r === 17 && c > 8 && c < 16)).concat([['s', 17, 10], ['s', 17, 12], ['s', 17, 14]]); } });
 // Quadri passanti, in ogni zona: il 4 ha i buchi, il 6 i varchi nei muri, il 9 entrambi.
 // Ogni mondo li ha in posti diversi: colonne dei buchi (mai sotto le partenze, 2 e 22) e righe dei varchi.
 const BUCHI = [[[7, 9], [15, 17]], [[4, 6], [18, 20]], [[10, 14]], [[5, 7], [11, 13], [17, 19]], [[8, 10], [19, 20]]];

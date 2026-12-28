@@ -19,6 +19,7 @@ function preparaPedane(L) {
     else if (tipo === 'nastro') pedane.push({ tipo, r, a, b, dir: Math.floor(n / 3) % 2 ? 1 : -1 });
     else pedane.push({ tipo, r, a, b, t: null, via: 0 });
   }
+  if (L.zombie) pedane.push({ tipo: 'friabile', r: 15, a: 9, b: 15, t: null, via: 0 });   // il tetto della casetta
 }
 // la pedana speciale sotto i piedi (la molla solo se ci si sta sopra col centro del corpo)
 function pedanaSotto(b) {
