@@ -5,8 +5,16 @@ function mkEnemy(t, r, c) {
   return { t, x: c * T + (T - w) / 2, y: t === 'p' ? r * T : (r + 1) * T - h, w, h, vx: 0, vy: 0, dir: Math.random() < 0.5 ? -1 : 1, st: 'walk', ch: 0, chT: 0, ballT: 0, cd: rnd(1, 2.5), bounce: 0, sf: 0, hp, maxHp: hp, flash: 0, ground: false, chain: 0, owner: null, t0: Math.random() * 9, spawnCd: 5, hang: t === 'p', act: null, actT: 0, dv: 0 };
 }
 function killBot(e, by) {
-  if (e.dead) return; e.dead = true; ghost(sprDef(e).k, sprDef(e).ko, e.x + e.w / 2, e.y + e.h, sprDef(e).th, (by.vx || 0) * 0.6, 1); burst(e.x + 12, e.y + 14, 44); const o = by.owner; by.chain++; const pts = Math.min(1600, 100 * 2 ** (by.chain - 1));
+  if (e.dead) return; e.dead = true; ghost(sprDef(e).k, sprDef(e).ko, e.x + e.w / 2, e.y + e.h, sprDef(e).th, (by.vx || 0) * 0.6, 1); burst(e.x + 12, e.y + 14, 44); const o = by.owner; by.chain++; if (by.chain >= 2) multi(by.chain); const pts = Math.min(1600, 100 * 2 ** (by.chain - 1));
   if (o) o.score += pts; if (o && !LV[lvl].bonus) serieOscura(o, e); text(e.x, e.y, '+' + pts, '#ffd23a'); pop(e.x + 12, e.y + 13, '#ff6a3a'); dropItem(e.x + 12, e.y + 13); if (by.st === 'roll') dropFood(e.x + e.w / 2, e.y + e.h / 2, by.chain); beep(220, 0.2, 'square', 0.05);
+}
+// Uccisioni multiple con un colpo solo (sfera lanciata o bomba): scritta grande e voce.
+const MULTI = [['DOPPIO CRASH!', '#5fe0ff'], ['TRIPLO BUG!', '#7dff8a'], ['BLACKOUT!', '#ffb02a'], ['ERRORE 404!', '#ff4a6a']];
+function multi(n) { fx = fx.filter((f) => f.k !== 'multi'); fx.push({ k: 'multi', n, life: 1.8, still: true }); beep(300 + 120 * Math.min(n, 8), 0.2, 'sawtooth', 0.05); }
+// la voce parte quando la serie si e' fermata, cosi' dice solo l'ultimo nome
+function annunciaVoce(testo) {
+  if (muted || typeof speechSynthesis === 'undefined') return;
+  const u = new SpeechSynthesisUtterance(testo.replace('404', 'quattro zero quattro').toLowerCase()); u.lang = 'it-IT'; u.pitch = 0.6; u.rate = 0.95; speechSynthesis.cancel(); speechSynthesis.speak(u);
 }
 function shotHit(e, s) {
   if (e.vicino) { colpisciVicino(e, s.big ? 2 : 1, s.o); return; }

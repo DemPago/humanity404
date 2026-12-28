@@ -202,6 +202,13 @@ function drawAnnuncio(tm) {
   center((players.length > 1 ? PCOL[a.chi].name + ': ' : '') + (a.t === 'bm' && players.length > 1 && a.chi === 1 ? 'Lanciale con il tasto G' : cosa), cy + 112, 16, '#fff');
   ctx.restore();
 }
+function drawMulti() {
+  const m = fx.find((f) => f.k === 'multi'); if (!m || (state !== 'play' && state !== 'clear')) return;
+  const [nome, col] = MULTI[Math.min(m.n, 5) - 2], k = Math.min(1, (1.8 - m.life) / 0.15), size = Math.round((44 + 6 * Math.min(m.n, 5)) * (1.6 - 0.6 * k));
+  ctx.save(); ctx.globalAlpha = Math.min(1, m.life / 0.35); ctx.font = 'bold ' + size + 'px monospace'; ctx.textAlign = 'center';
+  ctx.lineWidth = 8; ctx.strokeStyle = '#0a0618'; ctx.strokeText(nome, W / 2, 330); ctx.fillStyle = col; ctx.fillText(nome, W / 2, 330);
+  center('x' + m.n, 368, 24, '#fff'); ctx.restore();
+}
 function drawBonusLabel() {
   ctx.fillStyle = 'rgba(30,10,50,.85)'; ctx.fillRect(130, 210, W - 260, 130);
   ctx.strokeStyle = '#ffd23a'; ctx.lineWidth = 5; ctx.strokeRect(130, 210, W - 260, 130);
@@ -221,9 +228,9 @@ function draw(tm) {
     disegna(true); (LV[lvl].rampe || []).forEach((q) => drawRampa(q, true)); disegna(false);
   shots.forEach((s) => s.lance ? drawLance(s) : s.dark ? drawShotOscuro(s, tm) : spr(sfere(s.o), 3, s.x, s.y + (s.big ? 16 : 11), s.big ? 46 : 30, s.vx < 0));
   bolts.forEach((b) => { if (BOLT[b.k]) { drawBolt(b, tm); return; } const rt = Math.atan2(b.vy, Math.abs(b.vx)) * (b.vx < 0 ? -1 : 1); if (b.slime) spr('slime', 0, b.x, b.y + 7, 14, b.vx < 0, rt, 7); else spr('fx', 4, b.x, b.y + 9, 24, b.vx < 0, rt, 9); });
-  fx.forEach((f) => { if (f.k === 'ann') return; if (f.k === 'spr') { ctx.globalAlpha = Math.min(1, f.life * 2); if (f.tint) ctx.filter = f.tint; spr(f.key, f.f, f.x, f.y, f.th, f.face, f.rot, f.th * 0.5); ctx.filter = 'none'; ctx.globalAlpha = 1; } else if (f.k === 'burst') { const a = 1 - f.life / f.l0; ctx.globalAlpha = 1 - a * a; spr('fx', 9, f.x, f.y + f.th * (0.25 + a * 0.2), f.th * (0.6 + a * 0.9)); ctx.globalAlpha = 1; } else if (f.k === 'p') { ctx.fillStyle = f.col; ctx.globalAlpha = Math.min(1, f.life * 2); ctx.fillRect(f.x, f.y, 4, 4); ctx.globalAlpha = 1; } else { ctx.font = 'bold 14px monospace'; ctx.fillStyle = f.col; ctx.fillText(f.s, f.x, f.y); } });
+  fx.forEach((f) => { if (f.k === 'ann' || f.k === 'multi') return; if (f.k === 'spr') { ctx.globalAlpha = Math.min(1, f.life * 2); if (f.tint) ctx.filter = f.tint; spr(f.key, f.f, f.x, f.y, f.th, f.face, f.rot, f.th * 0.5); ctx.filter = 'none'; ctx.globalAlpha = 1; } else if (f.k === 'burst') { const a = 1 - f.life / f.l0; ctx.globalAlpha = 1 - a * a; spr('fx', 9, f.x, f.y + f.th * (0.25 + a * 0.2), f.th * (0.6 + a * 0.9)); ctx.globalAlpha = 1; } else if (f.k === 'p') { ctx.fillStyle = f.col; ctx.globalAlpha = Math.min(1, f.life * 2); ctx.fillRect(f.x, f.y, 4, 4); ctx.globalAlpha = 1; } else { ctx.font = 'bold 14px monospace'; ctx.fillStyle = f.col; ctx.fillText(f.s, f.x, f.y); } });
   ctx.restore();
-  drawHUD(); drawModoHUD(); drawLettere(); drawAnnuncio(tm);
+  drawHUD(); drawModoHUD(); drawLettere(); drawAnnuncio(tm); drawMulti();
   if (bonus && state === 'play') {
     if (bonus.intro > 0) { const k = 1 - bonus.intro / 1.4, th = 20 + 190 * k; spr('portal', 0, bonus.px, bonus.py - camY + th / 2, th, 0, tm * 6, th / 2); center('BONUS STAGE', 130, 44, '#ffd23a'); }
     else if (bonus.t > 27.5) drawBonusLabel();

@@ -19,6 +19,7 @@ Gioca: https://dempago.github.io/humanity404/
 - Nel primo mondo le lettere B, O, S, S escono ai quadri 2, 4, 6 e 8: con tutte e quattro, dopo l'8 si entra nel giardino di Mister Perbene (con i gemelli Din e Don).
 - Pedane speciali: il nastro ti trascina, la molla rossa ti lancia in alto, quella marrone si sbriciola e poi ritorna.
 - I quadri 2 e 3 di ogni mondo sono un intreccio di scale mobili e scivoli, con pianerottoli piccolissimi.
+- Più robot con un colpo solo: Doppio crash, Triplo bug, Blackout, Errore 404.
 - 3 cuori: un colpo a distanza toglie mezzo cuore, un contatto uno intero.
 - Nel bonus stage chi ha raccolto il pugno combatte con la principessa Humanity: la sua lancia elimina i robot al primo colpo.
 - Cinque nemici di fila fanno cadere il cuore nero: chi lo raccoglie diventa principe oscuro (sfere di oscurità che intrappolano in un colpo, ma ogni colpo subìto vale un cuore intero) finché non finisce i cuori.
