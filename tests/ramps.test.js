@@ -24,3 +24,18 @@ console.log('test rampe ok');
 require('./harness')().run(`newGame(1, 0);
 for (let z = 1; z <= 5; z++) { assert(SP['scala' + z]); assert.equal(SP['scivolo' + z].cols, 4); }
 LV.forEach((L, i) => { if (L.rampe) { startLevel(i); draw(1); } });`);
+
+// in cima alla scala si deve restare sulla piattaforma: fermi o camminando, da qualunque punto si parta
+require('./harness')().run(`let cadute = [];
+for (let z = 0; z < 5; z++) { const n = z * 10 + 1; newGame(1, n); const r = LV[n].rampe[0], p = players[0], su = Math.sign(r.xt - r.xb);
+  for (const cammina of [0, 1]) for (let k = 0; k < 20; k++) {
+    startLevel(n); enemies = []; p.imT = 999; const x = r.xt - su * (50 + k * 0.37);
+    p.x = x - p.w / 2; p.y = rampY(r, x) - p.h; p.vx = p.vy = 0; p.rampa = null;
+    keys[su > 0 ? CTRL[0].r : CTRL[0].l] = !!cammina;
+    for (let f = 0; f < 120 && (p.x + p.w / 2 - r.xt) * su < 16; f++) updPlayer(p, 1 / 60);
+    keys[CTRL[0].r] = keys[CTRL[0].l] = false; for (let f = 0; f < 30; f++) updPlayer(p, 1 / 60);
+    if (Math.abs(p.y + p.h - r.yt) > 1) cadute.push(lab(n) + (cammina ? ' camminando' : ' fermo'));
+  }
+}
+assert.equal(cadute.length, 0, 'cade in cima alla scala ' + cadute.length + ' volte su 200, es. ' + cadute[0]);`);
+console.log('test cima scala ok');

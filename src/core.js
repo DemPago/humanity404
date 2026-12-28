@@ -48,6 +48,8 @@ function moveBody(b, dt) {
   const top = Math.floor(b.y / T), bot = Math.floor((b.y + b.h - 0.01) / T);
   if (b.vx > 0) { const c = Math.floor((b.x + b.w) / T); for (let r = top; r <= bot; r++) if (tile(c, r) === '#') { b.x = c * T - b.w - 0.001; b.hitX = 1; break; } }
   else if (b.vx < 0) { const c = Math.floor(b.x / T); for (let r = top; r <= bot; r++) if (tile(c, r) === '#') { b.x = (c + 1) * T + 0.001; b.hitX = -1; break; } }
+  // superata la cima della rampa ci si mette a filo della piattaforma, altrimenti la si attraversa di un pixel e si cade
+  if (su && b.vy >= 0 && (b.x + b.w / 2 - su.xt) * (su.xt - su.xb) > 0) b.y = su.yt - b.h;
   const py = b.y; b.y += b.vy * dt; b.ground = false;
   const l = Math.floor(b.x / T), r2 = Math.floor((b.x + b.w - 0.01) / T);
   if (b.vy > 0) { const row = Math.floor((b.y + b.h) / T); for (let c = l; c <= r2; c++) { const t = tile(c, row); if (t === '#' || (t === '=' && py + b.h <= row * T + 0.5)) { b.y = row * T - b.h; b.vy = 0; b.ground = true; break; } } }
