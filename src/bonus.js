@@ -14,7 +14,7 @@ const KEEP = ['x', 'y', 'vx', 'vy', 'face', 'ground', 'hold', 'bomb', 'sjT', 'sb
 // Mette da parte il quadro in corso e apre la stanza bonus; all'uscita tutto torna com'era.
 function enterBonus() {
   const who = wantBonus; wantBonus = null; bonusFatti[zoneOf(lvl)] = true;
-  const snap = { L: LV[lvl], grid, nr, camY, enemies, shots, bolts, items, fx, door, rainN, rainT, cp, bombsL, introT, pl: players.map((p) => { const o = {}; KEEP.forEach((k) => { o[k] = p[k]; }); return o; }) };
+  const snap = { L: LV[lvl], grid, nr, camY, enemies, shots, bolts, items, fx, door, rainN, rainT, cp, bombsL, introT, pedane, ascensori, pl: players.map((p) => { const o = {}; KEEP.forEach((k) => { o[k] = p[k]; }); return o; }) };
   bonus = { snap, t: 30, intro: 1.4, px: who.x + who.w / 2, py: who.y + who.h / 2, end: null, hit: [], score: players.reduce((a, p) => a + p.score, 0), who };
   beep(520, 0.5, 'triangle', 0.07);
 }
@@ -43,7 +43,7 @@ function exitBonus() {
   const b = bonus, s = b.snap, clear = !enemies.length;
   if (clear) b.who.score += 5000;
   const won = players.reduce((a, p) => a + p.score, 0) - b.score;
-  LV[lvl] = s.L; ({ grid, nr, camY, enemies, shots, bolts, items, fx, door, rainN, rainT, cp, bombsL, introT } = s);
+  LV[lvl] = s.L; ({ grid, nr, camY, enemies, shots, bolts, items, fx, door, rainN, rainT, cp, bombsL, introT, pedane, ascensori } = s);
   players.forEach((p, i) => { Object.assign(p, s.pl[i]); p.hum = false; if (p.out) return; p.inv = 2; if (b.hit.includes(p)) losePowers(p); else if (clear) allPowers(p); });
   bonus = null;
   text(W / 2 - 110, camY + 150, (b.end ? b.end + ' SENZA POTERI' : clear ? 'TUTTI I POTERI!' : 'TEMPO!') + '  +' + won, '#ffd23a'); beep(660, 0.4, 'triangle', 0.06);
