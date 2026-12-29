@@ -36,9 +36,12 @@ function salvaPunti() {
   if (p > (r.punti[k] || 0)) { r.punti[k] = p; scriviRecord(r); }
 }
 function inizia(da) { const c = CHI[menu.chi]; modo = MODI[menu.modo].id; newGame(c.quanti, da || 0, c.solo); }
+// Le voci del secondo passo: le modalita' e, se si e' gia' andati avanti, CONTINUA dal quadro raggiunto.
+const vociModo = () => (savedBest() > 0 ? [...MODI, { n: 'CONTINUA', d: 'Arcade dal quadro ' + lab(savedBest()) + ', il più avanti raggiunto (tasto C)', da: savedBest() }] : MODI);
 // Due passi: chi gioca, poi la modalita'. Numeri, oppure frecce e INVIO; ESC torna indietro.
 function menuStep() {
-  const voce = menu.passo ? 'modo' : 'chi', n = menu.passo ? MODI.length : CHI.length;
+  const voce = menu.passo ? 'modo' : 'chi', n = menu.passo ? vociModo().length : CHI.length;
+  if (menu.passo && menu.modo >= n) menu.modo = 0;
   if (menu.passo && (hit.Escape || hit.Backspace)) { menu.passo = 0; return; }
   if (hit.ArrowLeft || hit.ArrowUp || hit.KeyA || hit.KeyW) menu[voce] = modn(menu[voce] - 1, n);
   if (hit.ArrowRight || hit.ArrowDown || hit.KeyD || hit.KeyS) menu[voce] = modn(menu[voce] + 1, n);
@@ -46,7 +49,7 @@ function menuStep() {
   for (let i = 0; i < n; i++) if (hit['Digit' + (i + 1)] || hit['Numpad' + (i + 1)]) { menu[voce] = i; ok = true; }
   if (menu.passo && hit.KeyC && savedBest() > 0) { menu.modo = 0; inizia(savedBest()); return; }
   if (!ok) return;
-  if (menu.passo) inizia(0); else menu.passo = 1;
+  if (menu.passo) { const da = vociModo()[menu.modo].da; if (da) menu.modo = 0; inizia(da); } else menu.passo = 1;   // CONTINUA riparte in modalita' arcade
   beep(660, 0.1, 'triangle', 0.05);
 }
 
@@ -67,15 +70,14 @@ function drawMenu() {
   }
   const r = leggiRecord(), id = CHI[menu.chi].id;
   center(CHI[menu.chi].n + ' · scegli la modalità', 184, 20, '#cde');
-  MODI.forEach((m, i) => {
-    const y = 208 + i * 84, s = i === menu.modo; riquadro(100, y, 600, 70, s);
-    ctx.font = 'bold 24px monospace'; ctx.fillStyle = s ? '#ffd23a' : '#cde'; ctx.fillText((i + 1) + ' ' + m.n, 120, y + 30);
-    ctx.font = '14px monospace'; ctx.fillStyle = '#9fb4d0'; ctx.fillText(m.d, 120, y + 54);
-    ctx.textAlign = 'right'; ctx.fillText('record ' + (r.punti[m.id + '-' + id] || 0), 682, y + 30); ctx.textAlign = 'left';
+  vociModo().forEach((m, i) => {
+    const y = 202 + i * 70, s = i === menu.modo; riquadro(100, y, 600, 62, s);
+    ctx.font = 'bold 24px monospace'; ctx.fillStyle = s ? '#ffd23a' : '#cde'; ctx.fillText((i + 1) + ' ' + m.n, 120, y + 28);
+    ctx.font = '14px monospace'; ctx.fillStyle = '#9fb4d0'; ctx.fillText(m.d, 120, y + 49);
+    if (m.id) { ctx.textAlign = 'right'; ctx.fillText('record ' + (r.punti[m.id + '-' + id] || 0), 682, y + 28); ctx.textAlign = 'left'; }
   });
   const t = r.tempi[id] || [];
-  center('Tempi migliori:  ' + [0, 1, 2, 3, 4].map((z) => 'M' + (z + 1) + ' ' + (t[z] ? fmt(t[z].t) + ' (' + t[z].g + 'g)' : '—')).join('  '), 488, 12, '#8fe');
-  if (savedBest() > 0) center('C = Arcade dal quadro ' + lab(savedBest()), 520, 15, '#9fd');
+  center('Tempi migliori:  ' + [0, 1, 2, 3, 4].map((z) => 'M' + (z + 1) + ' ' + (t[z] ? fmt(t[z].t) + ' (' + t[z].g + 'g)' : '—')).join('  '), 508, 12, '#8fe');
   center('INVIO gioca · ESC indietro', 560, 20, '#ffd23a');
 }
 // Riga sotto il quadro: gettoni rimasti, oppure cronometro del mondo.
