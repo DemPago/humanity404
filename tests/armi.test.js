@@ -27,7 +27,7 @@ const c = mkEnemy('w', 17, 8); c.corazza = CORAZZA; const q = players[0];
 for (let i = 0; i < 3; i++) shotHit(c, { o: q, vx: 1, x: 0, y: 0 }); assert(c.corazza === 0 && !c.ch && c.st === 'walk');
 for (let i = 0; i < 3; i++) shotHit(c, { o: q, vx: 1, x: 0, y: 0 }); assert.equal(c.st, 'ball');
 const d = mkEnemy('w', 17, 8); d.corazza = CORAZZA; stordisci(d, q, 6); assert(d.corazza === 0 && !(d.stordito > 0)); stordisci(d, q, 6); assert(d.stordito > 0);
-for (const [n, k] of [[0, 0], [1, 0], [2, 1], [4, 0], [9, 0], [22, 2]]) { startLevel(n); assert.equal(enemies.filter((e) => e.corazza > 0).length, k, 'corazzati nel quadro ' + lab(n)); }
+for (const [n, k] of [[0, 0], [1, 0], [2, 1], [4, 0], [9, 0], [22, 2]]) { startLevel(n); assert.equal(enemies.filter((e) => e.corazza > 0 && e.t !== 'mt').length, k, 'corazzati nel quadro ' + lab(n)); }
 // il raggio resta quello di prima
 p = prova(0, 0, [['w', 9]]); spara(p); assert(shots.length === 1 && !shots[0].disco && !bombsL.length);
 p.armaT = 5; p.shotCd = 0; shots = []; spara(p); assert.equal(shots.length, 2);

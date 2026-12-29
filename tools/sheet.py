@@ -462,8 +462,12 @@ def run_armi(nomi=('bomba', 'disco', 'mano')):
         res.append("  %s: { f: 'ch/%s.webp', cols: 4, cw: %d, ch: %d, base: %d, refH: %d, boomH: %d }," % (name, name, CW, CH, CH // 2, round(fr[0][0].shape[0] * sc), round(fr[9][0].shape[0] * sc)))
     return res
 
+def run_nuovi():
+    """I sei nemici nuovi: camminata (0-3), attacco (4-7), colpito e distrutto (8-11)."""
+    return [run(n, n + '.jpeg', 4, 3, 0.30, m) for n, m in [('pinza', 'c'), ('martello', 'c'), ('robomba', 'x'), ('floppy', 'c'), ('cidi', 'x'), ('chiavetta', 'x')]]
+
 if __name__ == '__main__':
-    meta = [run(*s) for s in SHEETS] + [run_auto(*s) for s in AUTO] + run_bonus() + run_food() + run_cerbero() + run_bosses() + run_continua() + run_oscuri() + run_humanity() + run_segreto() + [run_rosse()] + run_pezzi() + run_rampe() + run_trampolini() + run_trappole() + run_soldati() + run_armi()
+    meta = [run(*s) for s in SHEETS] + [run_auto(*s) for s in AUTO] + run_bonus() + run_food() + run_cerbero() + run_bosses() + run_continua() + run_oscuri() + run_humanity() + run_segreto() + [run_rosse()] + run_pezzi() + run_rampe() + run_trampolini() + run_trappole() + run_soldati() + run_armi() + run_nuovi()
     for i in range(1, 6):  # sfondi: 1280x720 webp
         Image.open(os.path.join(ROOT, 'sprite-progetti', 'bg%d.jpeg' % i)).convert('RGB').resize((1280, 720), Image.LANCZOS).save(os.path.join(ROOT, 'assets', 'bg', 'z%d.webp' % i), quality=82, method=6)
     open(os.path.join(ROOT, 'src', 'sprites.js'), 'w').write("// generato da tools/sheet.py\nwindow.SP = {\n" + "\n".join(meta) + "\n};\n")

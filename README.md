@@ -7,6 +7,7 @@ Gioca: https://dempago.github.io/humanity404/
 - Adam: frecce, SU salta, GIÙ due volte scende di un piano, SPAZIO spara/lancia · Salomon: A D, W salta, S due volte scende, F spara/lancia
 - Dopo il personaggio si sceglie l'arma: raggio oppure bombe (Adam) o disco (Salomon). Il raggio congela e la sfera si lancia (punti doppi e cibo). Bombe e disco, uno ogni secondo e mezzo: il primo colpo stordisce, il secondo spacca (solo punti base).
 - Principe oscuro: la sua arma è una mano d'ombra che chiude il nemico in una sfera nera (`?oscuro=1` per provarlo).
+- Sei nemici sparsi a caso, diversi a ogni partita: pinza, martellatore (corazzato, colpo a terra), bomba robot (ti rincorre ed esplode), floppy, disco volante e chiavetta USB.
 - Nemici corazzati (alone dorato): la corazza regge tre colpi di raggio, una bomba o una passata di disco.
 - Boss e mini-boss hanno una musica tutta loro.
 - Se una sfera lanciata elimina 2 o più nemici, cadono piatti romani e italiani da 500 a 8.000 punti.

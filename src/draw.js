@@ -75,6 +75,8 @@ function disegnaArma(key, f, x, y, lato, specchio) {
   ctx.save(); ctx.translate(x, y); ctx.scale(specchio ? -k : k, k); ctx.drawImage(im, (f % 4) * s.cw, Math.floor(f / 4) * s.ch, s.cw, s.ch, -s.cw / 2, -s.ch / 2, s.cw, s.ch); ctx.restore();
 }
 const BOLT = {
+  // blocchi di dati del floppy
+  dati: (b, tm) => { const s = 5 + Math.sin(tm * 20 + b.x) * 1.5; ctx.fillStyle = 'rgba(80,220,255,.4)'; ctx.fillRect(-s - 3, -s - 3, 2 * s + 6, 2 * s + 6); ctx.fillStyle = '#d6fbff'; ctx.fillRect(-s, -s, 2 * s, 2 * s); },
   // proiettile dei soldati: una scia gialla
   palla: (b) => { const d = Math.sign(b.vx); ctx.fillStyle = 'rgba(255,190,60,.5)'; ctx.fillRect(d > 0 ? -16 : 2, -2, 14, 4); disc(0, 0, 3.5, '#ffe27a'); },
   // fiamma: lingue che guizzano
@@ -163,6 +165,7 @@ function drawBot(e, tm) {
   if (e.vicino) { drawVicino(e, tm, cx, fy, f); return; }
   if (e.t === 'boss') { drawBoss(e, tm, cx, fy, f); return; }
   else if (e.t === 'c') fr = e.flash > 0 ? 5 : e.act === 'stun' ? 6 : e.act === 'slam' || e.act === 'wind' || e.act === 'jump' ? 2 : e.act === 'laser' ? 4 : Math.floor(tm * 3 + e.t0) % 2;
+  else if (NUOVI[e.t]) fr = quadroNuovo(e, tm);
   else if (e.flash > 0) fr = D.hit;
   else if ((e.sf > 0 || e.dv > 0 || e.pull || e.act === 'flame' || e.act === 'alarm' || e.act === 'dash' || (e.t === 'p' && !e.hang && !e.ground)) && D.atk != null) fr = D.atk;
   else if (e.act === 'lancia') fr = D.lancia;

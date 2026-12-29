@@ -116,4 +116,10 @@ window.SP = {
   bomba: { f: 'ch/bomba.webp', cols: 4, cw: 156, ch: 148, base: 74, refH: 97, boomH: 132 },
   disco: { f: 'ch/disco.webp', cols: 4, cw: 292, ch: 146, base: 73, refH: 107, boomH: 134 },
   mano: { f: 'ch/mano.webp', cols: 4, cw: 168, ch: 116, base: 58, refH: 76, boomH: 98 },
+  pinza: { f: 'ch/pinza.webp', cols: 4, cw: 196, ch: 148, base: 142, refH: 130 },
+  martello: { f: 'ch/martello.webp', cols: 4, cw: 266, ch: 153, base: 147, refH: 133 },
+  robomba: { f: 'ch/robomba.webp', cols: 4, cw: 190, ch: 144, base: 138, refH: 113 },
+  floppy: { f: 'ch/floppy.webp', cols: 4, cw: 266, ch: 136, base: 130, refH: 115 },
+  cidi: { f: 'ch/cidi.webp', cols: 4, cw: 180, ch: 129, base: 123, refH: 69 },
+  chiavetta: { f: 'ch/chiavetta.webp', cols: 4, cw: 188, ch: 141, base: 135, refH: 126 },
 };
