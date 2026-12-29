@@ -70,6 +70,8 @@ function poly(col, pts) { ctx.fillStyle = col; ctx.beginPath(); pts.forEach(([x,
 // raggio: scia lunga dietro la testa (la testa e' il punto che colpisce)
 function ray(len, w, col) { ctx.lineCap = 'round'; for (const [lw, c, a] of [[w * 2.4, col, 0.35], [w, col, 1], [w * 0.4, '#fff', 1]]) { ctx.globalAlpha = a; ctx.strokeStyle = c; ctx.lineWidth = lw; ctx.beginPath(); ctx.moveTo(-len, 0); ctx.lineTo(0, 0); ctx.stroke(); } ctx.globalAlpha = 1; }
 const BOLT = {
+  // proiettile dei soldati: una scia gialla
+  palla: (b) => { const d = Math.sign(b.vx); ctx.fillStyle = 'rgba(255,190,60,.5)'; ctx.fillRect(d > 0 ? -16 : 2, -2, 14, 4); disc(0, 0, 3.5, '#ffe27a'); },
   // fiamma: lingue che guizzano
   fire: (b, t) => { const f = Math.sin(t * 40 + b.x) * 3; poly('#ff4a1a', [[9, 0], [2, -9], [-16 - f, -5], [-8, 0], [-19 + f, 5], [2, 9]]); disc(1, 0, 6, '#ff9a2a'); disc(3, 0, 3, '#ffe9a0'); },
   // onda d'urto: cresta seghettata rasoterra, del colore della zona
@@ -163,12 +165,14 @@ function drawBot(e, tm) {
   else if (e.t === 'c') fr = e.flash > 0 ? 5 : e.act === 'stun' ? 6 : e.act === 'slam' || e.act === 'wind' || e.act === 'jump' ? 2 : e.act === 'laser' ? 4 : Math.floor(tm * 3 + e.t0) % 2;
   else if (e.flash > 0) fr = D.hit;
   else if ((e.sf > 0 || e.dv > 0 || e.pull || e.act === 'flame' || e.act === 'alarm' || e.act === 'dash' || (e.t === 'p' && !e.hang && !e.ground)) && D.atk != null) fr = D.atk;
-  else if (D.wind != null && (e.act === 'wind' || e.act === 'blink' || (['n', 'k', 'h', 'q', 'v'].includes(e.t) && e.cd < 0.5 && e.cd > 0))) fr = D.wind;
+  else if (e.act === 'lancia') fr = D.lancia;
+  else if (D.wind != null && (e.act === 'wind' || e.act === 'mira' || e.act === 'blink' || (['n', 'k', 'h', 'q', 'v'].includes(e.t) && e.cd < 0.5 && e.cd > 0))) fr = D.wind;
   else if (D.air != null && !e.ground) fr = (e.t === 'j' && LV[lvl].zombie && e.vy > 0) ? 2 : D.air;
-  else fr = D.walk ? D.walk[Math.floor(tm * 8 + e.t0) % D.walk.length] : D.idle;
+  else fr = D.walk && !(SOLDATI[e.t] && !e.vx) ? D.walk[Math.floor(tm * 8 + e.t0) % D.walk.length] : D.idle;
   const bob = e.t === 'd' || e.t === 'y' || e.t === 'v' ? Math.sin(tm * 6 + e.t0) * 2 : (e.t === 'p' || e.t === 'a') && Math.abs(e.vx) > 1 ? Math.abs(Math.sin(tm * 10 + e.t0)) * 1.5 : 0;
   const tint = LV[lvl].zombie && z === 4 ? 'hue-rotate(250deg) saturate(1.4)' : null; if (tint) ctx.filter = tint;
   const th = e.t === 'c' ? 120 : D.th, key = e.t === 'c' ? MK[z] : D.k;
+  if (e.t === 'l' && e.act === 'mira') { ctx.strokeStyle = Math.floor(tm * 12) % 2 ? 'rgba(255,60,60,.85)' : 'rgba(255,60,60,.45)'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(cx + e.dir * 20, fy - 25); ctx.lineTo(cx + e.dir * W, fy - 25); ctx.stroke(); }
   if (e.t === 'p' && e.hang) spr(key, fr, cx, fy, th, f, Math.PI, th / 2); else spr(key, fr, cx, fy - bob, th, f);
   ctx.filter = 'none';
   if (e.ch > 0) { ctx.globalAlpha = 0.2 + e.ch * 0.15; spr(sfere(e.chi), 0, cx, e.y + e.h + 6, 40, 0, 0, 20); ctx.globalAlpha = 1; }

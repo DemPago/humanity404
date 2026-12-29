@@ -92,7 +92,11 @@ delete LV[14].buchi; LV[14].salto = { giu: [16, 19], su: [5, 8] };
 rifai(24, [[15, 9, 15], [12, 3, 8], [12, 16, 21], [9, 9, 15], [6, 3, 8], [6, 16, 21]],
   [molla(15, 9), molla(12, 3), molla(12, 20), molla(9, 14)], [[17, 12], [11, 5], [11, 19]]);
 // Quadri zombie: un tetto (che cede) unisce le due colonne; nella casetta solo tre zombie che sputano.
+// Il 3-7 e' invece il quadro dei soldati (vedi sotto).
 LV.forEach((L) => { if (L.zombie) { L.plat = L.plat.concat([[15, 9, 15]]); L.en = L.en.filter(([, r, c]) => !(r === 17 && c > 8 && c < 16)).concat([['s', 17, 10], ['s', 17, 12], ['s', 17, 14]]); } });
+// 3-7: al posto degli zombie, un posto di blocco di soldati. Stessa pianta, con il tetto che cede sopra la casamatta.
+Object.assign(LV[26], { name: 'Posto di blocco', zombie: false, soldati: true, hint: 'Guarda la mira: quando prendono posizione, spostati o salta!', pedane: [{ tipo: 'friabile', r: 15, a: 9, b: 15 }],
+  en: [['u', 14, 12], ['u', 8, 4], ['i', 11, 6], ['i', 8, 19], ['b', 5, 12], ['l', 2, 4], ['l', 11, 19], ['u', 17, 10], ['i', 17, 14]] });
 // Quadri passanti, in ogni zona: il 4 ha i buchi, il 6 i varchi nei muri, il 9 entrambi.
 // Ogni mondo li ha in posti diversi: colonne dei buchi (mai sotto le partenze, 2 e 22) e righe dei varchi.
 const BUCHI = [[[7, 9], [15, 17]], [[4, 6], [18, 20]], [[10, 14]], [[5, 7], [11, 13], [17, 19]], [[8, 10], [19, 20]]];

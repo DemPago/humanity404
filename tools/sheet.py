@@ -410,8 +410,37 @@ def run_bonus():
     Image.open(os.path.join(ROOT, 'sprite-progetti', 'bonus_bg.jpeg')).convert('RGB').resize((1280, 720), Image.LANCZOS).save(os.path.join(ROOT, 'assets', 'bg', 'bonus.webp'), quality=82, method=6)
     return out
 
+def run_soldati():
+    """Soldati: 'sold' 12 pose (foglio bianco), gli altri tre una riga da 4 (foglio gia' trasparente). Celle allineate ai piedi e centrate sulla testa."""
+    def pulisci(a):   # via i puntini sparsi intorno ai lampi
+        lab, n = ndi.label(ndi.binary_dilation(a[..., 3] > 40, iterations=3))
+        area = ndi.sum(a[..., 3] > 40, lab, range(1, n + 1)); via = np.concatenate([[False], area < 250])
+        a[..., 3] = np.where(via[lab] | (a[..., 3] <= 40), 0, a[..., 3]); return a
+    def scrivi(name, celle):
+        fr = []
+        for a in celle:
+            yy, xx = np.nonzero(a[..., 3] > 40); y0, y1, x0, x1 = yy.min(), yy.max() + 1, xx.min(), xx.max() + 1
+            hx = float(np.median(xx[yy < y0 + 0.3 * (y1 - y0)])); fr.append((a[y0:y1, x0:x1], hx - x0))
+        sc = 123.0 / fr[0][0].shape[0]
+        hw = int(np.ceil(max(max(h, f.shape[1] - h) for f, h in fr) * sc)) + 4; CW, CH = hw * 2, int(np.ceil(max(f.shape[0] for f, h in fr) * sc)) + 10; base = CH - 6
+        out = Image.new('RGBA', (CW * 4, CH * ((len(fr) + 3) // 4)), (0, 0, 0, 0))
+        for i, (f, h) in enumerate(fr):
+            im = Image.fromarray(f, 'RGBA').convert('RGBa'); nw, nh = max(1, round(f.shape[1] * sc)), max(1, round(f.shape[0] * sc))
+            out.alpha_composite(im.resize((nw, nh), Image.LANCZOS).convert('RGBA'), (int(round(CW / 2 - h * sc)) + (i % 4) * CW, base - nh + (i // 4) * CH))
+        out.save(os.path.join(ROOT, 'assets', 'ch', name + '.webp'), quality=90, method=6)
+        return "  %s: { f: 'ch/%s.webp', cols: 4, cw: %d, ch: %d, base: %d, refH: 123 }," % (name, name, CW, CH, base)
+    global HOLES
+    HOLES = lambda ys, xs, H, W: len(ys) > 400 and ys.mean() % 510 > 250   # il bianco chiuso nelle cinghie, non occhi e denti
+    a = strip(Image.open(os.path.join(ROOT, 'sprite-progetti', 'soldato.jpeg'))); HOLES = None
+    righe = [pulisci(a[r * 510:(r + 1) * 510, c * 680:(c + 1) * 680].copy()) for r in range(3) for c in range(4)]
+    res = [scrivi('sold', righe)]
+    b = np.array(Image.open(os.path.join(ROOT, 'sprite-progetti', 'soldati.png')).convert('RGBA')); xs = [0, 650, 1230, 2065, 2720]
+    for r, name in enumerate(['assalto', 'bazooka', 'cecchino']):
+        res.append(scrivi(name, [pulisci(b[r * 510:(r + 1) * 510, xs[c]:xs[c + 1]].copy()) for c in range(4)]))
+    return res
+
 if __name__ == '__main__':
-    meta = [run(*s) for s in SHEETS] + [run_auto(*s) for s in AUTO] + run_bonus() + run_food() + run_cerbero() + run_bosses() + run_continua() + run_oscuri() + run_humanity() + run_segreto() + [run_rosse()] + run_pezzi() + run_rampe() + run_trampolini() + run_trappole()
+    meta = [run(*s) for s in SHEETS] + [run_auto(*s) for s in AUTO] + run_bonus() + run_food() + run_cerbero() + run_bosses() + run_continua() + run_oscuri() + run_humanity() + run_segreto() + [run_rosse()] + run_pezzi() + run_rampe() + run_trampolini() + run_trappole() + run_soldati()
     for i in range(1, 6):  # sfondi: 1280x720 webp
         Image.open(os.path.join(ROOT, 'sprite-progetti', 'bg%d.jpeg' % i)).convert('RGB').resize((1280, 720), Image.LANCZOS).save(os.path.join(ROOT, 'assets', 'bg', 'z%d.webp' % i), quality=82, method=6)
     open(os.path.join(ROOT, 'src', 'sprites.js'), 'w').write("// generato da tools/sheet.py\nwindow.SP = {\n" + "\n".join(meta) + "\n};\n")

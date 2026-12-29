@@ -24,6 +24,7 @@ Gioca: https://dempago.github.io/humanity404/
 - Menu: la voce CONTINUA riparte dal quadro più avanti raggiunto (i link di prova non contano).
 - Quadri ridisegnati: 4-4 a nastri, 5-1 a X, 2-5 con un passaggio dal basso a destra all'alto a sinistra, 3-5 a molle.
 - Bonus stage: alla fine compare BONUS COMPLETE (o tempo scaduto) con i punti fatti.
+- Quadro 3-7, Posto di blocco: fuciliere (anche granate), assaltatore, bazooka e cecchino.
 - Arene dei mini-boss: due varchi in basso e in alto, chi cade rientra dall'alto. Quelle dei boss sono chiuse, con piattaforme solo in basso.
 - Vita dei boss, in sfere lanciate addosso: mini-boss 3, boss finale 10, Din e Don 2, Mister Perbene 5 (uno sparo vale un quarto di sfera, una bomba due).
 - 3 cuori: un colpo a distanza toglie mezzo cuore, un contatto uno intero.

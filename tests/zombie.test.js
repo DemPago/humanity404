@@ -2,7 +2,7 @@
 'use strict';
 const load = require('./harness');
 
-load().run(`for (let n = 6; n < 50; n += 10) {
+load().run(`for (let n = 6; n < 50; n += 10) { if (LV[n].soldati) continue;
   newGame(1, n); assert([9, 10, 11, 12, 13, 14, 15].every((c) => grid[15][c] === '='), lab(n) + ' senza tetto');
   assert(grid[15][8] === '#' && grid[15][16] === '#');
   const dentro = enemies.filter((e) => Math.abs(e.y + e.h - 18 * T) < 2 && e.x > 9 * T && e.x < 16 * T);

@@ -4,7 +4,7 @@
 // uno sparo ne toglie 1 (2 con le super sfere), una bomba due colpi.
 const COLPO = 4, COLPI = { boss: 10, c: 3, vic: 5, din: 2, don: 2 };
 function mkEnemy(t, r, c) {
-  const S = { boss: [100, 100], c: [62, 90], p: [34, 20], a: [28, 34], d: [30, 26], j: [24, 28], f: [28, 34], m: [34, 36], n: [36, 22], k: [26, 34], r: [40, 22], t: [26, 42], y: [30, 28], g: [30, 32], h: [24, 36], v: [28, 30], x: [26, 36], q: [30, 28] }[t] || [24, 30], w = S[0], h = S[1], hp = t === 'boss' ? 50 : t === 'c' ? 26 : 1;
+  const S = { boss: [100, 100], c: [62, 90], p: [34, 20], a: [28, 34], d: [30, 26], j: [24, 28], f: [28, 34], m: [34, 36], n: [36, 22], k: [26, 34], r: [40, 22], t: [26, 42], y: [30, 28], g: [30, 32], u: [24, 40], i: [24, 40], b: [28, 40], l: [24, 40], h: [24, 36], v: [28, 30], x: [26, 36], q: [30, 28] }[t] || [24, 30], w = S[0], h = S[1], hp = t === 'boss' ? 50 : t === 'c' ? 26 : 1;
   return { t, x: c * T + (T - w) / 2, y: t === 'p' ? r * T : (r + 1) * T - h, w, h, vx: 0, vy: 0, dir: Math.random() < 0.5 ? -1 : 1, st: 'walk', ch: 0, chT: 0, ballT: 0, cd: rnd(1, 2.5), bounce: 0, sf: 0, hp, maxHp: hp, flash: 0, ground: false, chain: 0, owner: null, t0: Math.random() * 9, spawnCd: 5, hang: t === 'p', act: null, actT: 0, dv: 0 };
 }
 function killBot(e, by) {
@@ -141,6 +141,33 @@ function updCapo(e, dt, near) {
   MINI_AI[zoneOf(lvl)](e, dt, near);
   const tetto = 32 + 120 - e.h; if (e.vy < 0 && e.y < tetto) { e.y = tetto; e.vy = 0; }   // saltando resta sotto la barra (cadendo dal varco entra dall'alto)
 }
+// Soldati: si girano verso il principe, prendono la mira (si vede) e poi sparano. 'vista' = quanto in alto o in basso lo cercano.
+const SOLDATI = {
+  u: { v: 45, mira: 0.55, pausa: [2, 3], vista: 50 }, i: { v: 38, mira: 0.45, pausa: [2.2, 3.2], vista: 45 },
+  b: { v: 0, mira: 0.9, pausa: [3.5, 4.5], vista: 60 }, l: { v: 0, mira: 1.2, pausa: [3, 4], vista: 36 },
+};
+function sparaSoldato(e) {
+  const x = e.x + e.w / 2 + e.dir * 22, y = e.y + e.h - 24, colpo = (k, vx, vy, altro) => bolts.push(Object.assign({ x, y, vx: e.dir * vx, vy, life: 3, k }, altro));
+  if (e.t === 'u') colpo('palla', 330, 0);
+  else if (e.t === 'i') for (const k of [0, 1, 2]) colpo('palla', 300, 0, { x: x - e.dir * k * 34 });
+  else if (e.t === 'b') colpo('rocket', 190, 0, { life: 5 });
+  else colpo('palla', 640, 0);
+  e.sf = 0.35; beep(e.t === 'b' ? 110 : 420, e.t === 'b' ? 0.3 : 0.08, 'square', 0.04);
+}
+function updSoldato(e, dt, near) {
+  const S = SOLDATI[e.t];
+  if (e.act === 'mira' || e.act === 'lancia') {
+    e.vx = 0; e.actT -= dt; if (e.actT > 0) return;
+    if (e.act === 'mira') sparaSoldato(e); else { bolts.push({ x: e.x + e.w / 2, y: e.y + 6, vx: e.dir * e.gittata, vy: -380, g: 650, life: 3.5, k: 'bomb' }); beep(240, 0.15, 'triangle', 0.05); }
+    e.act = null; e.cd = rnd(...S.pausa); return;
+  }
+  e.vx = e.sf > 0 ? 0 : e.dir * S.v;
+  if (!near) return;
+  const dx = near.x - e.x, dy = near.y - e.y; if (!S.v) e.dir = dx > 0 ? 1 : -1;
+  if (e.cd > 0 || !e.ground) return;
+  if (Math.abs(dy) < S.vista) { e.dir = dx > 0 ? 1 : -1; e.act = 'mira'; e.actT = S.mira; e.vx = 0; }
+  else if (e.t === 'u' && dy < -S.vista && Math.abs(dx) < 260) { e.dir = dx > 0 ? 1 : -1; e.gittata = Math.min(260, Math.abs(dx) * 0.9); e.act = 'lancia'; e.actT = 0.6; e.vx = 0; }   // principe in alto: granata
+}
 function updEnemy(e, dt) {
   e.flash = Math.max(0, e.flash - dt); e.sf -= dt; e.vy = Math.min(e.vy + G * dt, 720);
   if (e.ch > 0) { e.chT -= dt; if (e.chT <= 0) e.ch = 0; }
@@ -207,11 +234,15 @@ function updEnemy(e, dt) {
     if (e.act === 'blink') { e.actT -= dt; e.vx = 0; if (e.actT <= 0) { const nx = e.x + (near ? Math.sign(near.x - e.x) : 1) * rnd(80, 140); if (tile(Math.floor((nx + e.w / 2) / T), Math.floor((e.y + e.h + 4) / T)) !== '.' && tile(Math.floor((nx + e.w / 2) / T), Math.floor((e.y + e.h / 2) / T)) !== '#') { e.x = nx; burst(e.x + 12, e.y + 16, 40); } e.act = null; e.sf = 0.3; e.cd = rnd(2.5, 3.5); } }
     else { e.vx = e.dir * 60; if (e.cd <= 0) { e.act = 'blink'; e.actT = 0.5; } }
   }
+  if (SOLDATI[e.t]) updSoldato(e, dt, near);
   const wasG = e.ground; moveBody(e, dt); if (e.hitX) e.dir = -e.dir;
   if (e.ground && wasG && !e.rampa && kn !== 'j' && kn !== 'm') { const ahead = tile(Math.floor((e.x + e.w / 2 + e.dir * 18) / T), Math.floor((e.y + e.h + 4) / T)); if (ahead === '.' && Math.random() < 1 - Math.pow(0.5, dt * 60)) e.dir = -e.dir; }
 }
 const ET = {
   ...Object.fromEntries([0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((i) => ['g' + i, { k: i < 5 ? 'gad1' : 'gad2', th: i < 5 ? 40 : 34, walk: [i % 5], idle: i % 5, atk: null, hit: i % 5, ko: i % 5 }])),
+  // soldati: fuciliere (cammina, spara, granate), assaltatore (raffica), bazooka (razzo lento), cecchino (mira col laser)
+  u: { k: 'sold', th: 46, idle: 0, walk: [0, 1, 0, 4], wind: 2, atk: 3, lancia: 6, hit: 8, ko: 10 }, i: { k: 'assalto', th: 46, idle: 0, wind: 1, atk: 2, hit: 3, ko: 3 },
+  b: { k: 'bazooka', th: 48, idle: 0, wind: 1, atk: 2, hit: 3, ko: 3 }, l: { k: 'cecchino', th: 46, idle: 0, wind: 1, atk: 2, hit: 3, ko: 3 },
   w: { k: 'walker', th: 34, walk: [0, 1, 2, 3], hit: 6, ko: 7 }, j: { k: 'js', th: 26, idle: 0, air: 1, hit: 3, ko: 3 }, s: { k: 'js', th: 26, idle: 4, atk: 5, hit: 7, ko: 7 },
   p: { k: 'spider', th: 24, idle: 0, atk: 1, hit: 2, ko: 3 }, a: { k: 'shield', th: 38, idle: 0, atk: 1, hit: 2, ko: 3 }, d: { k: 'drone', th: 28, idle: 0, atk: 1, hit: 2, ko: 3 },
   f: { k: 'weld', th: 38, walk: [0, 1, 2], wind: 3, atk: 4, hit: 5, ko: 6 }, m: { k: 'press', th: 40, walk: [0, 1, 2], air: 3, atk: 4, hit: 5, ko: 6 }, n: { k: 'belt', th: 24, walk: [0, 1, 2], wind: 3, atk: 4, hit: 5, ko: 6 },

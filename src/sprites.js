@@ -109,4 +109,8 @@ window.SP = {
   pl3: { f: 'ch/pl3.webp', tw: 190, th: 44 },
   pl4: { f: 'ch/pl4.webp', tw: 190, th: 60 },
   pl5: { f: 'ch/pl5.webp', tw: 190, th: 60 },
+  sold: { f: 'ch/sold.webp', cols: 4, cw: 248, ch: 134, base: 128, refH: 123 },
+  assalto: { f: 'ch/assalto.webp', cols: 4, cw: 258, ch: 133, base: 127, refH: 123 },
+  bazooka: { f: 'ch/bazooka.webp', cols: 4, cw: 232, ch: 133, base: 127, refH: 123 },
+  cecchino: { f: 'ch/cecchino.webp', cols: 4, cw: 292, ch: 134, base: 128, refH: 123 },
 };
