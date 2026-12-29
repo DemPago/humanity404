@@ -62,6 +62,11 @@ function lanciaStep(e, dt) {
   if (e.lanT <= 0 && !e.act && sm.length < max) { e.lanT = mini ? 6 : 7; e.lancio = 0.6; beep(150, 0.4, 'sawtooth', 0.05); }
   return false;
 }
+// Il nemico tenuto sta sopra la testa: se lasciandolo finirebbe nel soffitto o in un muro, torna all'altezza del principe.
+function liberaDa(e, o) {
+  const murato = [e.x, e.x + e.w - 0.01].some((x) => [e.y, e.y + e.h - 0.01].some((y) => tile(Math.floor(x / T), Math.floor(y / T)) === '#'));
+  if (e.y < T || murato) e.y = Math.max(T, o.y + o.h - e.h);
+}
 function wake(e) { e.st = 'walk'; e.ch = 0; e.bx = 0; e.dv = 0; e.ret = false; if (e.t === 'p') e.hang = false; }
 // Drone: percorso a quote diverse, cosi' passa sempre a un'altezza raggiungibile. A e' il punto di partenza, B quello opposto;
 // il secondo numero e' la quota in righe (positiva = piu' in alto). Spara un colpo alla fine di ogni tratta orizzontale.
@@ -138,7 +143,7 @@ function updCapo(e, dt, near) {
 function updEnemy(e, dt) {
   e.flash = Math.max(0, e.flash - dt); e.sf -= dt; e.vy = Math.min(e.vy + G * dt, 720);
   if (e.ch > 0) { e.chT -= dt; if (e.chT <= 0) e.ch = 0; }
-  if (e.st === 'held') { const o = e.owner; e.vx = e.vy = 0; e.x = o.x + o.w / 2 - e.w / 2; e.y = o.y - e.h - 4; e.ballT -= dt; if (e.ballT <= 0) { wake(e); o.hold = null; burst(e.x + 12, e.y + 14, 44); } return; }
+  if (e.st === 'held') { const o = e.owner; e.vx = e.vy = 0; e.x = o.x + o.w / 2 - e.w / 2; e.y = o.y - e.h - 4; e.ballT -= dt; if (e.ballT <= 0) { liberaDa(e, o); wake(e); o.hold = null; burst(e.x + 12, e.y + 14, 44); } return; }
   if (e.st === 'ball') { e.vx = 0; moveBody(e, dt); e.ballT -= dt; if (e.ballT <= 0) { wake(e); burst(e.x + 12, e.y + 14, 44); } return; }
   if (e.st === 'roll') {
     moveBody(e, dt); if (e.hitX) { e.vx = -e.vx; e.bounce++; beep(150, 0.08, 'square', 0.04); }

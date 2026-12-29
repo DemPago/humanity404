@@ -27,7 +27,7 @@ const tasto = (p, a, dove) => (players.length === 1 ? CTRL : [CTRL[p.idx]]).some
 // ---------- logica ----------
 // dmg e' in mezzi cuori: 1 = colpo a distanza, 2 = contatto. Da principe oscuro ogni colpo vale un cuore intero.
 function hurt(p, dmg) {
-  if (p.inv > 0 || p.imT > 0 || p.out) return; if (bonus) { bonus.end = 'COLPITO!'; bonus.hit.push(p); return; } if (p.hold) { p.hold.st = 'ball'; p.hold.vy = -200; p.hold = null; } p.hp -= p.dark ? 2 : dmg; p.serie = p.serieT = 0; p.inv = 2; shake = 0.25; beep(120, 0.4, 'sawtooth', 0.06); pop(p.x + 11, p.y + 14, '#7cf');
+  if (p.inv > 0 || p.imT > 0 || p.out) return; if (bonus) { bonus.end = 'COLPITO!'; bonus.hit.push(p); return; } if (p.hold) { liberaDa(p.hold, p); p.hold.st = 'ball'; p.hold.vy = -200; p.hold = null; } p.hp -= p.dark ? 2 : dmg; p.serie = p.serieT = 0; p.inv = 2; shake = 0.25; beep(120, 0.4, 'sawtooth', 0.06); pop(p.x + 11, p.y + 14, '#7cf');
   if (p.hp > 0) return;
   const d = p.dark ? (p.idx ? 'dsal2' : 'dadam2') : null;
   ghost(d || (p.idx ? 'salomon' : 'adam'), d ? 6 : 10, p.x + 10, p.y + 30, 46, -p.face * 120, p.face);
