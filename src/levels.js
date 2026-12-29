@@ -63,7 +63,8 @@ const BOSS_P = [
 ];
 const MINI_H = ['Salta le onde d\'urto. Una sfera lanciata lo stordisce!', 'Carica a testa bassa: sali in alto e colpiscilo quando sbatte!', 'Si teletrasporta e spara: non restare sulla sua linea!', 'Salta addosso: passagli sotto e schiva l\'onda!', 'Lancia bombe a parabola: avvicinati tra un lancio e l\'altro!'];
 const BOSS_H = ['Soffia, balza e incendia: colpiscilo quando è stordito!', 'Martella, salta e lancia ingranaggi: non stargli addosso!', 'Occhio, spie e scansione: colpiscilo quando si surriscalda!', 'Si teletrasporta: colpiscilo mentre ricarica i pannelli!', 'L\'ultima sfida: A.I.D.A.!'];
-LV.forEach((L, i) => { if (L.mini) { L.plat = MINI_P[zoneOf(i)]; L.hint = MINI_H[zoneOf(i)]; } if (L.boss) { L.plat = BOSS_P[zoneOf(i)].filter(([r]) => r >= 9);   // solo in basso: il boss resta tutto inquadrato
+LV.forEach((L, i) => { if (L.mini) { L.plat = MINI_P[zoneOf(i)].filter(([r]) => r >= 6);   // piu' in alto il mini-boss finirebbe sotto la barra
+     L.hint = MINI_H[zoneOf(i)]; } if (L.boss) { L.plat = BOSS_P[zoneOf(i)].filter(([r]) => r >= 9);   // solo in basso: il boss resta tutto inquadrato
     L.hint = BOSS_H[zoneOf(i)]; } });
 // Primo mini-boss: le due piattaforme a meta' altezza sono nastri che portano al centro, con un robottino sopra.
 { const L = LV[4]; L.pedane = [{ tipo: 'nastro', r: 9, a: 1, b: 6, dir: 1 }, { tipo: 'nastro', r: 9, a: 18, b: 23, dir: -1 }]; L.en = L.en.concat([['w', 8, 3], ['w', 8, 21]]); }

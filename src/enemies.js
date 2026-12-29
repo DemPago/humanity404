@@ -139,6 +139,7 @@ function updCapo(e, dt, near) {
   if (e.act === 'stun') { e.actT -= dt; e.vx = 0; moveBody(e, dt); if (e.actT <= 0) { e.act = null; e.cd = 1; } return; }
   if (lanciaStep(e, dt)) return;
   MINI_AI[zoneOf(lvl)](e, dt, near);
+  const tetto = 32 + 120 - e.h; if (e.vy < 0 && e.y < tetto) { e.y = tetto; e.vy = 0; }   // saltando resta sotto la barra (cadendo dal varco entra dall'alto)
 }
 function updEnemy(e, dt) {
   e.flash = Math.max(0, e.flash - dt); e.sf -= dt; e.vy = Math.min(e.vy + G * dt, 720);
