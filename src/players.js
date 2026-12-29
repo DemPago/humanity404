@@ -47,6 +47,9 @@ function serieOscura(p, e) {
 const ATTESA = 1.5, STORDITO = 3;
 function spara(p) {
   p.sa = 0.22;
+  if (p.dark) {   // principe oscuro, qualunque arma abbia scelto: la mano d'ombra, un tocco e il nemico e' una sfera nera
+    p.shotCd = 0.3; shots.push({ x: p.x + p.w / 2 + p.face * 22, y: p.y + 14, vx: p.face * 430, life: p.sbT > 0 ? 0.65 : 0.5, big: p.sbT > 0, dark: true, o: p }); beep(240, 0.14, 'sawtooth', 0.05); return;
+  }
   if (p.arma && !p.idx) {   // bomba lanciata ad arco, una alla volta
     if (p.bomb) return; p.shotCd = ATTESA;
     p.bomb = { x: p.x + p.w / 2 - 8 + p.face * 8, y: p.y, w: 16, h: 16, vx: p.face * 230, vy: -330, t: 0, o: p, grande: p.armaT > 0 };
@@ -57,7 +60,7 @@ function spara(p) {
     shots.push({ disco: true, x: p.x + p.w / 2 + p.face * 14, y: p.y + 14, vx: p.face * 430, vy: 0, t: 0, life: 3, colpiti: new Set(), grande: p.armaT > 0, o: p }); beep(520, 0.15, 'sawtooth', 0.04); return;
   }
   p.shotCd = 0.26;
-  for (const dy of p.armaT > 0 ? [5, 21] : [13]) shots.push({ x: p.x + 11 + p.face * 12, y: p.y + dy, vx: p.face * 470, life: p.sbT > 0 ? 0.65 : p.dark ? 0.55 : 0.3, big: p.sbT > 0, dark: p.dark, o: p });
+  for (const dy of p.armaT > 0 ? [5, 21] : [13]) shots.push({ x: p.x + 11 + p.face * 12, y: p.y + dy, vx: p.face * 470, life: p.sbT > 0 ? 0.65 : 0.3, big: p.sbT > 0, o: p });
   beep(700, 0.07, 'square', 0.03);
 }
 // Colpo delle seconde armi su un nemico. 'verso' serve allo scudo (le bombe lo aggirano). Torna true se il nemico va in pezzi.

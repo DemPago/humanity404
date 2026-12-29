@@ -46,7 +46,10 @@ function shotHit(e, s) {
   if (e.t === 'c') { e.hp -= s.big ? 2 : 1; e.flash = 0.1; if (e.hp <= 0) capoDown(e, s.o); return; }
   if (e.t === 'a' && e.st === 'walk' && s.vx * e.dir < 0) { pop(s.x, s.y, '#9cf'); beep(900, 0.05, 'square', 0.03); return; }
   if (e.st !== 'walk') return; e.chi = s.o; e.ch++; e.chT = 3; e.flash = 0.12; beep(500 + e.ch * 120, 0.08, 'triangle', 0.05);
-  if (s.o.oneT > 0 || s.dark || e.ch >= (e.t === 't' ? 4 : 3) - (s.o.sbT > 0 ? 1 : 0)) { e.st = 'ball'; e.ballT = 7; e.vx = 0; e.owner = s.o; }
+  if (s.o.oneT > 0 || s.dark || e.ch >= (e.t === 't' ? 4 : 3) - (s.o.sbT > 0 ? 1 : 0)) {
+    e.st = 'ball'; e.ballT = 7; e.vx = 0; e.owner = s.o; e.oscura = !!s.dark;
+    if (s.dark) fx.push({ k: 'boom', key: 'mano', base: 4, x: e.x + e.w / 2, y: e.y + e.h / 2, vy: 0, th: 62, life: 0.35, l0: 0.35 });   // la mano si chiude
+  }
 }
 const MK = ['capo', 'm2', 'm3', 'm4', 'm5'];
 function capoDown(e, o) { e.dead = true; enemies.forEach((x) => { if (x !== e && !x.dead) { x.dead = true; burst(x.x + 12, x.y + 14, 30); } }); fx.push({ k: 'spr', key: MK[zoneOf(lvl)], f: 7, x: e.x + e.w / 2, y: e.y + e.h, th: 112, vx: 0, vy: 0, rot: 0, vr: 0, face: false, life: 2.5, still: true, }); o.score += 2000; burst(e.x + 20, e.y + 30, 90); for (let i = 0; i < 5; i++) pop(e.x + rnd(0, e.w), e.y + rnd(0, e.h), '#ffd23a'); items.push({ t: 'life', x: e.x + 12, y: e.y + 20, w: 18, h: 18, vx: 0, vy: -250, life: 12 }); beep(100, 0.6, 'sawtooth', 0.07); }

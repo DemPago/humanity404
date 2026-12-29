@@ -115,4 +115,5 @@ window.SP = {
   cecchino: { f: 'ch/cecchino.webp', cols: 4, cw: 292, ch: 134, base: 128, refH: 123 },
   bomba: { f: 'ch/bomba.webp', cols: 4, cw: 156, ch: 148, base: 74, refH: 97, boomH: 132 },
   disco: { f: 'ch/disco.webp', cols: 4, cw: 292, ch: 146, base: 73, refH: 107, boomH: 134 },
+  mano: { f: 'ch/mano.webp', cols: 4, cw: 168, ch: 116, base: 58, refH: 76, boomH: 98 },
 };

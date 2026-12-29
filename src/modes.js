@@ -14,7 +14,7 @@ const ARMI = [[{ n: 'RAGGIO', d: 'Rapido e preciso, uno alla volta' }, { n: 'BOM
 const daArmare = () => { const c = CHI[menu.chi]; return c.quanti > 1 ? [0, 1] : [c.solo]; };
 let modo = 'arcade', chi = 'adam', gettoni = GETTONI, tempoMondo = 0, gettoniMondo = 0, mondi = [], recordSalvati = false;
 // con i parametri di prova nell'indirizzo i record non si salvano
-const truccato = () => ['lvl', 'pu', 'bonus', 'tp', 'auto', 'sim', 'boss'].some((k) => Q.get(k));
+const truccato = () => ['lvl', 'oscuro', 'pu', 'bonus', 'tp', 'auto', 'sim', 'boss'].some((k) => Q.get(k));
 const fmt = (s) => { const d = Math.round(s * 10); return Math.floor(d / 600) + ':' + String(Math.floor(d / 10) % 60).padStart(2, '0') + '.' + (d % 10); };
 function leggiRecord() { let r = {}; try { r = JSON.parse(localStorage.getItem('h404r') || '{}') || {}; } catch (e) {} return { punti: r.punti || {}, tempi: r.tempi || {} }; }
 function scriviRecord(r) { try { localStorage.setItem('h404r', JSON.stringify(r)); } catch (e) {} }

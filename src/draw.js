@@ -121,12 +121,6 @@ function drawCuoreOscuro(it, tm) {
   disc(x, y, 15 + Math.sin(tm * 6) * 2, 'rgba(150,70,255,.35)'); cuore(x, y, 11, 1, '#140820', '#140820');
   ctx.strokeStyle = '#c08bff'; ctx.lineWidth = 2; ctx.stroke();
 }
-// sfera di oscurita'
-function drawShotOscuro(s, tm) {
-  const r = s.big ? 15 : 9, d = Math.sign(s.vx);
-  disc(s.x - d * r * 1.3, s.y, r * 0.55, 'rgba(120,50,200,.45)'); disc(s.x - d * r * 2.2, s.y, r * 0.3, 'rgba(120,50,200,.3)');
-  disc(s.x, s.y, r + 4 + Math.sin(tm * 30) * 1.5, 'rgba(160,80,255,.45)'); disc(s.x, s.y, r, '#10061c'); disc(s.x - d * 2, s.y - 2, r * 0.25, '#c08bff');
-}
 // La principessa Humanity, libera per la durata del bonus stage.
 function drawHum(p, tm, cx, fy, flip) {
   const fr = state === 'clear' || state === 'win' ? 11 : p.sa > 0 ? (p.sa > 0.18 ? 8 : 9) : !p.ground ? (p.vy < 0 ? 6 : 7) : Math.abs(p.vx) > 1 ? [2, 3, 4][Math.floor(p.anim) % 3] : Math.floor(tm * 1.6) % 7 === 0 ? 1 : 0;
@@ -160,7 +154,8 @@ function drawBot(e, tm) {
   const D = sprDef(e), cx = e.x + e.w / 2, fy = e.y + e.h + 1, f = e.dir < 0, z = zoneOf(lvl);
   if (e.st === 'ball' || e.st === 'roll' || e.st === 'held') {
     const B = 38, bx = cx + (e.st === 'ball' && e.ballT < 2 ? Math.sin(tm * 40) * 2 : 0), by = e.y + e.h / 2, warn = e.ballT < 2 && e.st !== 'roll';
-    ctx.globalAlpha = warn && Math.floor(tm * 10) % 2 ? 0.55 : 1; spr(sfere(e.owner), 0, bx, by + B / 2, B, 0, e.st === 'roll' ? tm * 9 * Math.sign(e.vx) : tm * 1.5, B / 2); ctx.globalAlpha = 1;
+    ctx.globalAlpha = warn && Math.floor(tm * 10) % 2 ? 0.55 : 1; if (e.oscura) disegnaArma('mano', 8 + Math.floor(tm * 10) % 4, bx, by, B * 1.15 * SP.mano.refH / SP.mano.boomH);
+    else spr(sfere(e.owner), 0, bx, by + B / 2, B, 0, e.st === 'roll' ? tm * 9 * Math.sign(e.vx) : tm * 1.5, B / 2); ctx.globalAlpha = 1;
     if (e.st !== 'roll') { ctx.lineWidth = 3; ctx.strokeStyle = warn ? '#ff5a5a' : '#8fe'; ctx.beginPath(); ctx.arc(bx, by, B / 2 + 4, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.max(0, e.ballT) / 7); ctx.stroke(); }
     return;
   }
@@ -249,9 +244,9 @@ function draw(tm) {
   // chi sta sulla rampa passa dietro il corrimano, tutti gli altri davanti
     const disegna = (sopra) => { enemies.forEach((e) => { if (!e.rampa === !sopra) drawBot(e, tm); }); players.forEach((p) => { if (!p.rampa === !sopra) drawPlayer(p, tm); }); };
     disegna(true); (LV[lvl].rampe || []).forEach((q) => drawRampa(q, true)); disegna(false);
-  shots.forEach((s) => s.disco ? disegnaArma('disco', (s.torna ? 0 : 4) + Math.floor(tm * 16) % 4, s.x, s.y, s.grande ? 44 : 30, s.vx < 0 && !s.torna) : s.lance ? drawLance(s) : s.dark ? drawShotOscuro(s, tm) : spr(sfere(s.o), 3, s.x, s.y + (s.big ? 16 : 11), s.big ? 46 : 30, s.vx < 0));
+  shots.forEach((s) => s.disco ? disegnaArma('disco', (s.torna ? 0 : 4) + Math.floor(tm * 16) % 4, s.x, s.y, s.grande ? 44 : 30, s.vx < 0 && !s.torna) : s.lance ? drawLance(s) : s.dark ? disegnaArma('mano', Math.floor(tm * 14) % 4, s.x, s.y, s.big ? 40 : 28, s.vx < 0) : spr(sfere(s.o), 3, s.x, s.y + (s.big ? 16 : 11), s.big ? 46 : 30, s.vx < 0));
   bolts.forEach((b) => { if (BOLT[b.k]) { drawBolt(b, tm); return; } const rt = Math.atan2(b.vy, Math.abs(b.vx)) * (b.vx < 0 ? -1 : 1); if (b.slime) spr('slime', 0, b.x, b.y + 7, 14, b.vx < 0, rt, 7); else spr('fx', 4, b.x, b.y + 9, 24, b.vx < 0, rt, 9); });
-  fx.forEach((f) => { if (f.k === 'ann' || f.k === 'multi') return; if (f.k === 'boom') { const s = SP[f.key]; disegnaArma(f.key, 8 + Math.min(3, Math.floor((1 - f.life / f.l0) * 4)), f.x, f.y, f.th * s.refH / s.boomH); return; } if (f.k === 'spr') { ctx.globalAlpha = Math.min(1, f.life * 2); if (f.tint) ctx.filter = f.tint; spr(f.key, f.f, f.x, f.y, f.th, f.face, f.rot, f.th * 0.5); ctx.filter = 'none'; ctx.globalAlpha = 1; } else if (f.k === 'burst') { const a = 1 - f.life / f.l0; ctx.globalAlpha = 1 - a * a; spr('fx', 9, f.x, f.y + f.th * (0.25 + a * 0.2), f.th * (0.6 + a * 0.9)); ctx.globalAlpha = 1; } else if (f.k === 'p') { ctx.fillStyle = f.col; ctx.globalAlpha = Math.min(1, f.life * 2); ctx.fillRect(f.x, f.y, 4, 4); ctx.globalAlpha = 1; } else { ctx.font = 'bold 14px monospace'; ctx.fillStyle = f.col; ctx.fillText(f.s, f.x, f.y); } });
+  fx.forEach((f) => { if (f.k === 'ann' || f.k === 'multi') return; if (f.k === 'boom') { const s = SP[f.key]; disegnaArma(f.key, (f.base || 8) + Math.min(3, Math.floor((1 - f.life / f.l0) * 4)), f.x, f.y, f.th * s.refH / s.boomH); return; } if (f.k === 'spr') { ctx.globalAlpha = Math.min(1, f.life * 2); if (f.tint) ctx.filter = f.tint; spr(f.key, f.f, f.x, f.y, f.th, f.face, f.rot, f.th * 0.5); ctx.filter = 'none'; ctx.globalAlpha = 1; } else if (f.k === 'burst') { const a = 1 - f.life / f.l0; ctx.globalAlpha = 1 - a * a; spr('fx', 9, f.x, f.y + f.th * (0.25 + a * 0.2), f.th * (0.6 + a * 0.9)); ctx.globalAlpha = 1; } else if (f.k === 'p') { ctx.fillStyle = f.col; ctx.globalAlpha = Math.min(1, f.life * 2); ctx.fillRect(f.x, f.y, 4, 4); ctx.globalAlpha = 1; } else { ctx.font = 'bold 14px monospace'; ctx.fillStyle = f.col; ctx.fillText(f.s, f.x, f.y); } });
   ctx.restore();
   drawHUD(); drawModoHUD(); drawLettere(); drawAnnuncio(tm); drawMulti();
   if (bonus && state === 'play') {

@@ -18,7 +18,7 @@ function startLevel(n) {
 }
 function savedBest() { try { return Number((JSON.parse(localStorage.getItem('h404') || '{}')).best) || 0; } catch (e) { return 0; } }
 // solo = quale principe usare da soli (0 Adam, 1 Salomon)
-function newGame(n, from, solo) { azzeraSegreto(); nPl = n; tpUsi = 0; paused = false; azzeraModi(); chi = n > 1 ? 'due' : solo ? 'salomon' : 'adam'; sorteggiaBonus(); players = []; for (let i = 0; i < n; i++) players.push(mkPlayer(n > 1 ? i : solo || 0)); if (Q.get('pu')) players.forEach((q) => { q.armaT = q.sjT = q.sbT = q.imT = 60; }); const m = (Q.get('lvl') || '').match(/^(\d+)-(\d+)$/); startLevel(from != null ? from : m ? (m[1] - 1) * 10 + (m[2] - 1) : Number(Q.get('lvl')) || 0); if (Q.get('boss')) entraGiardino(8);   // prova: direttamente nel giardino
+function newGame(n, from, solo) { azzeraSegreto(); nPl = n; tpUsi = 0; paused = false; azzeraModi(); chi = n > 1 ? 'due' : solo ? 'salomon' : 'adam'; sorteggiaBonus(); players = []; for (let i = 0; i < n; i++) players.push(mkPlayer(n > 1 ? i : solo || 0)); if (Q.get('oscuro')) players.forEach((q) => { q.dark = true; }); if (Q.get('pu')) players.forEach((q) => { q.armaT = q.sjT = q.sbT = q.imT = 60; }); const m = (Q.get('lvl') || '').match(/^(\d+)-(\d+)$/); startLevel(from != null ? from : m ? (m[1] - 1) * 10 + (m[2] - 1) : Number(Q.get('lvl')) || 0); if (Q.get('boss')) entraGiardino(8);   // prova: direttamente nel giardino
   if (Q.get('bonus')) items.push({ t: 'pg', x: 2 * T + 5, y: players[0].y, w: 18, h: 18, vx: 0, vy: 0, life: 9 }); }
 function update(dt) {
   if (hit.KeyM) muted = !muted;

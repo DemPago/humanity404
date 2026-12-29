@@ -439,16 +439,16 @@ def run_soldati():
         res.append(scrivi(name, [pulisci(b[r * 510:(r + 1) * 510, xs[c]:xs[c + 1]].copy()) for c in range(4)]))
     return res
 
-def run_armi():
+def run_armi(nomi=('bomba', 'disco', 'mano')):
     """Bomba e disco: griglia 4x3, ogni fotogramma centrato nella cella (la scia del disco e' centrata sul disco). boomH = lato dell'esplosione."""
     res = []
-    for name in ['bomba', 'disco']:
+    for name in nomi:
         a = strip(Image.open(os.path.join(ROOT, 'sprite-progetti', name + '.jpeg'))); ch, cw = a.shape[0] // 3, a.shape[1] // 4; fr = []
         for r in range(3):
             for c in range(4):
                 q = a[r * ch:(r + 1) * ch, c * cw:(c + 1) * cw]; yy, xx = np.nonzero(q[..., 3] > 40); q = q[yy.min():yy.max() + 1, xx.min():xx.max() + 1]
                 ax = q.shape[1] - fr[0][0].shape[0] / 2 if name == 'disco' and r == 1 else q.shape[1] / 2
-                if r == 2 and c < 3:   # il lampo bianco al centro, che lo scontorno toglie insieme allo sfondo
+                if r == 2 and c < 3 and name != 'mano':   # il lampo bianco al centro, che lo scontorno toglie insieme allo sfondo
                     h, w = q.shape[:2]; gy, gx = np.mgrid[0:h, 0:w]; d = np.hypot(gx - w / 2, gy - h / 2) / (min(h, w) * (0.3 if c < 2 else 0.22))
                     luce = Image.fromarray(np.dstack([np.full((h, w, 3), 255), np.clip(1.4 - d, 0, 1) * 235]).astype(np.uint8), 'RGBA'); luce.alpha_composite(Image.fromarray(q, 'RGBA')); q = np.array(luce)
                 fr.append((q, ax))
