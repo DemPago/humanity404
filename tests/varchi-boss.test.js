@@ -1,9 +1,16 @@
-// Arene dei boss: principe e boss cadono dai varchi e rientrano dall'alto; nessuno si perde fuori dallo schermo.
+// Mini-boss: si cade dai varchi e si rientra dall'alto. Boss finali: niente varchi, piattaforme basse, boss sempre inquadrato.
 'use strict';
 const load = require('./harness');
 
 load().run(`for (let n = 0; n < 50; n++) {
-  const L = LV[n]; if (!L.boss && !L.mini) continue;
+  const L = LV[n]; if (L.boss) {
+    assert(!L.buchi && L.plat.every(([r]) => r >= 9), lab(n) + ' varchi o piattaforme alte');
+    newGame(1, n); const e = enemies[0];
+    for (let f = 0; f < 3600; f++) { players[0].imT = 99; if (f % 300 === 0) { players[0].x = (f % 600 ? 3 : 20) * T; players[0].y = 9 * T - players[0].h; } update(1 / 60); draw(f / 60);
+      if (state !== 'play' || e.dead) break; assert(e.y + e.h - BOSSES[zoneOf(n)].th >= 31, lab(n) + ' boss fuori inquadratura: ' + (e.y + e.h - BOSSES[zoneOf(n)].th)); }
+    continue;
+  }
+  if (!L.mini) continue;
   newGame(1, n); const p = players[0], boss = enemies.find((e) => e.t === 'boss' || e.t === 'c'); p.imT = 999;
   assert(L.buchi.length === 2 && grid[nr - 1][L.buchi[0][0]] === '.' && grid[0][L.buchi[0][0]] === '.', lab(n) + ' senza varchi');
   // il boss parte sulla terraferma

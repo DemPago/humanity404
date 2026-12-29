@@ -10,7 +10,7 @@ run(`for (let z=0; z<5; z++) for (const form of (z===4?[0,1,2]:[0])) {
   for(let f=0;f<60*60;f++){ const p=players[0]; p.imT=99; if(f%420<2){p.x=(Math.floor(f/420)%2)?120:660;p.y=546;} if(f%900>780){p.x=Math.max(40,Math.min(730,e.x+(f%1800>900?-60:e.w+40)));p.y=546;}
     if(a.key==='cerb' && !e.act && f%90===0){p.x=e.x+e.w/2-e.dir*60-10;p.y=546;}
     update(1/60); draw(f/60); bolts.forEach(b=>{if(!b.n){b.n=1;shots++; assert(BOLT[b.k]||b.slime===false||b.slime, 'colpo senza aspetto '+b.k)}}); if(e.act) seen[e.act]=1;
-    assert(e.x>=31&&e.x+e.w<=769&&e.y+e.h/2>=-1&&e.y+e.h/2<=nr*T+1, z+' fuori arena '+e.x+' '+e.y+' '+e.act); }
+    assert(e.x>=31&&e.x+e.w<=769&&e.y+e.h-BOSSES[z].th>=31&&e.y+e.h<=576.5, z+' fuori arena '+e.x+' '+e.y+' '+e.act); }
   const manca=Object.keys(a.acts).filter(k=>!seen[k] && !(z===4 && k==='leap' && form!==1) && !(z===4&&k==='stun'&&!seen.charge));
   console.log('zona',z+1,z===4?'forma '+(form+1):'','mosse ok, colpi',shots, manca.length?'MAI: '+manca:''); assert(!manca.length);
   const ball=mkEnemy('w',5,5); ball.st='roll'; ball.owner=players[0]; ball.vx=0; e.act=null; ball.x=e.x+20; ball.y=e.y+30; enemies=[e,ball]; const hp=e.hp; updEnemy(ball,0); assert(e.hp<hp && e.act==='stun');

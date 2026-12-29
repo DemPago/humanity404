@@ -158,6 +158,7 @@ function updEnemy(e, dt) {
   if (e.vicino) { updVicino(e, dt, near); return; }
   if (kn === 'boss') {
     if (!lanciaStep(e, dt)) { bMano = e; bossArt().ai(e, dt, near); bMano = null; }
+    const tetto = 32 + bossArt().th - e.h; if (e.t === 'boss' && e.y < tetto) { e.y = tetto; if (e.vy < 0) e.vy = 0; }   // anche saltando resta tutto sullo schermo
     if (e.form == null) e.form = 0; const fm = e.hp / e.maxHp > 0.66 ? 0 : e.hp / e.maxHp > 0.33 ? 1 : 2; if (zoneOf(lvl) === 4 && fm > e.form) { e.form = fm; e.act = null; e.fl = 0; e.flash = 0.6; e.cd = 1.5; shake = 0.5; text(e.x - 10, e.y - 10, 'FORMA ' + (fm + 1), '#f6f'); enemies.forEach((o) => { if (o !== e && !o.dead) { o.dead = true; burst(o.x + 12, o.y + 12, 30); } }); }
     return;
   }
