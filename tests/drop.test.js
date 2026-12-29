@@ -13,7 +13,7 @@ for (const i of [0, 1]) {
   su(); tocco(); passa(60); assert.equal(p.y + p.h, r * T, 'un solo tocco non deve far scendere');
   su(); tocco(); passa(40); tocco(); passa(5); assert.equal(p.y + p.h, r * T, 'due tocchi lenti non contano');
   su(); tocco(); passa(4); tocco(); passa(90); assert(p.y + p.h > r * T + 8 && p.ground, 'non e\\' sceso: ' + (p.y + p.h));
-  assert.equal(p.bombs, 0); assert(!p.bomb);
+  assert.equal(p.armaT > 0, false); assert(!p.bomb);
 }
 // dal pavimento non si esce dallo schermo
 const p = players[0]; startLevel(0); enemies = []; p.x = 5 * T; p.y = (nr - 1) * T - p.h; p.vy = 0; updPlayer(p, 1 / 60);

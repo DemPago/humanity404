@@ -439,8 +439,31 @@ def run_soldati():
         res.append(scrivi(name, [pulisci(b[r * 510:(r + 1) * 510, xs[c]:xs[c + 1]].copy()) for c in range(4)]))
     return res
 
+def run_armi():
+    """Bomba e disco: griglia 4x3, ogni fotogramma centrato nella cella (la scia del disco e' centrata sul disco). boomH = lato dell'esplosione."""
+    res = []
+    for name in ['bomba', 'disco']:
+        a = strip(Image.open(os.path.join(ROOT, 'sprite-progetti', name + '.jpeg'))); ch, cw = a.shape[0] // 3, a.shape[1] // 4; fr = []
+        for r in range(3):
+            for c in range(4):
+                q = a[r * ch:(r + 1) * ch, c * cw:(c + 1) * cw]; yy, xx = np.nonzero(q[..., 3] > 40); q = q[yy.min():yy.max() + 1, xx.min():xx.max() + 1]
+                ax = q.shape[1] - fr[0][0].shape[0] / 2 if name == 'disco' and r == 1 else q.shape[1] / 2
+                if r == 2 and c < 3:   # il lampo bianco al centro, che lo scontorno toglie insieme allo sfondo
+                    h, w = q.shape[:2]; gy, gx = np.mgrid[0:h, 0:w]; d = np.hypot(gx - w / 2, gy - h / 2) / (min(h, w) * (0.3 if c < 2 else 0.22))
+                    luce = Image.fromarray(np.dstack([np.full((h, w, 3), 255), np.clip(1.4 - d, 0, 1) * 235]).astype(np.uint8), 'RGBA'); luce.alpha_composite(Image.fromarray(q, 'RGBA')); q = np.array(luce)
+                fr.append((q, ax))
+        sc = 0.3
+        hw = int(max(max(x, f.shape[1] - x) for f, x in fr) * sc) + 3; hh = int(max(f.shape[0] for f, x in fr) * sc / 2) + 3; CW, CH = hw * 2, hh * 2
+        out = Image.new('RGBA', (CW * 4, CH * 3), (0, 0, 0, 0))
+        for i, (f, ax) in enumerate(fr):
+            im = Image.fromarray(f, 'RGBA').convert('RGBa'); nw, nh = max(1, round(f.shape[1] * sc)), max(1, round(f.shape[0] * sc))
+            out.alpha_composite(im.resize((nw, nh), Image.LANCZOS).convert('RGBA'), ((i % 4) * CW + max(0, int(CW / 2 - ax * sc)), (i // 4) * CH + (CH - nh) // 2))
+        out.save(os.path.join(ROOT, 'assets', 'ch', name + '.webp'), quality=90, method=6)
+        res.append("  %s: { f: 'ch/%s.webp', cols: 4, cw: %d, ch: %d, base: %d, refH: %d, boomH: %d }," % (name, name, CW, CH, CH // 2, round(fr[0][0].shape[0] * sc), round(fr[9][0].shape[0] * sc)))
+    return res
+
 if __name__ == '__main__':
-    meta = [run(*s) for s in SHEETS] + [run_auto(*s) for s in AUTO] + run_bonus() + run_food() + run_cerbero() + run_bosses() + run_continua() + run_oscuri() + run_humanity() + run_segreto() + [run_rosse()] + run_pezzi() + run_rampe() + run_trampolini() + run_trappole() + run_soldati()
+    meta = [run(*s) for s in SHEETS] + [run_auto(*s) for s in AUTO] + run_bonus() + run_food() + run_cerbero() + run_bosses() + run_continua() + run_oscuri() + run_humanity() + run_segreto() + [run_rosse()] + run_pezzi() + run_rampe() + run_trampolini() + run_trappole() + run_soldati() + run_armi()
     for i in range(1, 6):  # sfondi: 1280x720 webp
         Image.open(os.path.join(ROOT, 'sprite-progetti', 'bg%d.jpeg' % i)).convert('RGB').resize((1280, 720), Image.LANCZOS).save(os.path.join(ROOT, 'assets', 'bg', 'z%d.webp' % i), quality=82, method=6)
     open(os.path.join(ROOT, 'src', 'sprites.js'), 'w').write("// generato da tools/sheet.py\nwindow.SP = {\n" + "\n".join(meta) + "\n};\n")

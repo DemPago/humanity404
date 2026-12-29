@@ -4,7 +4,8 @@ Platform arcade a schermata singola (browser), ispirato alla meccanica di Snow B
 
 Gioca: https://dempago.github.io/humanity404/
 
-- Adam: frecce, SU salta, GIÙ due volte scende di un piano, SPAZIO spara/lancia, C bomba · Salomon: A D, W salta, S due volte scende, F spara/lancia, G bomba
+- Adam: frecce, SU salta, GIÙ due volte scende di un piano, SPAZIO spara/lancia · Salomon: A D, W salta, S due volte scende, F spara/lancia
+- Dopo il personaggio si sceglie l'arma: raggio oppure bombe (Adam) o disco (Salomon). Tutte congelano il nemico, che poi si lancia.
 - Se una sfera lanciata elimina 2 o più nemici, cadono piatti romani e italiani da 500 a 8.000 punti.
 - I tuoi colpi annullano quelli nemici. Un robot che stai congelando non fa male al contatto.
 - Colpisci i robot 3 volte: diventano una sfera. Toccala per raccoglierla, lanciala entro 7 secondi.
@@ -26,7 +27,7 @@ Gioca: https://dempago.github.io/humanity404/
 - Bonus stage: alla fine compare BONUS COMPLETE (o tempo scaduto) con i punti fatti.
 - Quadro 3-7, Posto di blocco: fuciliere (anche granate), assaltatore, bazooka e cecchino.
 - Arene dei mini-boss: due varchi in basso e in alto, chi cade rientra dall'alto. Quelle dei boss sono chiuse, con piattaforme solo in basso.
-- Vita dei boss, in sfere lanciate addosso: mini-boss 3, boss finale 10, Din e Don 2, Mister Perbene 5 (uno sparo vale un quarto di sfera, una bomba due).
+- Vita dei boss, in sfere lanciate addosso: mini-boss 3, boss finale 10, Din e Don 2, Mister Perbene 5 (uno sparo vale un quarto di sfera, una bomba uno intero, il disco mezzo a passata).
 - 3 cuori: un colpo a distanza toglie mezzo cuore, un contatto uno intero.
 - Nel bonus stage chi ha raccolto il pugno combatte con la principessa Humanity: la sua lancia elimina i robot al primo colpo.
 - Cinque nemici di fila fanno cadere il cuore nero: chi lo raccoglie diventa principe oscuro (sfere di oscurità che intrappolano in un colpo, ma ogni colpo subìto vale un cuore intero) finché non finisce i cuori.

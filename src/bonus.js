@@ -25,8 +25,8 @@ function openRoom() {
   players.forEach((p) => { p.hold = null; p.bomb = null; if (!p.out) spawn(p); });
 }
 // Finire il bonus stage da' tutti i poteri; chi viene colpito li perde.
-function allPowers(p) { p.sjT = p.sbT = 15; p.oneT = 12; p.imT = 20; p.bombs = 3; }
-function losePowers(p) { p.sjT = p.sbT = p.oneT = p.imT = 0; p.bombs = 0; bombsL = bombsL.filter((q) => q.o !== p); p.bomb = null; }
+function allPowers(p) { p.sjT = p.sbT = 15; p.oneT = 12; p.imT = 20; p.armaT = 15; }
+function losePowers(p) { p.sjT = p.sbT = p.oneT = p.imT = 0; p.armaT = 0; bombsL = bombsL.filter((q) => q.o !== p); p.bomb = null; }
 // La stanza e' finita (tutti eliminati, tempo scaduto o colpito): si ferma tutto e si mostra com'e' andata, poi si torna.
 function fineBonus() {
   const vinto = !enemies.length && !bonus.end;

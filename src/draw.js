@@ -69,6 +69,11 @@ function disc(x, y, r, col) { ctx.fillStyle = col; ctx.beginPath(); ctx.arc(x, y
 function poly(col, pts) { ctx.fillStyle = col; ctx.beginPath(); pts.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y))); ctx.fill(); }
 // raggio: scia lunga dietro la testa (la testa e' il punto che colpisce)
 function ray(len, w, col) { ctx.lineCap = 'round'; for (const [lw, c, a] of [[w * 2.4, col, 0.35], [w, col, 1], [w * 0.4, '#fff', 1]]) { ctx.globalAlpha = a; ctx.strokeStyle = c; ctx.lineWidth = lw; ctx.beginPath(); ctx.moveTo(-len, 0); ctx.lineTo(0, 0); ctx.stroke(); } ctx.globalAlpha = 1; }
+// fotogramma di bomba o disco centrato in (x, y); 'lato' e' quanto e' alto il primo fotogramma
+function disegnaArma(key, f, x, y, lato, specchio) {
+  const s = SP[key], im = IMG[key]; if (!im.complete || !im.naturalWidth) return; const k = lato / s.refH;
+  ctx.save(); ctx.translate(x, y); ctx.scale(specchio ? -k : k, k); ctx.drawImage(im, (f % 4) * s.cw, Math.floor(f / 4) * s.ch, s.cw, s.ch, -s.cw / 2, -s.ch / 2, s.cw, s.ch); ctx.restore();
+}
 const BOLT = {
   // proiettile dei soldati: una scia gialla
   palla: (b) => { const d = Math.sign(b.vx); ctx.fillStyle = 'rgba(255,190,60,.5)'; ctx.fillRect(d > 0 ? -16 : 2, -2, 14, 4); disc(0, 0, 3.5, '#ffe27a'); },
@@ -180,7 +185,7 @@ function drawBot(e, tm) {
 function drawHUD() {
   ctx.fillStyle = 'rgba(2,6,18,.72)'; ctx.fillRect(0, 0, W, 32); ctx.font = 'bold 16px monospace'; ctx.textBaseline = 'middle';
   players.forEach((p, i) => { const x = i ? W - 250 : 12; ctx.fillStyle = PCOL[i].body; ctx.fillText(PCOL[i].name, x, 16); ctx.fillStyle = '#fff'; ctx.fillText(String(p.score).padStart(7, '0'), x + 80, 16); for (let k = 0; k < Math.max(3, Math.ceil(p.hp / 2)); k++) cuore(x + 166 + k * 16, 15, 7, (p.hp - k * 2) / 2, p.dark ? '#a050ff' : '#ff5a7a', '#3a2740'); });
-  players.forEach((p, i) => { if (p.out) return; const x = i ? W - 250 : 12, a = []; if (p.oneT > 0) a.push('1 COLPO ' + Math.ceil(p.oneT)); if (p.sjT > 0) a.push('SALTO ' + Math.ceil(p.sjT)); if (p.sbT > 0) a.push('PALLA ' + Math.ceil(p.sbT)); if (p.imT > 0) a.push('IMMORTALE ' + Math.ceil(p.imT)); if (p.bombs > 0) a.push('BOMBE ' + p.bombs + (p.bomb ? ' (armata)' : '')); if (a.length) { ctx.font = 'bold 12px monospace'; ctx.fillStyle = 'rgba(2,6,18,.7)'; ctx.fillRect(x - 4, 33, a.join('  ').length * 7.4 + 8, 16); ctx.fillStyle = '#ffe9a0'; ctx.fillText(a.join('  '), x, 41); ctx.font = 'bold 16px monospace'; } });
+  players.forEach((p, i) => { if (p.out) return; const x = i ? W - 250 : 12, a = []; if (p.oneT > 0) a.push('1 COLPO ' + Math.ceil(p.oneT)); if (p.sjT > 0) a.push('SALTO ' + Math.ceil(p.sjT)); if (p.sbT > 0) a.push('PALLA ' + Math.ceil(p.sbT)); if (p.imT > 0) a.push('IMMORTALE ' + Math.ceil(p.imT)); if (p.armaT > 0) a.push('ARMA+ ' + Math.ceil(p.armaT)); if (a.length) { ctx.font = 'bold 12px monospace'; ctx.fillStyle = 'rgba(2,6,18,.7)'; ctx.fillRect(x - 4, 33, a.join('  ').length * 7.4 + 8, 16); ctx.fillStyle = '#ffe9a0'; ctx.fillText(a.join('  '), x, 41); ctx.font = 'bold 16px monospace'; } });
   ctx.fillStyle = '#8fe'; ctx.textAlign = 'center'; ctx.fillText('QUADRO ' + lab(lvl) + (LV[lvl].boss ? ' · BOSS' : LV[lvl].mini ? ' · MINI-BOSS' : ''), W / 2, 16);
   if (LV[lvl].rain) { ctx.fillStyle = '#ffb27a'; ctx.fillText('ONDATA ' + Math.min(4, Math.ceil(rainN / 5)) + '/4 · SALI ALLA PORTA', W / 2, 68); } ctx.textAlign = 'left';
   const b = enemies.find((e) => e.t === 'boss' || e.t === 'vic'); if (b) { ctx.fillStyle = '#300'; ctx.fillRect(W / 2 - 150, H - 28, 300, 10); ctx.fillStyle = '#f33'; ctx.fillRect(W / 2 - 150, H - 28, 300 * Math.max(0, b.hp) / b.maxHp, 10); }
@@ -196,7 +201,7 @@ function drawCage(n) {
 const POTERI = {
   sj: ['SUPER SALTO', 'Salti piu\' in alto per 15 secondi', '#6fe8ff'],
   sb: ['SUPER SFERE', 'Colpi grandi e lunghi per 15 secondi', '#5aa8ff'],
-  bm: ['BOMBE +2', 'Lanciale con il tasto C', '#ff8a3a'],
+  bm: ['ARMA POTENZIATA', 'La tua arma è più forte', '#ff8a3a'],
   im: ['SCUDO', 'Sei invincibile per 20 secondi', '#ffd23a'],
   mr: ['UN COLPO SOLO', 'Basta un colpo a robot per 12 secondi', '#ffb02a'],
   zp: ['FULMINE', 'Spazza via tutti i robot sullo schermo', '#8fd8ff'],
@@ -212,7 +217,7 @@ function drawAnnuncio(tm) {
   else if (a.t === 'zp' || a.t === 'mr') spr('fx', a.t === 'zp' ? 5 : 6, W / 2, cy + th * 0.54, th);
   else spr('ico', { sj: 0, sb: 1, bm: 2, im: 3, life: 4 }[a.t], W / 2, cy + th * 0.54, th);
   center(nome, cy + 84, 32, col);
-  center((players.length > 1 ? PCOL[a.chi].name + ': ' : '') + (a.t === 'bm' && players.length > 1 && a.chi === 1 ? 'Lanciale con il tasto G' : cosa), cy + 112, 16, '#fff');
+  const chiP = players.find((q) => q.idx === a.chi) || players[0]; center((players.length > 1 ? PCOL[a.chi].name + ': ' : '') + (a.t === 'bm' ? (!chiP.arma ? 'Due raggi insieme' : chiP.idx ? 'Disco più grande e più lontano' : 'Esplosione più grande') : cosa), cy + 112, 16, '#fff');
   ctx.restore();
 }
 function drawMulti() {
@@ -235,13 +240,13 @@ function draw(tm) {
   }
   ctx.save(); ctx.translate(0, -Math.round(camY)); drawTiles(); items.forEach((it) => { if (it.life < 2 && Math.floor(tm * 10) % 2) return; if (it.t === 'food') { drawFood(it); return; } if (it.t === 'dk') { drawCuoreOscuro(it, tm); return; } if (it.t === 'let') { drawLettera(it, tm); return; } it.t === 'zp' || it.t === 'mr' || it.t === 'pg' ? spr('fx', { zp: 5, mr: 6, pg: 7 }[it.t], it.x + 9, it.y + 24, 28) : spr('ico', { sj: 0, sb: 1, bm: 2, im: 3, life: 4 }[it.t], it.x + 9, it.y + 24, 28); });
   drawTp(tm);
-  bombsL.forEach((b) => { const bx = b.x + 8, by = b.y + 9; ctx.fillStyle = '#16161e'; ctx.beginPath(); ctx.arc(bx, by, 9, 0, 7); ctx.fill(); ctx.strokeStyle = '#ffb24a'; ctx.lineWidth = 2; ctx.stroke(); ctx.fillStyle = Math.floor(tm * 6) % 2 ? '#ff4a3a' : '#ffd23a'; ctx.beginPath(); ctx.arc(bx + 5, by - 10, 3, 0, 7); ctx.fill(); });
+  bombsL.forEach((b) => disegnaArma('bomba', b.ground ? 4 + Math.min(3, Math.floor(b.t / 1.3 * 4)) : Math.floor(b.t * 12) % 4, b.x + 8, b.y + 4, 28));
   // chi sta sulla rampa passa dietro il corrimano, tutti gli altri davanti
     const disegna = (sopra) => { enemies.forEach((e) => { if (!e.rampa === !sopra) drawBot(e, tm); }); players.forEach((p) => { if (!p.rampa === !sopra) drawPlayer(p, tm); }); };
     disegna(true); (LV[lvl].rampe || []).forEach((q) => drawRampa(q, true)); disegna(false);
-  shots.forEach((s) => s.lance ? drawLance(s) : s.dark ? drawShotOscuro(s, tm) : spr(sfere(s.o), 3, s.x, s.y + (s.big ? 16 : 11), s.big ? 46 : 30, s.vx < 0));
+  shots.forEach((s) => s.disco ? disegnaArma('disco', (s.torna ? 0 : 4) + Math.floor(tm * 16) % 4, s.x, s.y, s.grande ? 44 : 30, s.vx < 0 && !s.torna) : s.lance ? drawLance(s) : s.dark ? drawShotOscuro(s, tm) : spr(sfere(s.o), 3, s.x, s.y + (s.big ? 16 : 11), s.big ? 46 : 30, s.vx < 0));
   bolts.forEach((b) => { if (BOLT[b.k]) { drawBolt(b, tm); return; } const rt = Math.atan2(b.vy, Math.abs(b.vx)) * (b.vx < 0 ? -1 : 1); if (b.slime) spr('slime', 0, b.x, b.y + 7, 14, b.vx < 0, rt, 7); else spr('fx', 4, b.x, b.y + 9, 24, b.vx < 0, rt, 9); });
-  fx.forEach((f) => { if (f.k === 'ann' || f.k === 'multi') return; if (f.k === 'spr') { ctx.globalAlpha = Math.min(1, f.life * 2); if (f.tint) ctx.filter = f.tint; spr(f.key, f.f, f.x, f.y, f.th, f.face, f.rot, f.th * 0.5); ctx.filter = 'none'; ctx.globalAlpha = 1; } else if (f.k === 'burst') { const a = 1 - f.life / f.l0; ctx.globalAlpha = 1 - a * a; spr('fx', 9, f.x, f.y + f.th * (0.25 + a * 0.2), f.th * (0.6 + a * 0.9)); ctx.globalAlpha = 1; } else if (f.k === 'p') { ctx.fillStyle = f.col; ctx.globalAlpha = Math.min(1, f.life * 2); ctx.fillRect(f.x, f.y, 4, 4); ctx.globalAlpha = 1; } else { ctx.font = 'bold 14px monospace'; ctx.fillStyle = f.col; ctx.fillText(f.s, f.x, f.y); } });
+  fx.forEach((f) => { if (f.k === 'ann' || f.k === 'multi') return; if (f.k === 'boom') { const s = SP[f.key]; disegnaArma(f.key, 8 + Math.min(3, Math.floor((1 - f.life / f.l0) * 4)), f.x, f.y, f.th * s.refH / s.boomH); return; } if (f.k === 'spr') { ctx.globalAlpha = Math.min(1, f.life * 2); if (f.tint) ctx.filter = f.tint; spr(f.key, f.f, f.x, f.y, f.th, f.face, f.rot, f.th * 0.5); ctx.filter = 'none'; ctx.globalAlpha = 1; } else if (f.k === 'burst') { const a = 1 - f.life / f.l0; ctx.globalAlpha = 1 - a * a; spr('fx', 9, f.x, f.y + f.th * (0.25 + a * 0.2), f.th * (0.6 + a * 0.9)); ctx.globalAlpha = 1; } else if (f.k === 'p') { ctx.fillStyle = f.col; ctx.globalAlpha = Math.min(1, f.life * 2); ctx.fillRect(f.x, f.y, 4, 4); ctx.globalAlpha = 1; } else { ctx.font = 'bold 14px monospace'; ctx.fillStyle = f.col; ctx.fillText(f.s, f.x, f.y); } });
   ctx.restore();
   drawHUD(); drawModoHUD(); drawLettere(); drawAnnuncio(tm); drawMulti();
   if (bonus && state === 'play') {
