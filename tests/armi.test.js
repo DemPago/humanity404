@@ -1,11 +1,17 @@
-// Scelta dell'arma nel menu; bombe e disco stordiscono e poi spaccano, il disco torna in mano; i corazzati reggono di piu'.
+// Scelta dello stile nel menu (classica con le bombe su C, o Bomb Mode); bombe e disco stordiscono e poi spaccano, il disco torna in mano; i corazzati reggono di piu'.
 'use strict';
 const load = require('./harness');
 
 load().run(`const premi = (k) => { hit[k] = true; menuStep(); delete hit[k]; };
-state = 'title'; menu.passo = 0; premi('Digit3'); assert.equal(menu.passo, 1); draw(0); premi('Digit2'); assert.equal(menu.passo, 1); draw(0); premi('Digit2'); assert.equal(menu.passo, 2); draw(0);
-premi('Escape'); premi('Escape'); premi('Escape'); assert.equal(menu.passo, 0); premi('Enter'); premi('Enter'); premi('Enter'); premi('Digit1');
+state = 'title'; menu.passo = 0; premi('Digit3'); assert.equal(menu.passo, 1); draw(0); premi('Digit2'); assert.equal(menu.passo, 2); draw(0);
+premi('Escape'); premi('Escape'); assert.equal(menu.passo, 0); premi('Enter'); premi('Enter'); premi('Digit1');
 assert.equal(state, 'play'); assert.deepEqual(players.map((p) => p.arma), [1, 1]);
+// classica: 3 bombe speciali su C, il bonus ne aggiunge e si accumulano senza limite
+armi = [0, 0]; newGame(1, 0); { const q = players[0]; q.imT = 999; enemies = []; assert.equal(q.bombs, 3);
+  const tira = () => { q.bomb = null; bombsL = []; hit.KeyC = true; updPlayer(q, 1 / 60); delete hit.KeyC; };
+  for (let i = 0; i < 4; i++) tira(); assert.equal(q.bombs, 0); assert(!q.bomb);
+  for (let i = 0; i < 3; i++) { items = [{ t: 'bm', x: q.x, y: q.y, w: 18, h: 18, vx: 0, vy: 0, life: 9 }]; updPlayer(q, 0); draw(1); } assert.equal(q.bombs, 9); assert(!(q.armaT > 0)); tira(); assert.equal(q.bombs, 8); assert(q.bomb); draw(2); }
+armi = [1, 1]; newGame(1, 0); assert.equal(players[0].bombs, 0);
 const prova = (idx, arma, nemici) => { armi = [arma, arma]; newGame(1, 0, idx); const p = players[0]; p.imT = 999; p.x = 6 * T; p.y = 18 * T - p.h; p.face = 1; p.vy = 0; p.ground = true;
   enemies = nemici.map(([t, c]) => { const e = mkEnemy(t, 17, c); e.dir = 1; return e; }); shots = []; bombsL = []; return p; };
 // bomba: una alla volta, scoppia da sola e congela tutto il gruppo senza eliminarlo

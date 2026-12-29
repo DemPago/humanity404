@@ -188,7 +188,7 @@ function drawBot(e, tm) {
 function drawHUD() {
   ctx.fillStyle = 'rgba(2,6,18,.72)'; ctx.fillRect(0, 0, W, 32); ctx.font = 'bold 16px monospace'; ctx.textBaseline = 'middle';
   players.forEach((p, i) => { const x = i ? W - 250 : 12; ctx.fillStyle = PCOL[i].body; ctx.fillText(PCOL[i].name, x, 16); ctx.fillStyle = '#fff'; ctx.fillText(String(p.score).padStart(7, '0'), x + 80, 16); for (let k = 0; k < Math.max(3, Math.ceil(p.hp / 2)); k++) cuore(x + 166 + k * 16, 15, 7, (p.hp - k * 2) / 2, p.dark ? '#a050ff' : '#ff5a7a', '#3a2740'); });
-  players.forEach((p, i) => { if (p.out) return; const x = i ? W - 250 : 12, a = []; if (p.oneT > 0) a.push('1 COLPO ' + Math.ceil(p.oneT)); if (p.sjT > 0) a.push('SALTO ' + Math.ceil(p.sjT)); if (p.sbT > 0) a.push('PALLA ' + Math.ceil(p.sbT)); if (p.imT > 0) a.push('IMMORTALE ' + Math.ceil(p.imT)); if (p.armaT > 0) a.push('ARMA+ ' + Math.ceil(p.armaT)); if (a.length) { ctx.font = 'bold 12px monospace'; ctx.fillStyle = 'rgba(2,6,18,.7)'; ctx.fillRect(x - 4, 33, a.join('  ').length * 7.4 + 8, 16); ctx.fillStyle = '#ffe9a0'; ctx.fillText(a.join('  '), x, 41); ctx.font = 'bold 16px monospace'; } });
+  players.forEach((p, i) => { if (p.out) return; const x = i ? W - 250 : 12, a = []; if (p.oneT > 0) a.push('1 COLPO ' + Math.ceil(p.oneT)); if (p.sjT > 0) a.push('SALTO ' + Math.ceil(p.sjT)); if (p.sbT > 0) a.push('PALLA ' + Math.ceil(p.sbT)); if (p.imT > 0) a.push('IMMORTALE ' + Math.ceil(p.imT)); if (p.armaT > 0 && p.arma) a.push('ARMA+ ' + Math.ceil(p.armaT)); if (!p.arma) a.push('BOMBE ' + p.bombs); if (a.length) { ctx.font = 'bold 12px monospace'; ctx.fillStyle = 'rgba(2,6,18,.7)'; ctx.fillRect(x - 4, 33, a.join('  ').length * 7.4 + 8, 16); ctx.fillStyle = '#ffe9a0'; ctx.fillText(a.join('  '), x, 41); ctx.font = 'bold 16px monospace'; } });
   ctx.fillStyle = '#8fe'; ctx.textAlign = 'center'; ctx.fillText('QUADRO ' + lab(lvl) + (LV[lvl].boss ? ' · BOSS' : LV[lvl].mini ? ' · MINI-BOSS' : ''), W / 2, 16);
   if (LV[lvl].rain) { ctx.fillStyle = '#ffb27a'; ctx.fillText('ONDATA ' + Math.min(4, Math.ceil(rainN / 5)) + '/4 · SALI ALLA PORTA', W / 2, 68); } ctx.textAlign = 'left';
   const b = enemies.find((e) => e.t === 'boss' || e.t === 'vic'); if (b) { ctx.fillStyle = '#300'; ctx.fillRect(W / 2 - 150, H - 28, 300, 10); ctx.fillStyle = '#f33'; ctx.fillRect(W / 2 - 150, H - 28, 300 * Math.max(0, b.hp) / b.maxHp, 10); }
@@ -220,7 +220,7 @@ function drawAnnuncio(tm) {
   else if (a.t === 'zp' || a.t === 'mr') spr('fx', a.t === 'zp' ? 5 : 6, W / 2, cy + th * 0.54, th);
   else spr('ico', { sj: 0, sb: 1, bm: 2, im: 3, life: 4 }[a.t], W / 2, cy + th * 0.54, th);
   center(nome, cy + 84, 32, col);
-  const chiP = players.find((q) => q.idx === a.chi) || players[0]; center((players.length > 1 ? PCOL[a.chi].name + ': ' : '') + (a.t === 'bm' ? (!chiP.arma ? 'Due raggi insieme' : chiP.idx ? 'Disco più grande e più lontano' : 'Esplosione più grande') : cosa), cy + 112, 16, '#fff');
+  const chiP = players.find((q) => q.idx === a.chi) || players[0]; center((players.length > 1 ? PCOL[a.chi].name + ': ' : '') + (a.t === 'bm' ? (!chiP.arma ? 'Tre bombe in più (tasto ' + (chiP.idx && players.length > 1 ? 'G' : 'C') + ')' : chiP.idx ? 'Disco più grande e più lontano' : 'Esplosione più grande') : cosa), cy + 112, 16, '#fff');
   ctx.restore();
 }
 function drawMulti() {

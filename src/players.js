@@ -1,7 +1,7 @@
 'use strict';
 // HUMANITY 404 — protagonisti, comandi, bombe, oggetti e "Continua".
 // ---------- creazione ----------
-function mkPlayer(i) { return { idx: i, x: 0, y: 0, w: 20, h: 30, sa: 0, hold: null, hc: 0, vx: 0, vy: 0, face: i ? -1 : 1, ground: false, hp: 6, tapGiu: 0, giuT: 0, hum: false, dark: false, arma: armi[i] || 0, armaT: 0, serie: 0, serieT: 0, score: 0, inv: 0, shotCd: 0, sjT: 0, sbT: 0, oneT: 0, imT: 0, bombs: 0, bomb: null, out: false, anim: 0, gift: 0, tpNext: TP_OGNI }; }
+function mkPlayer(i) { return { idx: i, x: 0, y: 0, w: 20, h: 30, sa: 0, hold: null, hc: 0, vx: 0, vy: 0, face: i ? -1 : 1, ground: false, hp: 6, tapGiu: 0, giuT: 0, hum: false, dark: false, arma: armi[i] || 0, armaT: 0, serie: 0, serieT: 0, score: 0, inv: 0, shotCd: 0, sjT: 0, sbT: 0, oneT: 0, imT: 0, bombs: armi[i] ? 0 : 3, bomb: null, out: false, anim: 0, gift: 0, tpNext: TP_OGNI }; }
 // Torri: tre checkpoint (righe delle piattaforme). Ognuno fa cadere un'ondata e diventa il punto di rientro.
 const CPS = [33, 24, 15];
 let cp = 0;
@@ -40,7 +40,7 @@ function serieOscura(p, e) {
   if (p.serie < 5 || p.dark || items.some((i) => i.t === 'dk' && !i.dead)) return;
   p.serie = 0; items.push({ t: 'dk', x: e.x + e.w / 2 - 9, y: e.y + e.h / 2 - 9, w: 18, h: 18, vx: 0, vy: -260, life: 8 }); text(e.x - 10, e.y - 20, '5 DI FILA!', '#c08bff');
 }
-// Armi: 0 il raggio di sempre; 1 la seconda arma del principe: bombe per Adam, disco per Salomon.
+// Due stili: 0 classica (raggio, piu' le bombe speciali con C), 1 Bomb Mode (bombe per Adam, disco per Salomon).
 // Il raggio congela (e la sfera si lancia). Bombe e disco invece STORDISCONO al primo colpo e SPACCANO al secondo:
 // un gruppo per volta, ma uno ogni secondo e mezzo e con i soli punti base, senza cibo.
 // Contro boss e mini-boss solo danno (raggio 1 a colpo, bomba e disco 6), senza stordirli.
@@ -50,11 +50,7 @@ function spara(p) {
   if (p.dark) {   // principe oscuro, qualunque arma abbia scelto: la mano d'ombra, un tocco e il nemico e' una sfera nera
     p.shotCd = 0.3; shots.push({ x: p.x + p.w / 2 + p.face * 22, y: p.y + 14, vx: p.face * 430, life: p.sbT > 0 ? 0.65 : 0.5, big: p.sbT > 0, dark: true, o: p }); beep(240, 0.14, 'sawtooth', 0.05); return;
   }
-  if (p.arma && !p.idx) {   // bomba lanciata ad arco, una alla volta
-    if (p.bomb) return; p.shotCd = ATTESA;
-    p.bomb = { x: p.x + p.w / 2 - 8 + p.face * 8, y: p.y, w: 16, h: 16, vx: p.face * 230, vy: -330, t: 0, o: p, grande: p.armaT > 0 };
-    bombsL.push(p.bomb); beep(300, 0.1, 'triangle', 0.05); return;
-  }
+  if (p.arma && !p.idx) { if (!p.bomb) { p.shotCd = ATTESA; tiraBomba(p); } return; }
   if (p.arma) {   // disco: va e torna; finche' non torna non se ne lancia un altro
     if (shots.some((s) => s.disco && s.o === p)) return; p.shotCd = ATTESA;
     shots.push({ disco: true, x: p.x + p.w / 2 + p.face * 14, y: p.y + 14, vx: p.face * 430, vy: 0, t: 0, life: 3, colpiti: new Set(), grande: p.armaT > 0, o: p }); beep(520, 0.15, 'sawtooth', 0.04); return;
@@ -63,7 +59,12 @@ function spara(p) {
   for (const dy of p.armaT > 0 ? [5, 21] : [13]) shots.push({ x: p.x + 11 + p.face * 12, y: p.y + dy, vx: p.face * 470, life: p.sbT > 0 ? 0.65 : 0.3, big: p.sbT > 0, o: p });
   beep(700, 0.07, 'square', 0.03);
 }
-// Colpo delle seconde armi su un nemico. 'verso' serve allo scudo (le bombe lo aggirano). Torna true se il nemico va in pezzi.
+// bomba lanciata ad arco, una alla volta
+function tiraBomba(p) {
+  p.bomb = { x: p.x + p.w / 2 - 8 + p.face * 8, y: p.y, w: 16, h: 16, vx: p.face * 230, vy: -330, t: 0, o: p, grande: p.armaT > 0 };
+  bombsL.push(p.bomb); beep(300, 0.1, 'triangle', 0.05);
+}
+// Colpo di bomba o disco su un nemico. 'verso' serve allo scudo (le bombe lo aggirano). Torna true se il nemico va in pezzi.
 function stordisci(e, p, danno, verso) {
   if (e.dead || e.st === 'held') return false;
   if (e.vicino) { colpisciVicino(e, 1, p); return false; }
@@ -137,13 +138,14 @@ function updPlayer(p, dt) {
   if (I.d) { if (p.tapGiu > 0 && p.ground && scendi(p)) p.tapGiu = 0; else p.tapGiu = 0.35; }
   p.vy = Math.min(p.vy + G * dt, 720); moveBody(p, dt);
   if (p.hold) { if (I.t && p.hc <= 0) throwBall(p); } else if (I.s && p.shotCd <= 0 && p.hum) { p.shotCd = 0.4; p.sa = 0.25; shots.push({ x: p.x + 11 + p.face * 30, y: p.y + 13, vx: p.face * 620, life: 0.45, lance: true, o: p }); beep(1180, 0.12, 'sawtooth', 0.04); } else if (I.s && p.shotCd <= 0) spara(p);
+  if (I.b && !p.arma && p.bombs > 0 && !p.bomb && !p.hold && !p.hum) { p.bombs--; p.sa = 0.22; tiraBomba(p); }   // classica: la bomba speciale
   enemies.forEach((e) => {
     if (e.dead || !ov(p, e)) return;
     if (e.st === 'ball') { if (!p.hold) { e.st = 'held'; e.owner = p; p.hold = e; p.hc = 0.25; beep(520, 0.1, 'triangle', 0.05); } }
     else if (e.st === 'walk' && e.act !== 'stun' && !e.ch && !(e.stordito > 0) && ov(p, e, 4)) hurt(p, 2);
   });
   if (door && I.u && state === 'play' && ov(p, door)) { state = 'clear'; timer = 2.2; players.forEach((q) => { q.score += 1000; }); beep(660, 0.4, 'triangle', 0.06); }
-  items.forEach((it) => { if (it.dead || !ov(p, it)) return; it.dead = true; if (it.t === 'food') { p.score += it.pts; if (it.gift) p.gift += it.pts; text(p.x - 10, p.y - 10, '+' + it.pts, '#ffd23a'); beep(1040, 0.12, 'triangle', 0.05); return; } if (it.t === 'sj') p.sjT = 15; if (it.t === 'sb') p.sbT = 15; if (it.t === 'bm') p.armaT = 15; if (it.t === 'im') p.imT = 20; if (it.t === 'mr') p.oneT = 12; if (it.t === 'zp') zap(p); if (it.t === 'let') { lettere[it.k] = true; p.score += 500; text(p.x - 20, p.y - 10, lettere.every(Boolean) ? 'BOSS! Il giardino ti aspetta' : 'LETTERA ' + 'BOSS'[it.k], '#ffd23a'); beep(1200, 0.25, 'triangle', 0.06); return; } if (it.t === 'pg') wantBonus = p; else annuncia(it.t, p); if (it.t === 'life') p.hp = Math.min(10, p.hp + 2); if (it.t === 'dk') p.dark = true; p.score += 50; beep(880, 0.15, 'triangle', 0.05); text(p.x - 20, p.y - 10, { sj: 'SUPER SALTO', sb: 'SUPER PALLA', bm: 'BOMBE', im: 'IMMORTALE 20s', life: '+1 CUORE', dk: 'PRINCIPE OSCURO!', mr: 'UN SOLO COLPO', zp: 'FULMINE!', pg: 'BONUS STAGE!' }[it.t], '#7cf'); });
+  items.forEach((it) => { if (it.dead || !ov(p, it)) return; it.dead = true; if (it.t === 'food') { p.score += it.pts; if (it.gift) p.gift += it.pts; text(p.x - 10, p.y - 10, '+' + it.pts, '#ffd23a'); beep(1040, 0.12, 'triangle', 0.05); return; } if (it.t === 'sj') p.sjT = 15; if (it.t === 'sb') p.sbT = 15; if (it.t === 'bm') { if (p.arma) p.armaT = 15; else p.bombs += 3; } if (it.t === 'im') p.imT = 20; if (it.t === 'mr') p.oneT = 12; if (it.t === 'zp') zap(p); if (it.t === 'let') { lettere[it.k] = true; p.score += 500; text(p.x - 20, p.y - 10, lettere.every(Boolean) ? 'BOSS! Il giardino ti aspetta' : 'LETTERA ' + 'BOSS'[it.k], '#ffd23a'); beep(1200, 0.25, 'triangle', 0.06); return; } if (it.t === 'pg') wantBonus = p; else annuncia(it.t, p); if (it.t === 'life') p.hp = Math.min(10, p.hp + 2); if (it.t === 'dk') p.dark = true; p.score += 50; beep(880, 0.15, 'triangle', 0.05); text(p.x - 20, p.y - 10, { sj: 'SUPER SALTO', sb: 'SUPER PALLA', bm: 'BOMBE', im: 'IMMORTALE 20s', life: '+1 CUORE', dk: 'PRINCIPE OSCURO!', mr: 'UN SOLO COLPO', zp: 'FULMINE!', pg: 'BONUS STAGE!' }[it.t], '#7cf'); });
 }
 // Continua da sala giochi: chi ha finito le vite ha 9 secondi per premere il proprio numero (1 o 2).
 function contStep(dt) {

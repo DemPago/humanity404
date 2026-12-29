@@ -5,7 +5,10 @@ Platform arcade a schermata singola (browser), ispirato alla meccanica di Snow B
 Gioca: https://dempago.github.io/humanity404/
 
 - Adam: frecce, SU salta, GIÙ due volte scende di un piano, SPAZIO spara/lancia · Salomon: A D, W salta, S due volte scende, F spara/lancia
-- Dopo il personaggio si sceglie l'arma: raggio oppure bombe (Adam) o disco (Salomon). Il raggio congela e la sfera si lancia (punti doppi e cibo). Bombe e disco, uno ogni secondo e mezzo: il primo colpo stordisce, il secondo spacca (solo punti base).
+- Dopo il personaggio si sceglie lo stile, uguale per i due giocatori:
+  - **Classica**: il raggio congela e la sfera si lancia (punti doppi e cibo). Con C (G per il secondo giocatore) si lancia la bomba speciale: si parte con 3, ogni bonus ne aggiunge 3 e si accumulano.
+  - **Bomb Mode**: Adam usa le bombe, Salomon il disco, una ogni secondo e mezzo.
+- Bombe e disco stordiscono al primo colpo e spaccano al secondo (solo punti base).
 - Principe oscuro: la sua arma è una mano d'ombra che chiude il nemico in una sfera nera (`?oscuro=1` per provarlo).
 - Sei nemici sparsi a caso, diversi a ogni partita: pinza, martellatore (corazzato, colpo a terra), bomba robot (ti rincorre ed esplode), floppy, disco volante e chiavetta USB.
 - Nemici corazzati (alone dorato): la corazza regge tre colpi di raggio, una bomba o una passata di disco.

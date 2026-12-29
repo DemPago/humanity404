@@ -14,7 +14,7 @@ const muori = (q) => { q.inv = q.imT = 0; q.hp = 1; hurt(q, 1); };
 for (let i = 0; i < 20; i++) { muori(p); assert(p.cont > 0, 'gettone ' + i); draw(1); premi('Digit1'); assert(!p.out); }
 assert.equal(gettoni, 0); muori(p); assert.equal(p.cont, 0); premi('Digit1'); assert(p.out); update(1 / 60); assert.equal(state, 'over'); draw(1); premi('KeyZ'); timer = 2; premi('Enter'); assert.equal(state, 'title');
 // in due il salvadanaio e' uno
-menu.passo = 0; premi('Digit3'); premi('Digit1'); premi('Digit1'); premi('Digit2'); assert.equal(players.length, 2); muori(players[0]); muori(players[1]); gettoni = 1; premi('Digit1'); assert(!players[0].out && players[1].cont === 0);
+menu.passo = 0; premi('Digit3'); premi('Digit1'); premi('Digit2'); assert.equal(players.length, 2); muori(players[0]); muori(players[1]); gettoni = 1; premi('Digit1'); assert(!players[0].out && players[1].cont === 0);
 // Time: tempo e gettoni per mondo, record salvato
 state = 'title'; menu.passo = 0; premi('Digit1'); premi('Digit1'); premi('Digit3'); assert.equal(modo, 'time');
 enemies = []; bolts = []; const q = players[0]; q.imT = 0; muori(q); premi('Digit1'); assert.equal(gettoniMondo, 1);
