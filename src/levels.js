@@ -123,7 +123,7 @@ const SCALE_AL_CENTRO = {   // dai lati del pavimento due scale portano al centr
 };
 // Il quadro 3: piattaforme vere, solo quattro rampe e tre pezzi speciali.
 const DUE_SCALE = {   // due scale a V, due molle, due nastri contrari e l'ascensore che completa il piano in alto
-  plat: [[15, 1, 5], [15, 19, 23], [12, 7, 17], [9, 1, 3], [9, 10, 14], [9, 21, 23], [3, 3, 8], [3, 16, 21]],
+  plat: [[15, 1, 5], [15, 19, 23], [12, 7, 17], [9, 1, 5], [9, 10, 14], [9, 19, 23], [6, 9, 10], [6, 14, 15], [3, 3, 8], [3, 16, 21]],   // sotto ogni scivolo c'e' un appoggio, in cima e in fondo
   rampe: [['v', 16, 6, 21, 9], ['v', 9, 6, 4, 9], ['s', 6, 15, 12, 18], ['s', 19, 15, 13, 18]],
   pedane: [['molla', 15, 2, 3], ['molla', 15, 21, 22], ['nastro', 12, 7, 17, 1], ['nastro', 9, 10, 14, -1]],
   ascensore: { a: 9, b: 15, alto: 3, basso: 6 },
@@ -131,7 +131,7 @@ const DUE_SCALE = {   // due scale a V, due molle, due nastri contrari e l'ascen
   extra: [[2, 4], [2, 20]],
 };
 const DUE_ANGOLI = {   // le scale salgono dagli angoli al centro; dalla cima due scivoli verso i lati
-  plat: [[15, 8, 16], [12, 1, 5], [12, 19, 23], [9, 6, 18], [6, 1, 3], [6, 9, 15], [6, 21, 23], [3, 9, 15]],
+  plat: [[15, 8, 16], [12, 1, 5], [12, 19, 23], [9, 6, 18], [6, 1, 5], [6, 9, 15], [6, 19, 23], [3, 9, 15]],
   rampe: [['v', 16, 3, 21, 6], ['v', 9, 3, 4, 6], ['s', 8, 15, 2, 18], ['s', 17, 15, 23, 18]],
   pedane: [['molla', 12, 2, 3], ['nastro', 9, 6, 18], ['friabile', 6, 9, 15]],
   posti: [[14, 12], [11, 2], [11, 22], [8, 10], [8, 14], [5, 2], [5, 22], [2, 12], [17, 12]], ragno: [10, 12],
