@@ -23,6 +23,7 @@ function drawVarchi() {
     ctx.globalAlpha = 1 - Math.abs(k - 0.5); poly(col, [[cx + dx * 9, cy + dy * 9], [cx - dy * 8 - dx * 4, cy - dx * 8 - dy * 4], [cx + dy * 8 - dx * 4, cy + dx * 8 - dy * 4]]); ctx.globalAlpha = 1;
   };
   (LV[lvl].buchi || []).forEach(([a, b]) => { luce(a * T, (nr - 1) * T, (b - a + 1) * T, T, 0, 1); luce(a * T, 0, (b - a + 1) * T, T, 0, 1); });
+  const S = LV[lvl].salto; if (S) { luce(S.giu[0] * T, (nr - 1) * T, (S.giu[1] - S.giu[0] + 1) * T, T, 0, 1, '#ff6ad5'); luce(S.su[0] * T, 0, (S.su[1] - S.su[0] + 1) * T, T, 0, 1, '#ff6ad5'); }
   (LV[lvl].varchi || []).forEach(([a, b], k) => { for (const lato of [0, 1]) {
     const id = 2 * k + lato + 1, P = LV[lvl].portali, col = P ? ['#5fe0ff', '#ff6ad5'][P.findIndex((c) => c.includes(id))] : '#5fe0ff', x = lato ? W - T : 0;
     luce(x, a * T, T, (b - a + 1) * T, lato ? 1 : -1, 0, col);
@@ -58,7 +59,7 @@ function drawTiles() {
     let c = 0; while (c < COLS) { if (grid[r][c] !== '=' || casellaFriabile(r, c)) { c++; continue; } let c2 = c; while (c2 + 1 < COLS && grid[r][c2 + 1] === '=' && !casellaFriabile(r, c2 + 1)) c2++; drawPlat(c * T, r * T, (c2 - c + 1) * T, z); c = c2 + 1; }
   }
   drawPedane();
-  if (LV[lvl].buchi || LV[lvl].varchi) drawVarchi();
+  if (wraps()) drawVarchi();
   if (LV[lvl].rain) CPS.forEach((row, i) => { const [, a, b] = cpPlat(i), x = (a + b + 1) / 2 * T, y = row * T; ctx.fillStyle = '#cde'; ctx.fillRect(x - 1, y - 30, 2, 30); ctx.fillStyle = i < cp ? '#3ccf7a' : '#ff8a5a'; ctx.beginPath(); ctx.moveTo(x + 1, y - 30); ctx.lineTo(x + 19, y - 24); ctx.lineTo(x + 1, y - 18); ctx.fill(); });
   if (door) { const g = ctx.createLinearGradient(0, door.y, 0, door.y + door.h); g.addColorStop(0, '#ffe27a'); g.addColorStop(1, '#ff9a3a'); ctx.shadowColor = '#ffcc55'; ctx.shadowBlur = 16; ctx.fillStyle = '#2a2140'; ctx.fillRect(door.x - 3, door.y - 3, door.w + 6, door.h + 3); ctx.fillStyle = g; ctx.fillRect(door.x + 2, door.y + 2, door.w - 4, door.h - 2); ctx.shadowBlur = 0; ctx.fillStyle = '#2a2140'; ctx.font = 'bold 18px monospace'; ctx.textAlign = 'center'; ctx.fillText('↑', door.x + door.w / 2, door.y + 24); ctx.textAlign = 'left'; }
 }
@@ -241,6 +242,7 @@ function draw(tm) {
   drawHUD(); drawModoHUD(); drawLettere(); drawAnnuncio(tm); drawMulti();
   if (bonus && state === 'play') {
     if (bonus.intro > 0) { const k = 1 - bonus.intro / 1.4, th = 20 + 190 * k; spr('portal', 0, bonus.px, bonus.py - camY + th / 2, th, 0, tm * 6, th / 2); center('BONUS STAGE', 130, 44, '#ffd23a'); }
+    else if (bonus.fine > 0) drawFineBonus();
     else if (bonus.t > 27.5) drawBonusLabel();
     else center('BONUS STAGE · ' + Math.ceil(bonus.t), 58, 26, '#ffd23a');
   }

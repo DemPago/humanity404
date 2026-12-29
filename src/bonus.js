@@ -27,6 +27,18 @@ function openRoom() {
 // Finire il bonus stage da' tutti i poteri; chi viene colpito li perde.
 function allPowers(p) { p.sjT = p.sbT = 15; p.oneT = 12; p.imT = 20; p.bombs = 3; }
 function losePowers(p) { p.sjT = p.sbT = p.oneT = p.imT = 0; p.bombs = 0; bombsL = bombsL.filter((q) => q.o !== p); p.bomb = null; }
+// La stanza e' finita (tutti eliminati, tempo scaduto o colpito): si ferma tutto e si mostra com'e' andata, poi si torna.
+function fineBonus() {
+  const vinto = !enemies.length && !bonus.end;
+  bonus.fine = 3.2; bonus.vinto = vinto; bonus.punti = players.reduce((a, p) => a + p.score, 0) - bonus.score + (vinto ? 5000 : 0); shots = []; bolts = [];
+  if (vinto) { if (typeof setTimeout === 'function') [523, 659, 784, 1047].forEach((f, i) => setTimeout(() => beep(f, 0.25, 'triangle', 0.07), i * 130)); annunciaVoce('Bonus complete!'); } else beep(200, 0.5, 'sawtooth', 0.05);
+}
+function drawFineBonus() {
+  ctx.fillStyle = 'rgba(4,8,22,.72)'; ctx.fillRect(0, 0, W, H);
+  center(bonus.vinto ? 'BONUS COMPLETE!' : bonus.end || 'TEMPO SCADUTO', 250, 56, bonus.vinto ? '#ffd23a' : '#ff6a5a');
+  center(bonus.vinto ? 'TUTTI I POTERI!' : bonus.end ? 'senza poteri' : 'ne restavano ' + enemies.length, 310, 26, '#9fd');
+  center('+' + bonus.punti + ' punti', 360, 30, '#fff');
+}
 function exitBonus() {
   const b = bonus, s = b.snap, clear = !enemies.length;
   if (clear) b.who.score += 5000;

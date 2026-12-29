@@ -32,7 +32,8 @@ function update(dt) {
   if (state === 'clear' || state === 'frag') { timer -= dt; if (timer <= 0) avanza(); fxStep(dt); updCam(dt); return; }
   if (state === 'play') tempoMondo += dt;
   if (bonus && bonus.intro > 0) { bonus.intro -= dt; if (bonus.intro <= 0) openRoom(); return; }
-  if (bonus) { bonus.t -= dt; if (bonus.end || bonus.t <= 0 || !enemies.length) { exitBonus(); return; } } else contStep(dt);
+  if (bonus && bonus.fine > 0) { bonus.fine -= dt; fxStep(dt); if (bonus.fine <= 0) exitBonus(); return; }
+  if (bonus) { bonus.t -= dt; if (bonus.end || bonus.t <= 0 || !enemies.length) { fineBonus(); return; } } else contStep(dt);
   // Tutti a terra: il gioco si ferma finché qualcuno continua o il conto arriva a zero.
   if (players.every((p) => p.out)) { if (!players.some((p) => p.cont > 0)) { state = 'over'; timer = 0; } return; }
   introT -= dt; shake = Math.max(0, shake - dt);

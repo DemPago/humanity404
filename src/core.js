@@ -21,9 +21,11 @@ let ac = null;
 let muted = false, paused = false, bombsL = [];
 function beep(f, d, type, v) { if (muted) return; try { ac = ac || new AudioContext(); const o = ac.createOscillator(), g = ac.createGain(); o.type = type || 'square'; o.frequency.value = f; g.gain.value = v || 0.04; o.connect(g); g.connect(ac.destination); o.start(); g.gain.exponentialRampToValueAtTime(0.0001, ac.currentTime + d); o.stop(ac.currentTime + d); } catch (e) {} }
 // Quadri "passanti": buchi in pavimento e soffitto e/o varchi nei muri. Li' il quadro si richiude su se stesso.
-const wraps = () => !!(LV[lvl] && (LV[lvl].buchi || LV[lvl].varchi));
+const wraps = () => !!(LV[lvl] && (LV[lvl].buchi || LV[lvl].varchi || LV[lvl].salto));
 const modn = (v, n) => ((v % n) + n) % n;
-const tile = (c, r) => (wraps() ? grid[modn(r, nr)][modn(c, COLS)] : c < 0 || c >= COLS || r < 0 ? '#' : r >= nr ? '.' : grid[r][c]);
+// L.salto = passaggio obliquo: chi esce in basso dalle colonne "giu" rientra in alto dalle colonne "su" (e viceversa).
+const scarto = (r) => { const s = LV[lvl].salto; return !s ? 0 : r >= nr ? s.su[0] - s.giu[0] : r < 0 ? s.giu[0] - s.su[0] : 0; };
+const tile = (c, r) => (wraps() ? grid[modn(r, nr)][modn(c + scarto(r), COLS)] : c < 0 || c >= COLS || r < 0 ? '#' : r >= nr ? '.' : grid[r][c]);
 // Varchi collegati (L.portali): 1 = alto a sinistra, 2 = alto a destra, 3 = basso a sinistra, 4 = basso a destra.
 // Ritorna il varco in cui si trova chi ha il centro alla quota cy e sta uscendo da quel lato.
 const varcoDi = (cy, destra) => { const k = LV[lvl].varchi.findIndex(([a, b]) => cy >= a * T && cy < (b + 1) * T); return k < 0 ? 0 : 2 * k + (destra ? 2 : 1); };
@@ -43,7 +45,7 @@ function portale(b, cx, cy) {
 function wrapPos(b) {
   const w = b.w || 0, h = b.h || 0, cx = b.x + w / 2, cy = b.y + h / 2, alt = nr * T;
   if ((cx < 0 || cx >= W) && !(LV[lvl].portali && portale(b, cx, cy))) b.x += cx < 0 ? W : -W;
-  if (cy < 0) b.y += alt; else if (cy >= alt) b.y -= alt;
+  if (cy < 0 || cy >= alt) { b.x += scarto(cy < 0 ? -1 : nr) * T; b.y += cy < 0 ? alt : -alt; }
 }
 function build(L) {
   grid = []; nr = L.rows || ROWS;
@@ -52,6 +54,7 @@ function build(L) {
   (L.solid || []).forEach(([r, a, b]) => { for (let c = a; c <= b; c++) grid[r][c] = '#'; });
   preparaPedane(L);
   (L.buchi || []).forEach(([a, b]) => { for (let c = a; c <= b; c++) grid[0][c] = grid[nr - 1][c] = '.'; });
+  if (L.salto) { for (let c = L.salto.giu[0]; c <= L.salto.giu[1]; c++) grid[nr - 1][c] = '.'; for (let c = L.salto.su[0]; c <= L.salto.su[1]; c++) grid[0][c] = '.'; }
   (L.varchi || []).forEach(([a, b]) => { for (let r = a; r <= b; r++) grid[r][0] = grid[r][COLS - 1] = '.'; });
 }
 // Rampe: ci si appoggia solo arrivando da sopra; la scala mobile porta in cima, lo scivolo spinge in fondo.

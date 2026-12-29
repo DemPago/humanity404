@@ -74,6 +74,23 @@ LV.forEach((L, i) => { if ((i % 10) === 5) { L.portali = PORTALI[zoneOf(i)]; L.h
 // Arene dei mini-boss: due varchi nel pavimento e nel soffitto. Chi cade rientra dall'alto, boss compreso,
 // cosi' le piattaforme alte servono.
 LV.forEach((L) => { if (L.mini) L.buchi = [[5, 8], [16, 19]]; });
+// Quadri ridisegnati: piattaforme, pezzi speciali e nemici rimessi ai loro posti (stessi tipi di prima).
+const rifai = (i, plat, pedane, posti) => { const L = LV[i]; L.plat = plat; if (pedane) L.pedane = pedane; L.en = L.en.map(([t], k) => [t, ...(posti[k] || posti[posti.length - 1])]); };
+const nastro = (r, a, b, dir) => ({ tipo: 'nastro', r, a, b, dir }), molla = (r, a) => ({ tipo: 'molla', r, a, b: a + 1 });
+// 4-4: quasi tutta nastri
+rifai(33, [[15, 1, 9], [15, 15, 23], [12, 8, 16], [9, 1, 9], [9, 15, 23], [6, 8, 16], [3, 1, 7], [3, 17, 23]],
+  [nastro(15, 1, 9, 1), nastro(15, 15, 23, -1), nastro(12, 8, 16, 1), nastro(9, 1, 9, -1), nastro(9, 15, 23, 1), nastro(6, 8, 16, -1)],
+  [[14, 3], [14, 20], [11, 14], [8, 4], [8, 20], [5, 10], [5, 14], [2, 3], [2, 21], [17, 15]]);
+// 5-1: una X con il centro che si sbriciola
+rifai(40, [[15, 1, 7], [15, 17, 23], [12, 5, 11], [12, 13, 19], [9, 9, 15], [6, 5, 11], [6, 13, 19], [3, 1, 7], [3, 17, 23]],
+  [{ tipo: 'friabile', r: 9, a: 9, b: 15 }],
+  [[14, 4], [14, 20], [11, 7], [11, 17], [8, 10], [8, 14], [5, 8], [5, 16], [2, 4], [2, 20], [17, 5]]);
+// 2-5: un solo passaggio, si cade in basso a destra e si rientra in alto a sinistra
+rifai(14, [[15, 1, 7], [15, 17, 23], [12, 7, 17], [9, 1, 7], [9, 17, 23], [6, 7, 17]], null, [[17, 12], [14, 21], [14, 3]]);
+delete LV[14].buchi; LV[14].salto = { giu: [16, 19], su: [5, 8] };
+// 3-5: piattaforme dove si teletrasporta il Vigile, con le molle (non sotto il soffitto)
+rifai(24, [[15, 9, 15], [12, 3, 8], [12, 16, 21], [9, 9, 15], [6, 3, 8], [6, 16, 21]],
+  [molla(15, 9), molla(12, 3), molla(12, 20), molla(9, 14)], [[17, 12], [11, 5], [11, 19]]);
 // Quadri zombie: un tetto (che cede) unisce le due colonne; nella casetta solo tre zombie che sputano.
 LV.forEach((L) => { if (L.zombie) { L.plat = L.plat.concat([[15, 9, 15]]); L.en = L.en.filter(([, r, c]) => !(r === 17 && c > 8 && c < 16)).concat([['s', 17, 10], ['s', 17, 12], ['s', 17, 14]]); } });
 // Quadri passanti, in ogni zona: il 4 ha i buchi, il 6 i varchi nei muri, il 9 entrambi.
