@@ -17,13 +17,17 @@ function drawPlat(x, y, w, z) {
 // Bagliore azzurro e freccette dove si passa da un lato all'altro.
 function drawVarchi() {
   const t = performance.now() / 1000;
-  const luce = (x, y, w, h, dx, dy) => {
-    ctx.fillStyle = 'rgba(95,224,255,.16)'; ctx.fillRect(x, y, w, h);
+  const luce = (x, y, w, h, dx, dy, col = '#5fe0ff') => {
+    ctx.fillStyle = col + '29'; ctx.fillRect(x, y, w, h);
     const k = (t * 1.5) % 1, cx = x + w / 2 + dx * (k - 0.5) * 16, cy = y + h / 2 + dy * (k - 0.5) * 16;
-    ctx.globalAlpha = 1 - Math.abs(k - 0.5); poly('#5fe0ff', [[cx + dx * 9, cy + dy * 9], [cx - dy * 8 - dx * 4, cy - dx * 8 - dy * 4], [cx + dy * 8 - dx * 4, cy + dx * 8 - dy * 4]]); ctx.globalAlpha = 1;
+    ctx.globalAlpha = 1 - Math.abs(k - 0.5); poly(col, [[cx + dx * 9, cy + dy * 9], [cx - dy * 8 - dx * 4, cy - dx * 8 - dy * 4], [cx + dy * 8 - dx * 4, cy + dx * 8 - dy * 4]]); ctx.globalAlpha = 1;
   };
   (LV[lvl].buchi || []).forEach(([a, b]) => { luce(a * T, (nr - 1) * T, (b - a + 1) * T, T, 0, 1); luce(a * T, 0, (b - a + 1) * T, T, 0, 1); });
-  (LV[lvl].varchi || []).forEach(([a, b]) => { luce(0, a * T, T, (b - a + 1) * T, -1, 0); luce(W - T, a * T, T, (b - a + 1) * T, 1, 0); });
+  (LV[lvl].varchi || []).forEach(([a, b], k) => { for (const lato of [0, 1]) {
+    const id = 2 * k + lato + 1, P = LV[lvl].portali, col = P ? ['#5fe0ff', '#ff6ad5'][P.findIndex((c) => c.includes(id))] : '#5fe0ff', x = lato ? W - T : 0;
+    luce(x, a * T, T, (b - a + 1) * T, lato ? 1 : -1, 0, col);
+    if (P) { ctx.fillStyle = col; ctx.font = 'bold 14px monospace'; ctx.textAlign = 'center'; ctx.fillText(String(id), x + T / 2, a * T + 13); ctx.textAlign = 'left'; }
+  } });
 }
 // Scala mobile o scivolo del mondo: il disegno viene inclinato (e specchiato) perche' il suo percorso
 // (tx,ty)-(bx,by) cada esattamente sulla rampa del gioco. Le verticali restano verticali.

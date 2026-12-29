@@ -83,7 +83,8 @@ function scendi(p) {
 function updPlayer(p, dt) {
   if (p.out) return; const I = input(p), sp = 165;
   p.inv = Math.max(0, p.inv - dt); p.sa -= dt; p.hc -= dt; p.shotCd -= dt; p.sjT -= dt; p.sbT -= dt; p.oneT -= dt; p.imT -= dt; p.serieT -= dt;
-  p.vx = (I.r ? sp : 0) - (I.l ? sp : 0); if (I.r && !I.l) p.face = 1; if (I.l && !I.r) p.face = -1; if (p.vx) p.anim += dt * 12;
+  let verso = (I.r ? 1 : 0) - (I.l ? 1 : 0); if (p.capovolto) { if (verso === p.capovolto) verso = -verso; else p.capovolto = 0; }
+  p.vx = verso * sp; if (verso) p.face = verso; if (p.vx) p.anim += dt * 12;
   if (I.j && p.ground) { p.vy = p.sjT > 0 ? -745 : -610; beep(330, 0.1, 'triangle', 0.03); }
   // due volte giu' per scendere di un piano
   p.tapGiu -= dt; p.giuT -= dt;

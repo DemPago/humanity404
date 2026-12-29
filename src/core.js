@@ -24,10 +24,25 @@ function beep(f, d, type, v) { if (muted) return; try { ac = ac || new AudioCont
 const wraps = () => !!(LV[lvl] && (LV[lvl].buchi || LV[lvl].varchi));
 const modn = (v, n) => ((v % n) + n) % n;
 const tile = (c, r) => (wraps() ? grid[modn(r, nr)][modn(c, COLS)] : c < 0 || c >= COLS || r < 0 ? '#' : r >= nr ? '.' : grid[r][c]);
+// Varchi collegati (L.portali): 1 = alto a sinistra, 2 = alto a destra, 3 = basso a sinistra, 4 = basso a destra.
+// Ritorna il varco in cui si trova chi ha il centro alla quota cy e sta uscendo da quel lato.
+const varcoDi = (cy, destra) => { const k = LV[lvl].varchi.findIndex(([a, b]) => cy >= a * T && cy < (b + 1) * T); return k < 0 ? 0 : 2 * k + (destra ? 2 : 1); };
+const gemello = (id) => { const [a, b] = LV[lvl].portali.find((c) => c.includes(id)); return a === id ? b : a; };
+function portale(b, cx, cy) {
+  const destra = cx >= W, da = varcoDi(cy, destra); if (!da) return false;
+  const verso = gemello(da), aDestra = verso % 2 === 0, riga = (id) => LV[lvl].varchi[(id - 1) >> 1][0] * T;
+  b.y += riga(verso) - riga(da);
+  if (aDestra !== destra) b.x += destra ? -W : W;   // esce dal muro opposto, nella stessa direzione
+  else {   // stesso muro: esce camminando al contrario
+    b.x = (destra ? 2 * W : 0) - cx - (b.w || 0) / 2; if (b.vx) b.vx = -b.vx; if (b.dir) b.dir = -b.dir; if (b.face) b.face = -b.face;
+    b.capovolto = destra ? 1 : -1;   // il tasto tenuto premuto continua a portare in fuori, finche' non lo si lascia
+  }
+  return true;
+}
 // chi esce da un lato rientra dall'altro (conta il centro)
 function wrapPos(b) {
   const w = b.w || 0, h = b.h || 0, cx = b.x + w / 2, cy = b.y + h / 2, alt = nr * T;
-  if (cx < 0) b.x += W; else if (cx >= W) b.x -= W;
+  if ((cx < 0 || cx >= W) && !(LV[lvl].portali && portale(b, cx, cy))) b.x += cx < 0 ? W : -W;
   if (cy < 0) b.y += alt; else if (cy >= alt) b.y -= alt;
 }
 function build(L) {

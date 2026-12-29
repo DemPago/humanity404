@@ -10,7 +10,7 @@ for(let i=0;i<50;i++){ const L=LV[i]; if(!(L.buchi||L.varchi)||L.boss||L.mini) c
   assert(tile(2,nr-1)==='#' && tile(22,nr-1)==='#', lab(i)+' partenza sul vuoto');
   const tieni=enemies; enemies=[{dead:false}]; enemies=[];
   if(L.buchi){ p.x=(L.buchi[0][0]+1)*T; p.y=(nr-1)*T-p.h; p.vy=0; let su=false; for(let f=0;f<40;f++){ const py=p.y; updPlayer(p,1/60); if(p.y<py-200) su=true; } assert(su, lab(i)+' non rientra dall\\'alto'); }
-  if(L.varchi){ p.x=T+2; p.y=L.varchi[L.varchi.length-1][0]*T+1; p.vy=0; keys.ArrowLeft=true; let dx=false; for(let f=0;f<40;f++){ updPlayer(p,1/60); if(p.x>W/2) dx=true; } keys.ArrowLeft=false; assert(dx, lab(i)+' non esce a sinistra: '+p.x); }
+  if(L.varchi&&!L.portali){ p.x=T+2; p.y=L.varchi[L.varchi.length-1][0]*T+1; p.vy=0; keys.ArrowLeft=true; let dx=false; for(let f=0;f<40;f++){ updPlayer(p,1/60); if(p.x>W/2) dx=true; } keys.ArrowLeft=false; assert(dx, lab(i)+' non esce a sinistra: '+p.x); }
   // 60 secondi di gioco: tutto resta dentro il quadro
   newGame(1,i); for(let f=0;f<3600;f++){ players[0].imT=99; update(1/60); draw(f/60); for(const o of [...enemies,...players,...items]) assert(o.x+o.w/2>=-1&&o.x+o.w/2<=W+1&&o.y+o.h/2>=-1&&o.y+o.h/2<=nr*T+1&&Number.isFinite(o.x+o.y), lab(i)+' fuori '+o.x+' '+o.y+' tipo '+o.t+' st '+o.st+' vx '+o.vx+' f '+f); if(state!=='play') break; }
   // una sfera non rotola per sempre
