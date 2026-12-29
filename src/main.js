@@ -7,7 +7,7 @@ function startLevel(n) {
   lvl = n; const L = LV[n]; build(L); if (originale) originale.entrato = originale.attesa = undefined;
   enemies = L.boss ? [mkEnemy('boss', nr - 2, 12)] : L.en.map(([t, r, c]) => (L.segreto ? mkVicino(t, r, c) : mkEnemy(t, r, c)));
   shots = []; bolts = []; items = []; fx = []; bombsL = []; players.forEach((q) => { q.bomb = null; q.hold = null; });
-  cp = 0; tp = null;
+  cp = 0; tp = null; corazzati(n);
   players.forEach((p) => { if (!p.out) spawn(p); });
   if (Q.get('tp') && L.door) players.forEach((p) => { p.x = L.door[1] * T + 6; p.y = L.door[0] * T - p.h - 2; });
   enemies.forEach((e) => { if (e.t === 'boss') { const a = BOSSES[zoneOf(n)]; e.w = a.w; e.h = a.h; e.h0 = a.h0; e.y = (nr - 1) * T - e.h; e.x = (W - e.w) / 2; }

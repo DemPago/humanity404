@@ -41,34 +41,40 @@ function serieOscura(p, e) {
   p.serie = 0; items.push({ t: 'dk', x: e.x + e.w / 2 - 9, y: e.y + e.h / 2 - 9, w: 18, h: 18, vx: 0, vy: -260, life: 8 }); text(e.x - 10, e.y - 20, '5 DI FILA!', '#c08bff');
 }
 // Armi: 0 il raggio di sempre; 1 la seconda arma del principe: bombe per Adam, disco per Salomon.
-// Tutte CONGELANO (poi la sfera si lancia). Contro i boss: raggio 1 a colpo, bomba 4 a esplosione, disco 2 a passata.
+// Il raggio congela (e la sfera si lancia). Bombe e disco invece STORDISCONO al primo colpo e SPACCANO al secondo:
+// un gruppo per volta, ma uno ogni secondo e mezzo e con i soli punti base, senza cibo.
+// Contro boss e mini-boss solo danno (raggio 1 a colpo, bomba e disco 6), senza stordirli.
+const ATTESA = 1.5, STORDITO = 3;
 function spara(p) {
   p.sa = 0.22;
   if (p.arma && !p.idx) {   // bomba lanciata ad arco, una alla volta
-    if (p.bomb) return; p.shotCd = 0.5;
+    if (p.bomb) return; p.shotCd = ATTESA;
     p.bomb = { x: p.x + p.w / 2 - 8 + p.face * 8, y: p.y, w: 16, h: 16, vx: p.face * 230, vy: -330, t: 0, o: p, grande: p.armaT > 0 };
     bombsL.push(p.bomb); beep(300, 0.1, 'triangle', 0.05); return;
   }
   if (p.arma) {   // disco: va e torna; finche' non torna non se ne lancia un altro
-    if (shots.some((s) => s.disco && s.o === p)) return; p.shotCd = 0.3;
+    if (shots.some((s) => s.disco && s.o === p)) return; p.shotCd = ATTESA;
     shots.push({ disco: true, x: p.x + p.w / 2 + p.face * 14, y: p.y + 14, vx: p.face * 430, vy: 0, t: 0, life: 3, colpiti: new Set(), grande: p.armaT > 0, o: p }); beep(520, 0.15, 'sawtooth', 0.04); return;
   }
   p.shotCd = 0.26;
   for (const dy of p.armaT > 0 ? [5, 21] : [13]) shots.push({ x: p.x + 11 + p.face * 12, y: p.y + dy, vx: p.face * 470, life: p.sbT > 0 ? 0.65 : p.dark ? 0.55 : 0.3, big: p.sbT > 0, dark: p.dark, o: p });
   beep(700, 0.07, 'square', 0.03);
 }
-// Colpo delle seconde armi su un nemico. 'verso' serve allo scudo (le bombe lo aggirano).
-function congela(e, p, danno, verso) {
-  if (e.dead || e.st === 'held') return;
-  if (e.vicino) { colpisciVicino(e, 1, p); return; }
-  if (e.t === 'boss' || e.t === 'c') { e.hp -= danno; e.flash = 0.2; if (e.hp <= 0) (e.t === 'boss' ? bossDown : capoDown)(e, p); return; }
-  if (e.st !== 'walk' || (e.t === 'a' && verso && verso * e.dir < 0)) return;
-  e.st = 'ball'; e.ballT = 7; e.vx = 0; e.act = null; e.owner = p; e.chi = p; beep(760, 0.1, 'triangle', 0.05);
+// Colpo delle seconde armi su un nemico. 'verso' serve allo scudo (le bombe lo aggirano). Torna true se il nemico va in pezzi.
+function stordisci(e, p, danno, verso) {
+  if (e.dead || e.st === 'held') return false;
+  if (e.vicino) { colpisciVicino(e, 1, p); return false; }
+  if (e.t === 'boss' || e.t === 'c') { e.hp -= danno; e.flash = 0.2; if (e.hp <= 0) (e.t === 'boss' ? bossDown : capoDown)(e, p); return false; }
+  if (e.st !== 'walk' || (e.t === 'a' && verso && verso * e.dir < 0)) return false;
+  if (e.corazza > 0) { scorazza(e); return false; }
+  if (e.stordito > 0 || p.oneT > 0 || p.dark) { killBot(e, { owner: p, chain: 0, vx: (verso || 0) * 200 }); return true; }
+  e.stordito = STORDITO; e.flash = 0.12; e.act = null; e.vx = 0; e.ch = 0; beep(600, 0.12, 'triangle', 0.05); return false;
 }
 function detonate(b, p) {
   if (b.dead) return; b.dead = true; if (p) p.bomb = null; const cx = b.x + 8, cy = b.y + 8, R = b.grande ? 135 : 90;
   fx.push({ k: 'boom', key: 'bomba', x: cx, y: cy, vy: 0, th: R * 2, life: 0.45, l0: 0.45 }); shake = 0.3; beep(70, 0.4, 'sawtooth', 0.08);
-  enemies.forEach((e) => { const dx = Math.max(e.x - cx, 0, cx - e.x - e.w), dy = Math.max(e.y - cy, 0, cy - e.y - e.h); if (Math.hypot(dx, dy) <= R) congela(e, p, 4); });
+  let rotti = 0; enemies.forEach((e) => { const dx = Math.max(e.x - cx, 0, cx - e.x - e.w), dy = Math.max(e.y - cy, 0, cy - e.y - e.h); if (Math.hypot(dx, dy) <= R && stordisci(e, p, 6)) rotti++; });
+  if (rotti > 1) multi(rotti);
   bolts = bolts.filter((q) => Math.hypot(q.x - cx, q.y - cy) > R);
 }
 function bombaStep(b, dt) {
@@ -78,10 +84,10 @@ function bombaStep(b, dt) {
 // Il disco: in andata finche' non ha fatto la sua strada o tocca un muro, poi torna in mano. Colpisce una volta per passata.
 function discoStep(s, dt) {
   const p = s.o, r = s.grande ? 20 : 13; s.t += dt; s.life -= dt;
-  if (!s.torna && (s.t > (s.grande ? 0.62 : 0.45) || tile(Math.floor((s.x + Math.sign(s.vx) * r) / T), Math.floor(s.y / T)) === '#')) { s.torna = true; s.colpiti.clear(); }
+  if (!s.torna && (s.t > (s.grande ? 0.62 : 0.45) || tile(Math.floor((s.x + Math.sign(s.vx) * r) / T), Math.floor(s.y / T)) === '#')) s.torna = true;
   if (s.torna) { const dx = p.x + p.w / 2 - s.x, dy = p.y + 14 - s.y, d = Math.hypot(dx, dy) || 1; s.vx = dx / d * 470; s.vy = dy / d * 470; if (d < 20 || p.out) s.life = 0; }
   s.x += s.vx * dt; s.y += s.vy * dt; if (wraps()) wrapPos(s);
-  enemies.forEach((e) => { if (e.dead || s.colpiti.has(e) || !ov({ x: s.x - r, y: s.y - r, w: r * 2, h: r * 2 }, e)) return; s.colpiti.add(e); fx.push({ k: 'boom', key: 'disco', x: e.x + e.w / 2, y: e.y + e.h / 2, vy: 0, th: 48, life: 0.3, l0: 0.3 }); congela(e, p, 2, Math.sign(s.vx)); });
+  enemies.forEach((e) => { if (e.dead || s.colpiti.has(e) || !ov({ x: s.x - r, y: s.y - r, w: r * 2, h: r * 2 }, e)) return; s.colpiti.add(e); fx.push({ k: 'boom', key: 'disco', x: e.x + e.w / 2, y: e.y + e.h / 2, vy: 0, th: 48, life: 0.3, l0: 0.3 }); stordisci(e, p, 6, Math.sign(s.vx)); });
 }
 function throwBall(p) {
   const e = p.hold; p.hold = null; e.st = 'roll'; e.owner = p; e.bounce = 0; e.rollT = 6; e.chain = 0; e.vx = p.face * 360; e.vy = -120; p.sa = 0.22;
@@ -131,7 +137,7 @@ function updPlayer(p, dt) {
   enemies.forEach((e) => {
     if (e.dead || !ov(p, e)) return;
     if (e.st === 'ball') { if (!p.hold) { e.st = 'held'; e.owner = p; p.hold = e; p.hc = 0.25; beep(520, 0.1, 'triangle', 0.05); } }
-    else if (e.st === 'walk' && e.act !== 'stun' && !e.ch && ov(p, e, 4)) hurt(p, 2);
+    else if (e.st === 'walk' && e.act !== 'stun' && !e.ch && !(e.stordito > 0) && ov(p, e, 4)) hurt(p, 2);
   });
   if (door && I.u && state === 'play' && ov(p, door)) { state = 'clear'; timer = 2.2; players.forEach((q) => { q.score += 1000; }); beep(660, 0.4, 'triangle', 0.06); }
   items.forEach((it) => { if (it.dead || !ov(p, it)) return; it.dead = true; if (it.t === 'food') { p.score += it.pts; if (it.gift) p.gift += it.pts; text(p.x - 10, p.y - 10, '+' + it.pts, '#ffd23a'); beep(1040, 0.12, 'triangle', 0.05); return; } if (it.t === 'sj') p.sjT = 15; if (it.t === 'sb') p.sbT = 15; if (it.t === 'bm') p.armaT = 15; if (it.t === 'im') p.imT = 20; if (it.t === 'mr') p.oneT = 12; if (it.t === 'zp') zap(p); if (it.t === 'let') { lettere[it.k] = true; p.score += 500; text(p.x - 20, p.y - 10, lettere.every(Boolean) ? 'BOSS! Il giardino ti aspetta' : 'LETTERA ' + 'BOSS'[it.k], '#ffd23a'); beep(1200, 0.25, 'triangle', 0.06); return; } if (it.t === 'pg') wantBonus = p; else annuncia(it.t, p); if (it.t === 'life') p.hp = Math.min(10, p.hp + 2); if (it.t === 'dk') p.dark = true; p.score += 50; beep(880, 0.15, 'triangle', 0.05); text(p.x - 20, p.y - 10, { sj: 'SUPER SALTO', sb: 'SUPER PALLA', bm: 'BOMBE', im: 'IMMORTALE 20s', life: '+1 CUORE', dk: 'PRINCIPE OSCURO!', mr: 'UN SOLO COLPO', zp: 'FULMINE!', pg: 'BONUS STAGE!' }[it.t], '#7cf'); });

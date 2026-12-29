@@ -10,7 +10,7 @@ const GETTONI = 20;
 // passo 0 chi gioca, 1 l'arma (una scelta a testa), 2 la modalita'
 const menu = { passo: 0, chi: 0, modo: 0, quale: 0, armi: [0, 0] };
 let armi = [0, 0];
-const ARMI = [[{ n: 'RAGGIO', d: 'Rapido e preciso, uno alla volta' }, { n: 'BOMBE', d: 'Ad arco, congelano tutto intorno' }], [{ n: 'RAGGIO', d: 'Rapido e preciso, uno alla volta' }, { n: 'DISCO', d: 'Va e torna, congela chi attraversa' }]];
+const ARMI = [[{ n: 'RAGGIO', d: 'Rapido e preciso, uno alla volta' }, { n: 'BOMBE', d: 'Stordiscono il gruppo, poi lo spaccano' }], [{ n: 'RAGGIO', d: 'Rapido e preciso, uno alla volta' }, { n: 'DISCO', d: 'Va e torna: stordisce, poi spacca' }]];
 const daArmare = () => { const c = CHI[menu.chi]; return c.quanti > 1 ? [0, 1] : [c.solo]; };
 let modo = 'arcade', chi = 'adam', gettoni = GETTONI, tempoMondo = 0, gettoniMondo = 0, mondi = [], recordSalvati = false;
 // con i parametri di prova nell'indirizzo i record non si salvano

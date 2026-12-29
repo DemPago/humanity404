@@ -26,10 +26,21 @@ const PRONUNCIA = { '404': 'quattro zero quattro', jackpot: 'gèc pot', blackout
 const daLeggere = (testo) => testo.toLowerCase().replace(/404|jackpot|blackout|crash/g, (p) => PRONUNCIA[p]);
 function annunciaVoce(testo) {
   if (muted || typeof speechSynthesis === 'undefined') return;
-  const u = new SpeechSynthesisUtterance(daLeggere(testo)); u.lang = 'it-IT'; u.pitch = 0.6; u.rate = 0.95; speechSynthesis.cancel(); speechSynthesis.speak(u);
+  const u = new SpeechSynthesisUtterance(daLeggere(testo)); u.lang = 'it-IT'; u.pitch = 1.25; u.rate = 1.18; u.volume = 1; speechSynthesis.cancel(); speechSynthesis.speak(u);
+}
+// Corazzati: la corazza assorbe tre colpi di raggio, oppure una bomba o una passata di disco. Poi e' un nemico normale.
+// Una sfera lanciata li butta giu' comunque.
+const CORAZZA = 3;
+function scorazza(e) { e.corazza = 0; e.flash = 0.2; burst(e.x + e.w / 2, e.y + e.h / 2, 46); pop(e.x + e.w / 2, e.y + e.h / 2, '#ffd23a'); beep(220, 0.2, 'square', 0.06); }
+// uno per quadro dal terzo in poi, due dal terzo mondo
+function corazzati(n) {
+  if (n < 2 || LV[n].boss || LV[n].mini || LV[n].bonus || LV[n].segreto) return;
+  const adatti = enemies.filter((e) => e.t !== 'd' && e.t !== 'y' && e.t !== 'v' && e.t !== 'p');
+  for (let i = 0; i < (zoneOf(n) >= 2 ? 2 : 1) && adatti.length; i++) adatti.splice((n * 7 + i) % adatti.length, 1)[0].corazza = CORAZZA;
 }
 function shotHit(e, s) {
   if (e.vicino) { colpisciVicino(e, s.big ? 2 : 1, s.o); return; }
+  if (e.corazza > 0 && !s.lance && e.st === 'walk') { e.corazza -= s.big ? 2 : 1; e.flash = 0.12; beep(1500, 0.05, 'square', 0.03); if (e.corazza <= 0) scorazza(e); return; }
   if (s.lance) { if (e.st !== 'held') killBot(e, { owner: s.o, chain: 0, vx: s.vx }); return; }   // la lancia di Humanity: un colpo solo
   if (e.t === 'boss') { e.hp--; e.flash = 0.1; if (e.hp <= 0) bossDown(e, s.o); return; }
   if (e.t === 'c') { e.hp -= s.big ? 2 : 1; e.flash = 0.1; if (e.hp <= 0) capoDown(e, s.o); return; }
@@ -170,6 +181,9 @@ function updSoldato(e, dt, near) {
 }
 function updEnemy(e, dt) {
   e.flash = Math.max(0, e.flash - dt); e.sf -= dt; e.vy = Math.min(e.vy + G * dt, 720);
+  if (e.stordito > 0 && e.st === 'walk') {   // stordito: fermo e innocuo; droni e ragni appesi restano dove sono
+    e.stordito -= dt; e.vx = 0; const k = KERN[e.t] || e.t; if (k === 'd' || (k === 'p' && e.hang)) e.vy = 0; else moveBody(e, dt); return;
+  }
   if (e.ch > 0) { e.chT -= dt; if (e.chT <= 0) e.ch = 0; }
   if (e.st === 'held') { const o = e.owner; e.vx = e.vy = 0; e.x = o.x + o.w / 2 - e.w / 2; e.y = o.y - e.h - 4; e.ballT -= dt; if (e.ballT <= 0) { liberaDa(e, o); wake(e); o.hold = null; burst(e.x + 12, e.y + 14, 44); } return; }
   if (e.st === 'ball') { e.vx = 0; moveBody(e, dt); e.ballT -= dt; if (e.ballT <= 0) { wake(e); burst(e.x + 12, e.y + 14, 44); } return; }

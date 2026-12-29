@@ -178,6 +178,11 @@ function drawBot(e, tm) {
   const tint = LV[lvl].zombie && z === 4 ? 'hue-rotate(250deg) saturate(1.4)' : null; if (tint) ctx.filter = tint;
   const th = e.t === 'c' ? 120 : D.th, key = e.t === 'c' ? MK[z] : D.k;
   if (e.t === 'l' && e.act === 'mira') { ctx.strokeStyle = Math.floor(tm * 12) % 2 ? 'rgba(255,60,60,.85)' : 'rgba(255,60,60,.45)'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(cx + e.dir * 20, fy - 25); ctx.lineTo(cx + e.dir * W, fy - 25); ctx.stroke(); }
+  if (e.stordito > 0) for (let i = 0; i < 3; i++) { const a = tm * 6 + i * 2.1, x = cx + Math.cos(a) * 13, y = e.y - 4 + Math.sin(a) * 4; poly('#ffe27a', [[x, y - 5], [x + 2, y - 1], [x + 5, y], [x + 2, y + 1], [x, y + 5], [x - 2, y + 1], [x - 5, y], [x - 2, y - 1]]); }
+  if (e.corazza > 0) {   // alone dorato e uno scudetto con i colpi che mancano
+    ctx.strokeStyle = 'rgba(255,205,70,' + (0.55 + Math.sin(tm * 5) * 0.2) + ')'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(cx, e.y + e.h / 2, Math.max(e.w, e.h) / 2 + 7, 0, 7); ctx.stroke();
+    for (let i = 0; i < e.corazza; i++) { ctx.fillStyle = '#ffcd46'; ctx.fillRect(cx - 11 + i * 8, e.y - 13, 6, 6); }
+  }
   if (e.t === 'p' && e.hang) spr(key, fr, cx, fy, th, f, Math.PI, th / 2); else spr(key, fr, cx, fy - bob, th, f);
   ctx.filter = 'none';
   if (e.ch > 0) { ctx.globalAlpha = 0.2 + e.ch * 0.15; spr(sfere(e.chi), 0, cx, e.y + e.h + 6, 40, 0, 0, 20); ctx.globalAlpha = 1; }

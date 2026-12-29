@@ -50,6 +50,9 @@ const C_MEL = bars(['E5 - - . C5 - A4 -', 'F5 - - . D5 - A4 -', 'D5 - G5 - F5 E5
 
 const B_CH = [[48, 52, 55, 59], [45, 49, 52, 55], [50, 53, 57, 60], [43, 47, 50, 53]];   // Domaj7 La7 Rem7 Sol7
 const B_MEL = bars(['E5 - - G5 . B5 - A5', '. . G5 - E5 - C#5 .', 'F5 - - A5 . C6 - B5', '. A5 G5 - F5 - D5 .', 'G5 - E5 . B4 - D5 E5', '- - . . A4 C#5 E5 G5', 'F5 . E5 D5 - A4 - .', 'B4 - D5 F5 E5 - - .']);
+// boss: ostinato di basso in mi frigio, ottoni e un tema che incalza (melodia originale)
+const X_ROOT = [40, 40, 41, 40, 40, 43, 41, 39];
+const X_MEL = bars(['E5 . . . E5 . F5 . E5 - - - . . B4 .', 'G5 . F5 . E5 . F5 . D#5 - - - - - . .', 'E5 . . . G5 . B5 . C6 - B5 - G5 - E5 -', 'F5 - - . E5 . D#5 . E5 - - - - - - .']);
 const SONGS = [
   { nome: 'elettronica minimal', bpm: 118, div: 4, len: 16, play: (i, b, t) => {
     if (i % 4 === 0) kick(t, 0.22); if (i % 4 === 2) hat(t, 0.045); if (i === 4 || i === 12) noise(t, 0.05, 0.035, 'bandpass', 1200);
@@ -95,6 +98,15 @@ const SONGS = [
     if ([0, 1, 3, 5, 6].includes(i)) c.forEach((m, k) => voice(m + 12, t + k * 0.012, s * 1.1, 'triangle', 0.028, 0.006, 2400));   // chitarra
     play(B_MEL, b, i, (m, len) => voice(m, t, s * len + 0.1, 'sine', 0.085, 0.04));              // flauto
   } },
+  { nome: 'boss', bpm: 152, div: 4, len: 16, play: (i, b, t, s) => {
+    const r = X_ROOT[b % 8];
+    if (i % 4 === 0 || i === 14) kick(t, 0.28); if (i === 4 || i === 12) snare(t, 0.14); hat(t, i % 4 === 2 ? 0.04 : 0.018);
+    if (i === 0 && b % 4 === 0) noise(t, 0.9, 0.06, 'highpass', 3500);
+    if (b % 4 === 3 && i > 11) snare(t, 0.07 + (i - 11) * 0.02);                                        // rullata
+    voice(r + ([2, 6, 10].includes(i) ? 12 : 0), t, s * 0.9, 'sawtooth', 0.12, 0.004, 650);              // basso che martella
+    if (i === 0 || i === 6 || i === 10) [r + 12, r + 19, r + 24].forEach((m) => voice(m, t, s * (i ? 1.8 : 3.5), 'sawtooth', 0.08, 0.02, 0, MU.dirt));   // ottoni
+    if (b % 8 >= 2) play(X_MEL, b, i, (m, len) => { voice(m, t, s * len + 0.08, 'square', 0.055, 0.008, 2600); voice(m - 12, t, s * len, 'sawtooth', 0.04, 0.01, 1200); });
+  } },
   // caccia alla volpe: galoppo in 6/8 e richiami di corni (melodia originale)
   { nome: 'caccia', bpm: 116, div: 3, len: 6, play: (i, b, t, s) => {
     const r = H_ROOT[b % 8];
@@ -105,16 +117,18 @@ const SONGS = [
   } },
 ];
 
-// Chiamata a ogni fotogramma: prenota le note dei prossimi 0,2 secondi. Nei quadri boss accelera.
+// Chiamata a ogni fotogramma: prenota le note dei prossimi 0,2 secondi. Con boss e mini-boss c'e' il loro tema.
 function musicTick() {
   if (!ac || ac.state !== 'running') return;
   if (!MU.bus) mixer();
   const silent = muted || !musicOn || paused || state === 'over' || (state === 'play' && players.length && players.every((p) => p.out));
   MU.bus.gain.value = silent ? 0 : 0.55; if (silent) { MU.at = 0; return; }
-  const z = state === 'title' ? 0 : bonus ? 5 : LV[lvl].segreto ? 6 : zoneOf(lvl), S = SONGS[z];
+  const capo = state !== 'title' && !bonus && (LV[lvl].boss || LV[lvl].mini);
+  const z = state === 'title' ? 0 : bonus ? 5 : LV[lvl].segreto ? 6 : capo ? SONGS.findIndex((q) => q.nome === 'boss') : zoneOf(lvl);
+  const S = SONGS[z < 0 ? 0 : z];
   if (z !== MU.song) { MU.song = z; MU.step = 0; MU.at = 0; }
   if (MU.at < ac.currentTime) MU.at = ac.currentTime + 0.05;
-  const fretta = state === 'play' && !bonus && LV[lvl].boss ? 1.12 : 1, s = 60 / (S.bpm * fretta) / S.div;
+  const fretta = state === 'play' && !bonus && LV[lvl].mini ? 0.92 : 1, s = 60 / (S.bpm * fretta) / S.div;
   while (MU.at < ac.currentTime + 0.2) { S.play(MU.step % S.len, Math.floor(MU.step / S.len), MU.at, s); MU.step++; MU.at += s; }
 }
 // il browser fa partire l'audio solo dopo un tasto o un clic; lo si riattiva da qualunque stato di blocco (anche 'interrupted' di Safari)
