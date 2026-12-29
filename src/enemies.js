@@ -29,7 +29,7 @@ function annunciaVoce(testo) {
   const u = new SpeechSynthesisUtterance(daLeggere(testo)); u.lang = 'it-IT'; u.pitch = 1.25; u.rate = 1.18; u.volume = 1; speechSynthesis.cancel(); speechSynthesis.speak(u);
 }
 // Corazzati: la corazza assorbe tre colpi di raggio, oppure una bomba o una passata di disco. Poi e' un nemico normale.
-// Una sfera lanciata li butta giu' comunque.
+// Anche la sfera lanciata si infrange sulla corazza: la rompe, ma il nemico resta in piedi.
 const CORAZZA = 3;
 function scorazza(e) { e.corazza = 0; e.flash = 0.2; burst(e.x + e.w / 2, e.y + e.h / 2, 46); pop(e.x + e.w / 2, e.y + e.h / 2, '#ffd23a'); beep(220, 0.2, 'square', 0.06); }
 // uno per quadro dal terzo in poi, due dal terzo mondo
@@ -192,7 +192,7 @@ function updEnemy(e, dt) {
   if (e.st === 'ball') { e.vx = 0; moveBody(e, dt); e.ballT -= dt; if (e.ballT <= 0) { wake(e); burst(e.x + 12, e.y + 14, 44); } return; }
   if (e.st === 'roll') {
     moveBody(e, dt); if (e.hitX) { e.vx = -e.vx; e.bounce++; beep(150, 0.08, 'square', 0.04); }
-    enemies.forEach((o) => { if (o === e || o.dead || o.st === 'held' || !ov(e, o)) return; if (o.vicino) { e.bounce = 99; o.act = 'stun'; o.actT = 1.6; colpisciVicino(o, COLPO, e.owner); } else if (o.t === 'boss') { o.hp -= COLPO; o.flash = 0.3; if (o.act !== 'leap') { o.act = 'stun'; o.actT = 1.8; } e.bounce = 99; if (o.hp <= 0) bossDown(o, e.owner); } else if (o.t === 'c') { o.hp -= COLPO; o.flash = 0.3; o.act = 'stun'; o.actT = 2; e.bounce = 99; if (o.hp <= 0) capoDown(o, e.owner); } else killBot(o, e); });
+    enemies.forEach((o) => { if (o === e || o.dead || o.st === 'held' || !ov(e, o)) return; if (o.vicino) { e.bounce = 99; o.act = 'stun'; o.actT = 1.6; colpisciVicino(o, COLPO, e.owner); } else if (o.t === 'boss') { o.hp -= COLPO; o.flash = 0.3; if (o.act !== 'leap') { o.act = 'stun'; o.actT = 1.8; } e.bounce = 99; if (o.hp <= 0) bossDown(o, e.owner); } else if (o.t === 'c') { o.hp -= COLPO; o.flash = 0.3; o.act = 'stun'; o.actT = 2; e.bounce = 99; if (o.hp <= 0) capoDown(o, e.owner); } else if (o.corazza > 0) { scorazza(o); e.bounce = 99; } else killBot(o, e); });
     e.rollT -= dt; if (e.bounce >= 5 || (wraps() && e.rollT <= 0)) { e.dead = true; if (e.owner) { e.owner.score += 100 * 2 ** e.chain; text(e.x, e.y, '+' + 100 * 2 ** e.chain, '#ffd23a'); } pop(e.x + 12, e.y + 13, '#7cf'); burst(e.x + 12, e.y + 14, 50); dropItem(e.x + 12, e.y + 13); }
     return;
   }

@@ -11,7 +11,7 @@ Gioca: https://dempago.github.io/humanity404/
 - Bombe e disco stordiscono al primo colpo e spaccano al secondo (solo punti base).
 - Principe oscuro: la sua arma è una mano d'ombra che chiude il nemico in una sfera nera (`?oscuro=1` per provarlo).
 - Sei nemici sparsi a caso, diversi a ogni partita: pinza, martellatore (corazzato, colpo a terra), bomba robot (ti rincorre ed esplode), floppy, disco volante e chiavetta USB.
-- Nemici corazzati (alone dorato): la corazza regge tre colpi di raggio, una bomba o una passata di disco.
+- Nemici corazzati (alone dorato): la corazza regge tre colpi di raggio, oppure una bomba, una passata di disco o una sfera lanciata; solo dopo il nemico si può eliminare.
 - Boss e mini-boss hanno una musica tutta loro.
 - Se una sfera lanciata elimina 2 o più nemici, cadono piatti romani e italiani da 500 a 8.000 punti.
 - I tuoi colpi annullano quelli nemici. Un robot che stai congelando non fa male al contatto.
