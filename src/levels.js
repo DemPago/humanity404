@@ -66,6 +66,9 @@ const BOSS_H = ['Soffia, balza e incendia: colpiscilo quando è stordito!', 'Mar
 LV.forEach((L, i) => { if (L.mini) { L.plat = MINI_P[zoneOf(i)]; L.hint = MINI_H[zoneOf(i)]; } if (L.boss) { L.plat = BOSS_P[zoneOf(i)]; L.hint = BOSS_H[zoneOf(i)]; } });
 // Primo mini-boss: le due piattaforme a meta' altezza sono nastri che portano al centro, con un robottino sopra.
 { const L = LV[4]; L.pedane = [{ tipo: 'nastro', r: 9, a: 1, b: 6, dir: 1 }, { tipo: 'nastro', r: 9, a: 18, b: 23, dir: -1 }]; L.en = L.en.concat([['w', 8, 3], ['w', 8, 21]]); }
+// Arene dei boss: due varchi nel pavimento e nel soffitto. Chi cade rientra dall'alto, boss compresi,
+// cosi' le piattaforme alte servono. Nei boss finali sono piu' larghi perche' ci passino.
+LV.forEach((L) => { if (L.mini) L.buchi = [[5, 8], [16, 19]]; if (L.boss) L.buchi = [[4, 9], [15, 20]]; });
 // Quadri zombie: un tetto (che cede) unisce le due colonne; nella casetta solo tre zombie che sputano.
 LV.forEach((L) => { if (L.zombie) { L.plat = L.plat.concat([[15, 9, 15]]); L.en = L.en.filter(([, r, c]) => !(r === 17 && c > 8 && c < 16)).concat([['s', 17, 10], ['s', 17, 12], ['s', 17, 14]]); } });
 // Quadri passanti, in ogni zona: il 4 ha i buchi, il 6 i varchi nei muri, il 9 entrambi.

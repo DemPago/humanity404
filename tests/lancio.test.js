@@ -13,7 +13,7 @@ for (const i of casi) {
     if (enemies.length > prima) lanciati += enemies.length - prima;
     assert(enemies.length - 1 <= max, 'troppi sottoposti nel quadro ' + i);
     for (const o of [...enemies, ...bolts]) assert(Number.isFinite(o.x + o.y), 'quadro ' + i);
-    assert(boss.x >= -boss.w && boss.x <= W && boss.y + boss.h <= nr * T + 1, 'boss fuori nel quadro ' + i);
+    assert(boss.x >= -boss.w && boss.x <= W && boss.y + boss.h / 2 <= nr * T + 1, 'boss fuori nel quadro ' + i);
   }
   assert(lanciati >= 2, 'nessun lancio nel quadro ' + i);
   assert(enemies.filter((e) => e !== boss).every((e) => !e.volo), 'sottoposto sospeso nel quadro ' + i);

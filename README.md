@@ -20,6 +20,7 @@ Gioca: https://dempago.github.io/humanity404/
 - Pedane speciali (una per quadro, di più nelle torri): il nastro ti trascina, il trampolino ti lancia in alto, quella incrinata si sbriciola e poi ritorna.
 - I quadri 2 e 3 di ogni mondo sono un intreccio di scale mobili e scivoli, con pianerottoli piccolissimi.
 - Più robot con un colpo solo: ogni modalità ha le sue diciture (Arcade: Doppio crash… Errore 404; 20 Coin: Doppio incasso… Banco sbancato; Time: Doppio sprint… Oltre il tempo).
+- Arene dei boss: due varchi in basso e in alto, chi cade rientra dall'alto (boss compresi).
 - Vita dei boss, in sfere lanciate addosso: mini-boss 3, boss finale 10, Din e Don 2, Mister Perbene 5 (uno sparo vale un quarto di sfera, una bomba due).
 - 3 cuori: un colpo a distanza toglie mezzo cuore, un contatto uno intero.
 - Nel bonus stage chi ha raccolto il pugno combatte con la principessa Humanity: la sua lancia elimina i robot al primo colpo.

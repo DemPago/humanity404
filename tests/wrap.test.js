@@ -4,7 +4,7 @@ const load = require('./harness');
 const { game, run } = load();
 
 run(`let n=0;
-for(let i=0;i<50;i++){ const L=LV[i]; if(!(L.buchi||L.varchi)) continue; n++; assert(!L.boss&&!L.mini&&!L.rain);
+for(let i=0;i<50;i++){ const L=LV[i]; if(!(L.buchi||L.varchi)||L.boss||L.mini) continue; /* le arene dei boss hanno la loro prova */ n++; assert(!L.rain);
   newGame(1,i); const p=players[0]; p.imT=999;
   // nessuno nasce sopra un buco
   assert(tile(2,nr-1)==='#' && tile(22,nr-1)==='#', lab(i)+' partenza sul vuoto');
@@ -16,4 +16,4 @@ for(let i=0;i<50;i++){ const L=LV[i]; if(!(L.buchi||L.varchi)) continue; n++; as
   // una sfera non rotola per sempre
   newGame(1,i); const e=enemies[0]; e.st='held'; players[0].hold=e; e.owner=players[0]; throwBall(players[0]); for(let f=0;f<60*7;f++){ players[0].imT=99; update(1/60); } assert(e.dead, lab(i)+' sfera eterna');
 }
-assert.equal(n,15); for (const k of ['buchi','varchi']) assert.equal(new Set(LV.filter(L=>L[k]).map(L=>JSON.stringify(L[k]))).size, 5, 'mondi con le stesse aperture: '+k); console.log('quadri passanti ok:',n);`);
+assert.equal(n,15); for (const k of ['buchi','varchi']) assert.equal(new Set(LV.filter(L=>L[k]&&!L.boss&&!L.mini).map(L=>JSON.stringify(L[k]))).size, 5, 'mondi con le stesse aperture: '+k); console.log('quadri passanti ok:',n);`);
