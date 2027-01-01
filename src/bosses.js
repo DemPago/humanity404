@@ -66,7 +66,8 @@ function forgia(e, dt, near) {
   if (e.act) {
     e.actT -= dt; moveBody(e, dt);
     if (e.actT > 0) return;
-    if (e.act === 'crouch') bJump(e, near, -620);
+    if (e.act === 'crouch' && e.raggiungi && near) { e.raggiungi = false; e.act = 'leap'; balzo(e, near); }
+    else if (e.act === 'crouch') bJump(e, near, -620);
     else if (e.act === 'raise') { waves(e, 240); bAct(e, 'slam', 0.5); }
     else if (e.act === 'windup') { for (const v of [100, 190, 280]) bShot(cx + e.dir * 40, e.y + 30, e.dir * v, -420, 'gear', 3.5, 900); beep(240, 0.2, 'square', 0.05); bAct(e, 'throw', 0.45); }
     else if (e.act === 'grab') { bShot(cx + e.dir * 56, e.y + 52, e.dir * 190, 0, 'slash', 0.35); beep(320, 0.2, 'square', 0.05); bAct(e, 'claw', 0.35); }
@@ -74,6 +75,7 @@ function forgia(e, dt, near) {
     return;
   }
   toward(e, near);
+  if (near && e.ground && inAlto(e, near, dt)) { e.raggiungi = true; bAct(e, 'crouch', 0.5); moveBody(e, dt); return; }
   if (near && e.clawCd <= 0 && Math.abs(near.x - cx) < 130 && Math.abs(near.y - e.y - 50) < 70) { bAct(e, 'grab', 0.45); e.clawCd = 3; moveBody(e, dt); return; }
   e.vx = near && Math.abs(near.x - cx) > 120 ? e.dir * 48 : 0; moveBody(e, dt);
   if (e.cd <= 0 && near && e.ground) { e.mossa = ((e.mossa || 0) % 3) + 1; const a = ['raise', 'crouch', 'windup'][e.mossa - 1]; bAct(e, a, a === 'raise' ? 0.8 : 0.55); }
@@ -108,9 +110,9 @@ function satellite(e, dt, near) {
     e.x = Math.max(T, Math.min(W - T - e.w, xs.length ? xs[Math.floor(Math.random() * xs.length)] : e.x)); e.y = bFloor(e); e.vy = 0; toward(e, near); bAct(e, 'appear', 0.4);
   } else if (e.act === 'appear') { e.mossa = ((e.mossa || 0) % 3) + 1; const a = ['dishW', 'aimW', 'panels'][e.mossa - 1]; bAct(e, a, a === 'panels' ? 0.9 : 0.7); }
   else if (e.act === 'dishW') { if (near) bSky(near); bAct(e, 'dish', 0.5); beep(260, 0.25, 'sawtooth', 0.05); }
-  else if (e.act === 'aimW') { toward(e, near); if (near) for (const a of [-0.22, 0, 0.22]) bAim(cx + e.dir * 50, e.y + 62, near, a, 270, 'sky'); bAct(e, 'fire', 0.45); beep(500, 0.2, 'sawtooth', 0.05); }
-  else if (e.act === 'panels') bAct(e, 'stun', 1.6);
-  else bEnd(e, e.act === 'stun' ? 0.3 : 0.9);
+  else if (e.act === 'aimW') { toward(e, near); if (near) for (const a of [-0.44, -0.22, 0, 0.22, 0.44]) bAim(cx + e.dir * 50, e.y + 62, near, a, 310, 'sky'); bAct(e, 'fire', 0.45); beep(500, 0.2, 'sawtooth', 0.05); }
+  else if (e.act === 'panels') bAct(e, 'stun', 1.3);
+  else bEnd(e, e.act === 'stun' ? 0.2 : 0.4);
 }
 
 // A.I.D.A.: tre forme (occhio volante, corazzata, ologramma), due attacchi ciascuna.

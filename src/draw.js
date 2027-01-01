@@ -108,6 +108,7 @@ function fiamme(e, x, y, B, tm) {
   disc(x, y, B / 2 + (forte ? 7 : 3) + Math.sin(tm * 25) * 2, forte ? 'rgba(255,110,20,.55)' : 'rgba(255,170,60,.35)');
 }
 const BOLT = {
+  semaforo: (b, tm) => { ctx.fillStyle = '#20242c'; ctx.fillRect(-8, -17, 16, 34); const acceso = Math.floor(tm * 10) % 3; ['#ff3b30', '#ffd23a', '#34d158'].forEach((c, i) => disc(0, -10 + i * 10, 4, i === acceso ? c : 'rgba(255,255,255,.18)')); },
   libro: (b, tm) => { ctx.rotate(Math.sin(tm * 9 + b.x) * 0.5); ctx.fillStyle = '#7a3b22'; ctx.fillRect(-13, -9, 26, 18); ctx.fillStyle = '#f3e6c4'; ctx.fillRect(-10, -6, 22, 4); ctx.fillStyle = '#e0b04a'; ctx.fillRect(-13, -9, 4, 18); },
   pomodoro: () => { disc(0, 0, 7, '#e8392b'); disc(-2, -2, 2, '#ff9a8a'); ctx.fillStyle = '#3f9b3a'; ctx.fillRect(-3, -9, 6, 3); },
   sole: () => { ctx.fillStyle = 'rgba(255,225,120,.45)'; ctx.fillRect(-26, -6, 40, 12); ctx.fillStyle = '#fff6c0'; ctx.fillRect(-14, -3, 26, 6); },
@@ -205,7 +206,7 @@ function drawBot(e, tm) {
   if (e.vicino) { drawVicino(e, tm, cx, fy, f); return; }
   if (e.t === 'boss') { drawBoss(e, tm, cx, fy, f); return; }
   else if (e.t === 'c' && zoneOf(lvl) === 5) fr = quadroPapero(e, tm);
-  else if (e.t === 'c') fr = e.flash > 0 ? 5 : e.act === 'stun' ? 6 : e.act === 'slam' || e.act === 'wind' || e.act === 'jump' ? 2 : e.act === 'laser' ? 4 : Math.floor(tm * 3 + e.t0) % 2;
+  else if (e.t === 'c') fr = e.flash > 0 ? 5 : e.act === 'stun' ? 6 : e.act === 'slam' || e.act === 'wind' || e.act === 'jump' || e.act === 'charge' && zoneOf(lvl) === 4 ? 2 : e.act === 'laser' || e.act === 'ingranaggi' || e.act === 'semafori' ? 4 : Math.floor(tm * 3 + e.t0) % 2;
   else if (NUOVI[e.t]) fr = quadroNuovo(e, tm);
   else if (e.flash > 0) fr = D.hit;
   else if ((e.sf > 0 || e.dv > 0 || e.pull || e.act === 'flame' || e.act === 'alarm' || e.act === 'dash' || (e.t === 'p' && !e.hang && !e.ground)) && D.atk != null) fr = D.atk;
