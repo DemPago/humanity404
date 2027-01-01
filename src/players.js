@@ -94,7 +94,7 @@ function discoStep(s, dt) {
   enemies.forEach((e) => { if (e.dead || s.colpiti.has(e) || !ov({ x: s.x - r, y: s.y - r, w: r * 2, h: r * 2 }, e)) return; s.colpiti.add(e); fx.push({ k: 'boom', key: 'disco', x: e.x + e.w / 2, y: e.y + e.h / 2, vy: 0, th: 48, life: 0.3, l0: 0.3 }); stordisci(e, p, 6, Math.sign(s.vx)); });
 }
 function throwBall(p) {
-  const e = p.hold; p.hold = null; e.st = 'roll'; e.owner = p; e.bounce = 0; e.rollT = 6; e.chain = 0; e.vx = p.face * 360; e.vy = -120; p.sa = 0.22;
+  const e = p.hold; p.hold = null; e.st = 'roll'; e.owner = p; e.bounce = 0; e.rollT = 6; e.chain = 0; e.percorso = 0; e.calore = 0; e.spenta = false; e.vx = p.face * 360; e.vy = -120; p.sa = 0.22;
   e.x = p.x + (p.face > 0 ? p.w + 2 : -e.w - 2); e.y = p.y + p.h - e.h - 2; if (tile(Math.floor((e.x + (p.face > 0 ? e.w : 0)) / T), Math.floor((e.y + e.h / 2) / T)) === '#') e.x = p.x; beep(260, 0.15, 'square', 0.05);
 }
 function ghost(key, f, x, y, th, vx, face) { fx.push({ k: 'spr', key, f, x, y, th, vx, vy: -330, rot: 0, vr: vx < 0 ? -6 : 6, face: face < 0, life: 1.1 }); }

@@ -49,3 +49,6 @@ Test rapidi: `?lvl=2-5` salta al quadro, `?bonus=1` apre il bonus stage, `?auto=
 Quattro vignette all'inizio (INVIO avanti, ESC salta). Al 5-10 Humanity è libera ma A.I.D.A. scappa nel suo mondo.
 
 **Mondo 6, «La Biblioteca Riscritta»:** dieci quadri con i classici riscritti da A.I.D.A. (Dracula vegano, Sherlock, Pinocchio, il Lupo con l'asma, Frankenstein, Don Chisciotte), tutti corazzati. Al 6-5 il mini-boss, il Bibliotecario Starnazzo, che spara pulcini (congelali e lanciaglieli contro); al 6-8 la torre degli specchi. Al 6-10 la battaglia finale, poi il finale.
+
+## La sfera infuocata
+La sfera lanciata si scalda con la strada che fa e con i nemici che travolge. **Calda** corre di piu'; **infuocata** sfonda le corazze, picchia doppio sui boss e raddoppia i punti, ma dopo tre secondi si consuma.

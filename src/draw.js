@@ -98,6 +98,15 @@ function disegnaArma(key, f, x, y, lato, specchio) {
   const s = SP[key], im = IMG[key]; if (!im.complete || !im.naturalWidth) return; const k = lato / s.refH;
   ctx.save(); ctx.translate(x, y); ctx.scale(specchio ? -k : k, k); ctx.drawImage(im, (f % 4) * s.cw, Math.floor(f / 4) * s.ch, s.cw, s.ch, -s.cw / 2, -s.ch / 2, s.cw, s.ch); ctx.restore();
 }
+// la scia della sfera calda (arancione) e le fiamme di quella infuocata
+function fiamme(e, x, y, B, tm) {
+  const indietro = -Math.sign(e.vx) || 1, forte = e.calore === 2, lunga = forte ? 58 : 32;
+  for (let i = forte ? 4 : 2; i >= 0; i--) {
+    const dy = (i - (forte ? 2 : 1)) * 8, l = lunga * (0.65 + 0.35 * Math.abs(Math.sin(tm * 22 + i * 2.4)));
+    poly(i % 2 ? '#ffd23a' : forte ? '#ff3b1a' : '#ff8a2a', [[x, y + dy - 9], [x + indietro * l, y + dy + Math.sin(tm * 30 + i) * 4], [x, y + dy + 9]]);
+  }
+  disc(x, y, B / 2 + (forte ? 7 : 3) + Math.sin(tm * 25) * 2, forte ? 'rgba(255,110,20,.55)' : 'rgba(255,170,60,.35)');
+}
 const BOLT = {
   libro: (b, tm) => { ctx.rotate(Math.sin(tm * 9 + b.x) * 0.5); ctx.fillStyle = '#7a3b22'; ctx.fillRect(-13, -9, 26, 18); ctx.fillStyle = '#f3e6c4'; ctx.fillRect(-10, -6, 22, 4); ctx.fillStyle = '#e0b04a'; ctx.fillRect(-13, -9, 4, 18); },
   pomodoro: () => { disc(0, 0, 7, '#e8392b'); disc(-2, -2, 2, '#ff9a8a'); ctx.fillStyle = '#3f9b3a'; ctx.fillRect(-3, -9, 6, 3); },
@@ -185,7 +194,9 @@ function drawBot(e, tm) {
   const D = sprDef(e), cx = e.x + e.w / 2, fy = e.y + e.h + 1, f = e.dir < 0, z = zoneOf(lvl);
   if (e.st === 'ball' || e.st === 'roll' || e.st === 'held') {
     const B = 38, bx = cx + (e.st === 'ball' && e.ballT < 2 ? Math.sin(tm * 40) * 2 : 0), by = e.y + e.h / 2, warn = e.ballT < 2 && e.st !== 'roll';
+    if (e.st === 'roll' && e.calore) fiamme(e, bx, by, B, tm);
     ctx.globalAlpha = warn && Math.floor(tm * 10) % 2 ? 0.55 : 1; if (e.oscura) disegnaArma('mano', 8 + Math.floor(tm * 10) % 4, bx, by, B * 1.15 * SP.mano.refH / SP.mano.boomH);
+    if (e.st === 'roll' && e.calore) disc(bx, by, B / 2 - 4, e.calore === 2 ? 'rgba(255,90,0,.6)' : 'rgba(255,165,40,.35)');
     else spr(sfere(e.owner), 0, bx, by + B / 2, B, 0, e.st === 'roll' ? tm * 9 * Math.sign(e.vx) : tm * 1.5, B / 2); ctx.globalAlpha = 1;
     if (e.st !== 'roll') { ctx.lineWidth = 3; ctx.strokeStyle = warn ? '#ff5a5a' : '#8fe'; ctx.beginPath(); ctx.arc(bx, by, B / 2 + 4, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.max(0, e.ballT) / 7); ctx.stroke(); }
     return;

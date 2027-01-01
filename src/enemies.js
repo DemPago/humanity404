@@ -8,7 +8,7 @@ function mkEnemy(t, r, c) {
   return { t, x: c * T + (T - w) / 2, y: t === 'p' ? r * T : (r + 1) * T - h, w, h, vx: 0, vy: 0, dir: Math.random() < 0.5 ? -1 : 1, st: 'walk', ch: 0, chT: 0, ballT: 0, cd: rnd(1, 2.5), bounce: 0, sf: 0, hp, maxHp: hp, flash: 0, ground: false, chain: 0, owner: null, t0: Math.random() * 9, spawnCd: 5, hang: t === 'p', act: null, actT: 0, dv: 0 };
 }
 function killBot(e, by) {
-  if (e.dead) return; e.dead = true; ghost(sprDef(e).k, sprDef(e).ko, e.x + e.w / 2, e.y + e.h, sprDef(e).th, (by.vx || 0) * 0.6, 1); burst(e.x + 12, e.y + 14, 44); const o = by.owner; by.chain++; if (by.chain >= 2) multi(by.chain); const pts = Math.min(1600, 100 * 2 ** (by.chain - 1));
+  if (e.dead) return; e.dead = true; ghost(sprDef(e).k, sprDef(e).ko, e.x + e.w / 2, e.y + e.h, sprDef(e).th, (by.vx || 0) * 0.6, 1); burst(e.x + 12, e.y + 14, 44); const o = by.owner; by.chain++; if (by.chain >= 2) multi(by.chain); const pts = Math.min(1600, 100 * 2 ** (by.chain - 1)) * (by.calore === 2 ? 2 : 1);
   if (o) o.score += pts; if (o && !LV[lvl].bonus) serieOscura(o, e); text(e.x, e.y, '+' + pts, '#ffd23a'); pop(e.x + 12, e.y + 13, '#ff6a3a'); dropItem(e.x + 12, e.y + 13); if (by.st === 'roll') dropFood(e.x + e.w / 2, e.y + e.h / 2, by.chain); beep(220, 0.2, 'square', 0.05);
 }
 // Uccisioni multiple con un colpo solo (sfera lanciata o bomba): scritta grande e voce.
@@ -51,6 +51,19 @@ function shotHit(e, s) {
     e.st = 'ball'; e.ballT = 7; e.vx = 0; e.owner = s.o; e.oscura = !!s.dark;
     if (s.dark) fx.push({ k: 'boom', key: 'mano', base: 4, x: e.x + e.w / 2, y: e.y + e.h / 2, vy: 0, th: 62, life: 0.35, l0: 0.35 });   // la mano si chiude
   }
+}
+// La sfera lanciata si scalda con la strada che fa e con i nemici che travolge: 600 pixel valgono quanto un nemico.
+// Calda (2 punti) corre di piu'; infuocata (4) sfonda le corazze, picchia doppio sui boss e vale doppio, ma dura poco.
+const VEL_SFERA = 360, STRADA = 600, SOGLIE = [2, 4], SPRINT = [1, 1.3, 1.6], DURATA_FUOCO = 3;
+function scalda(e, dt) {
+  e.percorso = (e.percorso || 0) + Math.abs(e.vx) * dt;
+  const punti = e.percorso / STRADA + e.chain, grado = punti >= SOGLIE[1] ? 2 : punti >= SOGLIE[0] ? 1 : 0;
+  if (grado > (e.calore || 0)) {
+    e.calore = grado; burst(e.x + e.w / 2, e.y + e.h / 2, 30 + grado * 18); beep(260 + grado * 240, 0.25, 'sawtooth', 0.06);
+    if (grado === 2) { e.fuoco = DURATA_FUOCO; shake = 0.3; text(e.x - 20, e.y - 12, 'A FUOCO!', '#ff7a1a'); annunciaVoce('a fuoco!'); }
+  }
+  e.vx = Math.sign(e.vx) * VEL_SFERA * SPRINT[e.calore || 0];
+  if (e.calore === 2) { e.fuoco -= dt; if (e.fuoco <= 0) e.spenta = true; }   // si consuma in una fiammata
 }
 const MK = ['capo', 'm2', 'm3', 'm4', 'm5', 'papero'];
 function capoDown(e, o) { e.dead = true; enemies.forEach((x) => { if (x !== e && !x.dead) { x.dead = true; burst(x.x + 12, x.y + 14, 30); } }); fx.push({ k: 'spr', key: MK[zoneOf(lvl)], f: zoneOf(lvl) === 5 ? 11 : 7, x: e.x + e.w / 2, y: e.y + e.h, th: 112, vx: 0, vy: 0, rot: 0, vr: 0, face: false, life: 2.5, still: true, }); o.score += 2000; burst(e.x + 20, e.y + 30, 90); for (let i = 0; i < 5; i++) pop(e.x + rnd(0, e.w), e.y + rnd(0, e.h), '#ffd23a'); items.push({ t: 'life', x: e.x + 12, y: e.y + 20, w: 18, h: 18, vx: 0, vy: -250, life: 12 }); beep(100, 0.6, 'sawtooth', 0.07); }
@@ -202,9 +215,10 @@ function updEnemy(e, dt) {
   if (e.st === 'held') { const o = e.owner; e.vx = e.vy = 0; e.x = o.x + o.w / 2 - e.w / 2; e.y = o.y - e.h - 4; e.ballT -= dt; if (e.ballT <= 0) { liberaDa(e, o); wake(e); o.hold = null; burst(e.x + 12, e.y + 14, 44); } return; }
   if (e.st === 'ball') { e.vx = 0; moveBody(e, dt); e.ballT -= dt; if (e.ballT <= 0) { wake(e); burst(e.x + 12, e.y + 14, 44); } return; }
   if (e.st === 'roll') {
+    scalda(e, dt); const forza = e.calore === 2 ? 2 : 1;
     moveBody(e, dt); if (e.hitX) { e.vx = -e.vx; e.bounce++; beep(150, 0.08, 'square', 0.04); }
-    enemies.forEach((o) => { if (o === e || o.dead || o.st === 'held' || !ov(e, o)) return; if (o.vicino) { e.bounce = 99; o.act = 'stun'; o.actT = 1.6; colpisciVicino(o, COLPO, e.owner); } else if (o.t === 'boss') { o.hp -= COLPO; o.flash = 0.3; if (o.act !== 'leap') { o.act = 'stun'; o.actT = 1.8; } e.bounce = 99; if (o.hp <= 0) bossDown(o, e.owner); } else if (o.t === 'c') { o.hp -= COLPO; o.flash = 0.3; o.act = 'stun'; o.actT = 2; e.bounce = 99; if (o.hp <= 0) capoDown(o, e.owner); } else if (o.corazza > 0) { scorazza(o); e.bounce = 99; } else killBot(o, e); });
-    e.rollT -= dt; if (e.bounce >= 5 || (wraps() && e.rollT <= 0)) { e.dead = true; if (e.owner) { e.owner.score += 100 * 2 ** e.chain; text(e.x, e.y, '+' + 100 * 2 ** e.chain, '#ffd23a'); } pop(e.x + 12, e.y + 13, '#7cf'); burst(e.x + 12, e.y + 14, 50); dropItem(e.x + 12, e.y + 13); }
+    enemies.forEach((o) => { if (o === e || o.dead || o.st === 'held' || !ov(e, o)) return; if (o.vicino) { e.bounce = 99; o.act = 'stun'; o.actT = 1.6; colpisciVicino(o, COLPO, e.owner); } else if (o.t === 'boss') { o.hp -= COLPO * forza; o.flash = 0.3; if (o.act !== 'leap') { o.act = 'stun'; o.actT = 1.8; } e.bounce = 99; if (o.hp <= 0) bossDown(o, e.owner); } else if (o.t === 'c') { o.hp -= COLPO * forza; o.flash = 0.3; o.act = 'stun'; o.actT = 2; e.bounce = 99; if (o.hp <= 0) capoDown(o, e.owner); } else if (o.corazza > 0 && forza < 2) { scorazza(o); e.bounce = 99; } else { if (o.corazza > 0) scorazza(o); killBot(o, e); } });
+    e.rollT -= dt; if (e.bounce >= 5 || e.spenta || (wraps() && e.rollT <= 0)) { e.dead = true; if (e.owner) { e.owner.score += 100 * 2 ** e.chain; text(e.x, e.y, '+' + 100 * 2 ** e.chain, '#ffd23a'); } pop(e.x + 12, e.y + 13, '#7cf'); burst(e.x + 12, e.y + 14, 50); dropItem(e.x + 12, e.y + 13); }
     return;
   }
   if (e.ch > 0 && e.t !== 'boss' && e.t !== 'c') {  // colpito: resta bloccato finche' la carica non svanisce
