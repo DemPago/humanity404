@@ -14,6 +14,6 @@ run(`for (let z=0; z<5; z++) for (const form of (z===4?[0,1,2]:[0])) {
   const manca=Object.keys(a.acts).filter(k=>!seen[k] && !(z===4 && k==='leap' && form!==1) && !(z===4&&k==='stun'&&!seen.charge));
   console.log('zona',z+1,z===4?'forma '+(form+1):'','mosse ok, colpi',shots, manca.length?'MAI: '+manca:''); assert(!manca.length);
   const ball=mkEnemy('w',5,5); ball.st='roll'; ball.owner=players[0]; ball.vx=0; e.act=null; ball.x=e.x+20; ball.y=e.y+30; enemies=[e,ball]; const hp=e.hp; updEnemy(ball,0); assert(e.hp<hp && e.act==='stun');
-  e.hp=1; shotHit(e,{o:players[0],vx:1}); assert.equal(state, z===4?'win':'frag'); draw(1);
+  e.hp=1; shotHit(e,{o:players[0],vx:1}); assert.equal(state, 'frag'); draw(1);
 }`);
 console.log('test boss ok');

@@ -39,7 +39,8 @@ function salvaPunti() {
   const r = leggiRecord(), k = modo + '-' + chi, p = Math.max(0, ...players.map((q) => q.score));
   if (p > (r.punti[k] || 0)) { r.punti[k] = p; scriviRecord(r); }
 }
-function inizia(da) { const c = CHI[menu.chi]; armi = [menu.stile, menu.stile]; modo = MODI[menu.modo].id; newGame(c.quanti, da || 0, c.solo); }
+function inizia(da) { const c = CHI[menu.chi]; armi = [menu.stile, menu.stile]; modo = MODI[menu.modo].id; newGame(c.quanti, da || 0, c.solo);
+  if (!da && !inizioVisto && !truccato()) { inizioVisto = true; racconta(INIZIO, () => { state = 'play'; introT = 2.2; }); } }
 // Le voci del secondo passo: le modalita' e, se si e' gia' andati avanti, CONTINUA dal quadro raggiunto.
 const vociModo = () => (savedBest() > 0 ? [...MODI, { n: 'CONTINUA', d: 'Arcade dal quadro ' + lab(savedBest()) + ', il più avanti raggiunto (tasto C)', da: savedBest() }] : MODI);
 // Tre passi: chi gioca, lo stile, la modalita'. Numeri, oppure frecce e INVIO; ESC torna indietro.

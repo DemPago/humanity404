@@ -26,6 +26,7 @@ function update(dt) {
   if (hit.KeyP && (state === 'play' || state === 'clear')) paused = !paused;
   if (paused) { if (hit.Escape) { paused = false; state = 'title'; menu.passo = 0; } return; }
   if (state === 'title') { menuStep(); return; }
+  if (state === 'storia') { storiaStep(dt); return; }
   if (state === 'frag' || state === 'win') chiudiMondo();
   if (state === 'over' || state === 'win') salvaPunti();
   if (state === 'over' || state === 'win') { timer += dt; if (timer > 1 && hit.Enter) { state = 'title'; menu.passo = 0; } return; }

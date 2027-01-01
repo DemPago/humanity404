@@ -263,6 +263,7 @@ function drawBonusLabel() {
 function center(s, y, size, col) { ctx.font = 'bold ' + size + 'px monospace'; ctx.fillStyle = col || '#fff'; ctx.textAlign = 'center'; ctx.fillText(s, W / 2, y); ctx.textAlign = 'left'; }
 function draw(tm) {
   ctx.save(); if (shake > 0) ctx.translate(rnd(-3, 3), rnd(-3, 3)); drawBG(tm);
+  if (state === 'storia') { drawStoria(tm); ctx.restore(); return; }
   if (state === 'title') {
     drawMenu(); ctx.restore(); return;
   }
@@ -287,7 +288,7 @@ function draw(tm) {
   if (state === 'clear') center('QUADRO COMPLETATO!', H / 2, 40, '#ffd23a');
   if (state === 'frag') { ctx.fillStyle = 'rgba(0,10,30,.72)'; ctx.fillRect(0, 0, W, H); const z = zoneOf(lvl); center('ZONA ' + (z + 1) + ' COMPLETATA', H / 2 - 90, 34, '#5fe0ff'); center(ZN[z].n, H / 2 - 56, 20, '#cde'); center('FRAMMENTO RECUPERATO:', H / 2 - 8, 22, '#fff'); center(ZN[z].f.toUpperCase(), H / 2 + 34, 44, '#ffd23a'); spr('princess', 0, W / 2, H - 20, 150 + 22 * z); drawTempoMondo(H / 2 + 66); }
   if (state === 'over') { ctx.fillStyle = 'rgba(0,0,0,.75)'; ctx.fillRect(0, 0, W, H); drawCage(0); center(puoContinuare() ? 'A.I.D.A. ha vinto... per ora. Premi INVIO' : 'Gettoni finiti! Premi INVIO', 585, 18, '#cde'); drawTempi(40); }
-  if (state === 'win') { ctx.fillStyle = 'rgba(0,10,30,.75)'; ctx.fillRect(0, 0, W, H); center('A.I.D.A. SPENTA!', H / 2 - 70, 46, '#5fe0ff'); center('La principessa HUMANITY è libera.', H / 2 - 20, 22, '#fff'); center('Grazie, Adam e Salomon!', H / 2 + 14, 20, '#ffd23a'); center('Punteggio: ' + players.map((p) => PCOL[p.idx].name + ' ' + p.score).join('   '), H / 2 + 60, 16, '#cde'); drawTempi(H / 2 + 90); if (modo === 'coin') center('Gettoni avanzati: ' + gettoni, H / 2 + 84, 18, '#ffd23a'); center('INVIO per ricominciare', H / 2 + 216, 16, '#8aa'); spr('princess', 0, 100, 440, 230); }
+  if (state === 'win') { ctx.fillStyle = 'rgba(0,10,30,.75)'; ctx.fillRect(0, 0, W, H); center('FINE', H / 2 - 70, 46, '#5fe0ff'); center('La principessa HUMANITY è libera.', H / 2 - 20, 22, '#fff'); center('Grazie, Adam e Salomon!', H / 2 + 14, 20, '#ffd23a'); center('Punteggio: ' + players.map((p) => PCOL[p.idx].name + ' ' + p.score).join('   '), H / 2 + 60, 16, '#cde'); drawTempi(H / 2 + 90); if (modo === 'coin') center('Gettoni avanzati: ' + gettoni, H / 2 + 84, 18, '#ffd23a'); center('INVIO per ricominciare', H / 2 + 216, 16, '#8aa'); spr('princess', 0, 100, 440, 230); }
   if (state === 'play' && players.length && players.every((p) => p.out)) {
     ctx.fillStyle = 'rgba(0,0,0,.75)'; ctx.fillRect(0, 0, W, H); drawCage(Math.ceil(Math.max(0, ...players.map((p) => p.cont || 0))));
     center((nPl === 1 ? 'Premi 1 per continuare' : players.filter((p) => p.cont > 0).map((p) => PCOL[p.idx].name + ': premi ' + (p.idx + 1)).join('     ')) + (modo === 'coin' ? '  ·  gettoni ' + gettoni : ''), 582, 20, '#9fd');

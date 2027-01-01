@@ -2,7 +2,7 @@
 'use strict';
 const load = require('./harness');
 
-load().run(`let salvato = null; localStorage.getItem = (k) => (k === 'h404' ? salvato : null); localStorage.setItem = (k, v) => { if (k === 'h404') salvato = v; };
+load().run(`inizioVisto = true; let salvato = null; localStorage.getItem = (k) => (k === 'h404' ? salvato : null); localStorage.setItem = (k, v) => { if (k === 'h404') salvato = v; };
 const premi = (k) => { hit[k] = true; menuStep(); delete hit[k]; };
 assert.equal(vociModo().length, 3);
 newGame(1, 0); startLevel(14); assert.equal(savedBest(), 14);

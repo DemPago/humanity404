@@ -157,7 +157,7 @@ def run_cerbero():
     return out
 
 # Boss con pose complete: nome, file, righe del foglio, pose per riga, scala
-BOSSES = [('forg', 'forgia.jpeg', 2, 8, 0.45), ('pan', 'panopticon.jpeg', 2, 8, 0.45), ('stl', 'satellite.jpeg', 2, 8, 0.45), ('aid', 'aida_nuovo.jpeg', 3, 6, 0.42)]
+BOSSES = [('forg', 'forgia.jpeg', 2, 8, 0.45), ('pan', 'panopticon.jpeg', 2, 8, 0.45), ('stl', 'satellite.jpeg', 2, 8, 0.45)]
 
 def run_bosses():
     """Riga = un foglio (<nome>1, <nome>2...). La posa 'colpito' e' bianca di suo e l'ologramma di A.I.D.A. pure: li' niente buchi."""
@@ -466,8 +466,23 @@ def run_nuovi():
     """I sei nemici nuovi: camminata (0-3), attacco (4-7), colpito e distrutto (8-11)."""
     return [run(n, n + '.jpeg', 4, 3, 0.30, m) for n, m in [('pinza', 'c'), ('martello', 'c'), ('robomba', 'x'), ('floppy', 'c'), ('cidi', 'x'), ('chiavetta', 'x')]]
 
+def run_aida():
+    """A.I.D.A. angelo: un foglio 4x3 da cui si compongono le tre forme del boss (fermo, moto, carica, attacco, colpito, sconfitto)."""
+    global THR
+    old, THR = THR, 238
+    try: run('aida', 'aida_angelo.jpeg', 4, 3, 0.40, 'x')
+    finally: THR = old
+    foglio = os.path.join(ROOT, 'assets', 'ch', 'aida.webp'); im = Image.open(foglio).convert('RGBA'); cw, ch = im.width // 4, im.height // 3; righe = []
+    for k, pose in enumerate([[0, 2, 5, 6, 8, 9], [1, 3, 4, 6, 9, 10], [11, 10, 10, 11, 10, 9]]):
+        out = Image.new('RGBA', (cw * 6, ch), (0, 0, 0, 0))
+        for i, f in enumerate(pose): out.paste(im.crop((f % 4 * cw, f // 4 * ch, f % 4 * cw + cw, f // 4 * ch + ch)), (i * cw, 0))
+        out.save(os.path.join(ROOT, 'assets', 'ch', 'aid%d.webp' % (k + 1)), quality=90, method=6)
+        righe.append("  aid%d: { f: 'ch/aid%d.webp', cols: 6, cw: %d, ch: %d, base: %d, refH: %d }," % (k + 1, k + 1, cw, ch, ch - 6, ch - 20))
+    os.remove(foglio)
+    return righe
+
 if __name__ == '__main__':
-    meta = [run(*s) for s in SHEETS] + [run_auto(*s) for s in AUTO] + run_bonus() + run_food() + run_cerbero() + run_bosses() + run_continua() + run_oscuri() + run_humanity() + run_segreto() + [run_rosse()] + run_pezzi() + run_rampe() + run_trampolini() + run_trappole() + run_soldati() + run_armi() + run_nuovi()
+    meta = [run(*s) for s in SHEETS] + [run_auto(*s) for s in AUTO] + run_bonus() + run_food() + run_cerbero() + run_bosses() + run_continua() + run_oscuri() + run_humanity() + run_segreto() + [run_rosse()] + run_pezzi() + run_rampe() + run_trampolini() + run_trappole() + run_soldati() + run_armi() + run_nuovi() + run_aida()
     for i in range(1, 6):  # sfondi: 1280x720 webp
         Image.open(os.path.join(ROOT, 'sprite-progetti', 'bg%d.jpeg' % i)).convert('RGB').resize((1280, 720), Image.LANCZOS).save(os.path.join(ROOT, 'assets', 'bg', 'z%d.webp' % i), quality=82, method=6)
     open(os.path.join(ROOT, 'src', 'sprites.js'), 'w').write("// generato da tools/sheet.py\nwindow.SP = {\n" + "\n".join(meta) + "\n};\n")

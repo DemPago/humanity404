@@ -2,7 +2,7 @@
 'use strict';
 const load = require('./harness');
 
-load().run(`const premi = (k) => { hit[k] = true; menuStep(); delete hit[k]; };
+load().run(`inizioVisto = true; const premi = (k) => { hit[k] = true; menuStep(); delete hit[k]; };
 state = 'title'; menu.passo = 0; premi('Digit3'); assert.equal(menu.passo, 1); draw(0); premi('Digit2'); assert.equal(menu.passo, 2); draw(0);
 premi('Escape'); premi('Escape'); assert.equal(menu.passo, 0); premi('Enter'); premi('Enter'); premi('Digit1');
 assert.equal(state, 'play'); assert.deepEqual(players.map((p) => p.arma), [1, 1]);

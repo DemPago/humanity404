@@ -4,7 +4,7 @@ const load = require('./harness');
 
 const { game, run } = load();
 const memoria = {}; game.localStorage = { getItem: (k) => memoria[k] || null, setItem: (k, v) => { memoria[k] = v; } };
-run(`const premi = (k) => { hit[k] = true; update(1 / 60); delete hit[k]; };
+run(`inizioVisto = true; const premi = (k) => { hit[k] = true; update(1 / 60); delete hit[k]; };
 state = 'title'; draw(0); premi('Digit2'); assert.equal(state, 'title'); draw(0); premi('Escape'); assert.equal(menu.passo, 0);
 premi('Digit2'); premi('Digit1'); premi('Digit2'); assert.equal(state, 'play'); assert.equal(modo, 'coin'); assert.equal(players.length, 1); assert.equal(players[0].idx, 1); assert.equal(lvl, 0);
 // da solo Salomon usa anche le frecce
