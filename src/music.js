@@ -53,6 +53,9 @@ const B_MEL = bars(['E5 - - G5 . B5 - A5', '. . G5 - E5 - C#5 .', 'F5 - - A5 . C
 // boss: ostinato di basso in mi frigio, ottoni e un tema che incalza (melodia originale)
 const X_ROOT = [40, 40, 41, 40, 40, 43, 41, 39];
 const X_MEL = bars(['E5 . . . E5 . F5 . E5 - - - . . B4 .', 'G5 . F5 . E5 . F5 . D#5 - - - - - . .', 'E5 . . . G5 . B5 . C6 - B5 - G5 - E5 -', 'F5 - - . E5 . D#5 . E5 - - - - - - .']);
+// mondo 6: tema di A.I.D.A. in re minore (melodia originale)
+const K_ROOT = [50, 50, 46, 48, 50, 53, 46, 45];
+const K_MEL = bars(['D5 . . F5 . . A5 . . . G#5 . A5 - - .', 'F5 . . E5 . . D5 . - - . . . . . .', 'A#4 . . D5 . . F5 . . . E5 . F5 - - .', 'E5 . . C5 . . G4 . C5 - . . . . . .']);
 const SONGS = [
   { nome: 'elettronica minimal', bpm: 118, div: 4, len: 16, play: (i, b, t) => {
     if (i % 4 === 0) kick(t, 0.22); if (i % 4 === 2) hat(t, 0.045); if (i === 4 || i === 12) noise(t, 0.05, 0.035, 'bandpass', 1200);
@@ -107,6 +110,23 @@ const SONGS = [
     if (i === 0 || i === 6 || i === 10) [r + 12, r + 19, r + 24].forEach((m) => voice(m, t, s * (i ? 1.8 : 3.5), 'sawtooth', 0.08, 0.02, 0, MU.dirt));   // ottoni
     if (b % 8 >= 2) play(X_MEL, b, i, (m, len) => { voice(m, t, s * len + 0.08, 'square', 0.055, 0.008, 2600); voice(m - 12, t, s * len, 'sawtooth', 0.04, 0.01, 1200); });
   } },
+  // mondo 6, l'inseguimento: un carillon un po' stonato (A.I.D.A.) sopra un basso che corre
+  { nome: 'biblioteca', bpm: 144, div: 4, len: 16, play: (i, b, t, s) => {
+    const r = K_ROOT[b % 8];
+    if (i % 4 === 0) kick(t, 0.2); if (i === 4 || i === 12) snare(t, 0.08); if (i % 2) hat(t, 0.022);
+    if (i % 2 === 0) voice(r - 12 + (i % 8 === 6 ? 7 : 0), t, s * 1.7, 'sawtooth', 0.1, 0.004, 560);
+    if (i === 0) [r + 12, r + 15, r + 19].forEach((m) => voice(m, t, s * 15, 'sawtooth', 0.016, 0.2, 1500));   // archi
+    play(K_MEL, b, i, (m, len) => { voice(m + 12, t, s * len + 0.35, 'sine', 0.07, 0.004); voice(m + 24.12, t, 0.25, 'triangle', 0.018, 0.004); });
+  } },
+  // A.I.D.A. senza maschera: lo stesso carillon, distorto e piu' veloce
+  { nome: 'aida', bpm: 166, div: 4, len: 16, play: (i, b, t, s) => {
+    const r = K_ROOT[b % 8];
+    if (i % 4 === 0 || i === 10) kick(t, 0.28); if (i === 4 || i === 12) snare(t, 0.15); hat(t, i % 4 === 2 ? 0.045 : 0.02);
+    if (b % 4 === 3 && i > 11) snare(t, 0.08 + (i - 11) * 0.02);
+    voice(r - 12 + ([3, 7, 11].includes(i) ? 12 : 0), t, s * 0.9, 'sawtooth', 0.13, 0.004, 700);
+    if (i === 0 || i === 6) [r, r + 7, r + 12].forEach((m) => voice(m, t, s * 3, 'sawtooth', 0.09, 0.01, 0, MU.dirt));
+    play(K_MEL, b, i, (m, len) => { voice(m + 12, t, s * len + 0.2, 'square', 0.035, 0.004, 3200); voice(m + 11.7, t, s * len, 'sawtooth', 0.04, 0.01, 0, MU.dirt); });
+  } },
   // caccia alla volpe: galoppo in 6/8 e richiami di corni (melodia originale)
   { nome: 'caccia', bpm: 116, div: 3, len: 6, play: (i, b, t, s) => {
     const r = H_ROOT[b % 8];
@@ -124,7 +144,7 @@ function musicTick() {
   const silent = muted || !musicOn || paused || state === 'over' || (state === 'play' && players.length && players.every((p) => p.out));
   MU.bus.gain.value = silent ? 0 : 0.55; if (silent) { MU.at = 0; return; }
   const capo = state !== 'title' && !bonus && (LV[lvl].boss || LV[lvl].mini);
-  const z = state === 'title' ? 0 : bonus ? 5 : LV[lvl].segreto ? 6 : capo ? SONGS.findIndex((q) => q.nome === 'boss') : zoneOf(lvl);
+  const z = state === 'title' ? 0 : bonus ? 5 : LV[lvl].segreto ? 6 : zoneOf(lvl) === 5 ? SONGS.findIndex((q) => q.nome === (LV[lvl].boss ? 'aida' : 'biblioteca')) : capo ? SONGS.findIndex((q) => q.nome === 'boss') : zoneOf(lvl);
   const S = SONGS[z < 0 ? 0 : z];
   if (z !== MU.song) { MU.song = z; MU.step = 0; MU.at = 0; }
   if (MU.at < ac.currentTime) MU.at = ac.currentTime + 0.05;

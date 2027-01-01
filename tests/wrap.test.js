@@ -16,4 +16,4 @@ for(let i=0;i<50;i++){ const L=LV[i]; if(!(L.buchi||L.varchi)||L.boss||L.mini) c
   // una sfera non rotola per sempre
   newGame(1,i); const e=enemies[0]; e.st='held'; players[0].hold=e; e.owner=players[0]; throwBall(players[0]); for(let f=0;f<60*7;f++){ players[0].imT=99; update(1/60); } assert(e.dead, lab(i)+' sfera eterna');
 }
-assert.equal(n,15); for (const k of ['buchi','varchi']) assert.equal(new Set(LV.filter(L=>L[k]&&!L.boss&&!L.mini).map(L=>JSON.stringify(L[k]))).size, 5, 'mondi con le stesse aperture: '+k); console.log('quadri passanti ok:',n);`);
+assert.equal(n,15); for (const k of ['buchi','varchi']) assert.equal(new Set(LV.slice(0,50).filter(L=>L[k]&&!L.boss&&!L.mini).map(L=>JSON.stringify(L[k]))).size, 5, 'mondi con le stesse aperture: '+k); console.log('quadri passanti ok:',n);`);

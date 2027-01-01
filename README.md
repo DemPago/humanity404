@@ -44,3 +44,8 @@ Gioca: https://dempago.github.io/humanity404/
 Struttura: in `src/` script semplici caricati in ordine da `index.html` (`core`, `levels`, `players`, `enemies`, `bosses`, `bonus`, `teleport`, `draw`, `music`, `main`), `src/sprites.js` (generato), `tools/sheet.py` (ritaglia i fogli sprite in `assets/`), fogli originali in `sprite-progetti/` (non versionati).
 Verifica: `node tests/run.js` lancia tutte le prove (i bot giocano tutti i quadri, più boss, droni, piatti, teletrasporti, quadri passanti e musica). GitHub le rilancia a ogni invio.
 Test rapidi: `?lvl=2-5` salta al quadro, `?bonus=1` apre il bonus stage, `?auto=1&p=2` bot automatici, `?sim=SECONDI`.
+
+## La storia
+Quattro vignette all'inizio (INVIO avanti, ESC salta). Al 5-10 Humanity è libera ma A.I.D.A. scappa nel suo mondo.
+
+**Mondo 6, «La Biblioteca Riscritta»:** dieci quadri con i classici riscritti da A.I.D.A. (Dracula vegano, Sherlock, Pinocchio, il Lupo con l'asma, Frankenstein, Don Chisciotte), tutti corazzati. Al 6-10 la battaglia finale, poi il finale.

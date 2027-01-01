@@ -151,9 +151,11 @@ const BOSSES = [
     acts: { stun: [2, 6], vanish: [1, 6], appear: [1, 7], dishW: [2, 4], dish: [2, 4], aimW: [2, 0], fire: [2, 3], panels: [2, 1] } },
   // A.I.D.A.: il foglio e' la forma, i fotogrammi sono fermo, moto, carica, attacco, colpito, sconfitto
   { key: 'aid', ai: aida, w: 100, h: 100, th: 114, walk: [[0, 0], [0, 1]], idle: [0, 0], hit: [0, 4], dead: [0, 5], fermo: true,
-    acts: { stun: [0, 4], charge: [0, 2], attack: [0, 3], leap: [0, 1] } },
+    acts: { stun: [0, 4], charge: [0, 2], attack: [0, 3], leap: [0, 1] }, forma: (e) => Math.min(2, (e.form || 0) + 1) },   // qui resta angelo
 ];
+// al 6-10 e' nera e viola fin dall'inizio
+BOSSES.push(Object.assign({}, BOSSES[4], { forma: () => 3 }));
 // disegno una volta e mezza; il rettangolo di gioco cresce meno in altezza, cosi' si riesce ancora a scavalcarli
 BOSSES.forEach((b) => { b.h0 = b.h; b.w = Math.round(b.w * 1.35); b.h = Math.round(b.h * 1.15); b.th = Math.round(b.th * 1.5); });
 const bossArt = () => BOSSES[zoneOf(lvl)];
-const bossSheet = (e, s) => bossArt().key + (s || (e.form || 0) + 1);   // foglio 0 = quello della forma attuale
+const bossSheet = (e, s) => bossArt().key + (s || (bossArt().forma ? bossArt().forma(e) : (e.form || 0) + 1));   // foglio 0 = quello della forma attuale

@@ -122,4 +122,12 @@ window.SP = {
   floppy: { f: 'ch/floppy.webp', cols: 4, cw: 266, ch: 136, base: 130, refH: 115 },
   cidi: { f: 'ch/cidi.webp', cols: 4, cw: 180, ch: 129, base: 123, refH: 69 },
   chiavetta: { f: 'ch/chiavetta.webp', cols: 4, cw: 188, ch: 141, base: 135, refH: 126 },
+  dracula: { f: 'ch/dracula.webp', cols: 4, cw: 270, ch: 139, base: 133, refH: 128 },
+  sherlock: { f: 'ch/sherlock.webp', cols: 4, cw: 266, ch: 145, base: 139, refH: 124 },
+  pinocchio: { f: 'ch/pinocchio.webp', cols: 4, cw: 208, ch: 141, base: 135, refH: 130 },
+  lupo: { f: 'ch/lupo.webp', cols: 4, cw: 262, ch: 142, base: 136, refH: 128 },
+  franky: { f: 'ch/franky.webp', cols: 4, cw: 236, ch: 143, base: 137, refH: 131 },
+  chisciotte: { f: 'ch/chisciotte.webp', cols: 4, cw: 244, ch: 149, base: 143, refH: 138 },
+  pl6: { f: 'ch/pl6.webp', tw: 190, th: 32 },
+  blk6: { f: 'ch/blk6.webp', tw: 76, th: 76 },
 };

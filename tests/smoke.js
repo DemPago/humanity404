@@ -48,6 +48,6 @@ const report = vm.runInContext(`(() => {
   state = 'title'; draw(1);
   return out;
 })()`, Object.assign(sandbox, { logState: (s) => stato.update(s) }));
-assert.strictEqual(report.levels, 50);
+assert.strictEqual(report.levels, 60);
 assert(report.bonus > 0 && report.clear > 0, 'bonus stage o fine quadro mai raggiunti');
 console.log('OK', files.join(' '), JSON.stringify(report), '\nstato', stato.digest('hex').slice(0, 16), '· disegno', hash.digest('hex').slice(0, 16));

@@ -481,8 +481,17 @@ def run_aida():
     os.remove(foglio)
     return righe
 
+def run_biblioteca():
+    """Mondo 6: i sei personaggi dei classici (4x3: camminata, attacco, colpito e sconfitto), il piano di libri e il blocco del muro."""
+    righe = [run(n, n + '.jpeg', 4, 3, 0.30, 'c') for n in ('dracula', 'sherlock', 'pinocchio', 'lupo', 'franky', 'chisciotte')]
+    for nome, file, misura in [('pl6', 'piano_libri.jpeg', (190, 32)), ('blk6', 'blocco_libri.jpeg', (76, 76))]:
+        arr = strip(Image.open(os.path.join(ROOT, 'sprite-progetti', file))); ys, xs = np.nonzero(arr[..., 3] > 40)
+        Image.fromarray(arr[ys.min():ys.max() + 1, xs.min():xs.max() + 1], 'RGBA').resize(misura, Image.LANCZOS).save(os.path.join(ROOT, 'assets', 'ch', nome + '.webp'), quality=90, method=6)
+        righe.append("  %s: { f: 'ch/%s.webp', tw: %d, th: %d }," % ((nome, nome) + misura))
+    return righe
+
 if __name__ == '__main__':
-    meta = [run(*s) for s in SHEETS] + [run_auto(*s) for s in AUTO] + run_bonus() + run_food() + run_cerbero() + run_bosses() + run_continua() + run_oscuri() + run_humanity() + run_segreto() + [run_rosse()] + run_pezzi() + run_rampe() + run_trampolini() + run_trappole() + run_soldati() + run_armi() + run_nuovi() + run_aida()
+    meta = [run(*s) for s in SHEETS] + [run_auto(*s) for s in AUTO] + run_bonus() + run_food() + run_cerbero() + run_bosses() + run_continua() + run_oscuri() + run_humanity() + run_segreto() + [run_rosse()] + run_pezzi() + run_rampe() + run_trampolini() + run_trappole() + run_soldati() + run_armi() + run_nuovi() + run_aida() + run_biblioteca()
     for i in range(1, 6):  # sfondi: 1280x720 webp
         Image.open(os.path.join(ROOT, 'sprite-progetti', 'bg%d.jpeg' % i)).convert('RGB').resize((1280, 720), Image.LANCZOS).save(os.path.join(ROOT, 'assets', 'bg', 'z%d.webp' % i), quality=82, method=6)
     open(os.path.join(ROOT, 'src', 'sprites.js'), 'w').write("// generato da tools/sheet.py\nwindow.SP = {\n" + "\n".join(meta) + "\n};\n")

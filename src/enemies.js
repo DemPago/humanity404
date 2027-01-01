@@ -34,8 +34,9 @@ const CORAZZA = 3;
 function scorazza(e) { e.corazza = 0; e.flash = 0.2; burst(e.x + e.w / 2, e.y + e.h / 2, 46); pop(e.x + e.w / 2, e.y + e.h / 2, '#ffd23a'); beep(220, 0.2, 'square', 0.06); }
 // uno per quadro dal terzo in poi, due dal terzo mondo
 function corazzati(n) {
+  enemies.forEach((e) => { if (NUOVI[e.t] && NUOVI[e.t].speciale) e.corazza = CORAZZA; });   // i classici sono tutti corazzati
   if (n < 2 || LV[n].boss || LV[n].mini || LV[n].bonus || LV[n].segreto) return;
-  const adatti = enemies.filter((e) => !['d', 'y', 'v', 'p', 'mt', 'rb', 'cd'].includes(e.t));
+  const adatti = enemies.filter((e) => !['d', 'y', 'v', 'p', 'mt', 'rb', 'cd'].includes(e.t) && !e.corazza);
   for (let i = 0; i < (zoneOf(n) >= 2 ? 2 : 1) && adatti.length; i++) adatti.splice((n * 7 + i) % adatti.length, 1)[0].corazza = CORAZZA;
 }
 function shotHit(e, s) {
@@ -51,7 +52,7 @@ function shotHit(e, s) {
     if (s.dark) fx.push({ k: 'boom', key: 'mano', base: 4, x: e.x + e.w / 2, y: e.y + e.h / 2, vy: 0, th: 62, life: 0.35, l0: 0.35 });   // la mano si chiude
   }
 }
-const MK = ['capo', 'm2', 'm3', 'm4', 'm5'];
+const MK = ['capo', 'm2', 'm3', 'm4', 'm5', 'm5'];
 function capoDown(e, o) { e.dead = true; enemies.forEach((x) => { if (x !== e && !x.dead) { x.dead = true; burst(x.x + 12, x.y + 14, 30); } }); fx.push({ k: 'spr', key: MK[zoneOf(lvl)], f: 7, x: e.x + e.w / 2, y: e.y + e.h, th: 112, vx: 0, vy: 0, rot: 0, vr: 0, face: false, life: 2.5, still: true, }); o.score += 2000; burst(e.x + 20, e.y + 30, 90); for (let i = 0; i < 5; i++) pop(e.x + rnd(0, e.w), e.y + rnd(0, e.h), '#ffd23a'); items.push({ t: 'life', x: e.x + 12, y: e.y + 20, w: 18, h: 18, vx: 0, vy: -250, life: 12 }); beep(100, 0.6, 'sawtooth', 0.07); }
 function bossDown(e, o) { e.dead = true; const a = bossArt(); fx.push({ k: 'spr', key: bossSheet(e, a.dead[0]), f: a.dead[1], x: e.x + e.w / 2, y: e.y + e.h, th: a.th, vx: 0, vy: 0, rot: 0, vr: 0, face: e.dir < 0, life: 99, still: true }); o.score += 5000; for (let i = 0; i < 6; i++) pop(e.x + rnd(0, e.w), e.y + rnd(0, e.h), '#ff9a3a'); beep(80, 0.8, 'sawtooth', 0.08); enemies.forEach((x) => { if (x !== e) x.dead = true; }); state = 'frag'; timer = 4.5; }
 // I boss lanciano i sottoposti: un attimo di preavviso (fermi e lampeggianti), poi i robot volano ad arco.
@@ -210,7 +211,7 @@ function updEnemy(e, dt) {
   if (kn === 'boss') {
     if (!lanciaStep(e, dt)) { bMano = e; bossArt().ai(e, dt, near); bMano = null; }
     const tetto = 32 + bossArt().th - e.h; if (e.t === 'boss' && e.y < tetto) { e.y = tetto; if (e.vy < 0) e.vy = 0; }   // anche saltando resta tutto sullo schermo
-    if (e.form == null) e.form = 0; const fm = e.hp / e.maxHp > 0.66 ? 0 : e.hp / e.maxHp > 0.33 ? 1 : 2; if (zoneOf(lvl) === 4 && fm > e.form) { e.form = fm; e.act = null; e.fl = 0; e.flash = 0.6; e.cd = 1.5; shake = 0.5; text(e.x - 10, e.y - 10, 'FORMA ' + (fm + 1), '#f6f'); enemies.forEach((o) => { if (o !== e && !o.dead) { o.dead = true; burst(o.x + 12, o.y + 12, 30); } }); }
+    if (e.form == null) e.form = 0; const fm = e.hp / e.maxHp > 0.66 ? 0 : e.hp / e.maxHp > 0.33 ? 1 : 2; if (zoneOf(lvl) >= 4 && fm > e.form) { e.form = fm; e.act = null; e.fl = 0; e.flash = 0.6; e.cd = 1.5; shake = 0.5; text(e.x - 10, e.y - 10, 'FORMA ' + (fm + 1), '#f6f'); enemies.forEach((o) => { if (o !== e && !o.dead) { o.dead = true; burst(o.x + 12, o.y + 12, 30); } }); }
     return;
   }
   const zb = !!LV[lvl].zombie;

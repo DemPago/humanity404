@@ -19,6 +19,7 @@ function entraGiardino(i) { ripristina(); originale = { i, L: LV[i] }; LV[i] = S
 // Alla fine di un quadro: si va avanti, con la deviazione nel giardino se la parola e' completa.
 function avanza() {
   if (LV[lvl].final) { racconta(FINALE, () => { state = 'win'; timer = 0; }); return; }   // dopo l'ultimo boss c'e' il finale
+  if (LV[lvl].fuga) { const prossimo = lvl + 1; racconta(FUGA, () => { state = 'play'; startLevel(prossimo); }); return; }
   if (LV[lvl].segreto) { const i = lvl; ripristina(); startLevel(i); }
   else if (lvl === 7 && !segretoFatto && lettere.every(Boolean)) entraGiardino(8);
   else startLevel(lvl + 1);

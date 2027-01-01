@@ -16,10 +16,10 @@ const LV = [  // salto = ~116 px: i dislivelli tra superfici sono al massimo 3 r
   { name: 'FIREWALL', boss: true, hint: 'Il guardiano della Periferia (sprite provvisorio)', plat: [[15, 2, 7], [15, 17, 22], [12, 9, 15]], en: [] },
 ];
 const lab = (n) => (Math.floor(n / 10) + 1) + '-' + (n % 10 + 1), zoneOf = (n) => Math.floor(n / 10);
-const ZN = [{ n: 'Periferia', f: 'la Voce' }, { n: 'Fabbrica', f: 'i Colori' }, { n: 'Città automatica', f: 'i Ricordi' }, { n: 'Orbita', f: 'i Sogni' }, { n: 'Nucleo', f: 'il Cuore' }];
+const ZN = [{ n: 'Periferia', f: 'la Voce' }, { n: 'Fabbrica', f: 'i Colori' }, { n: 'Città automatica', f: 'i Ricordi' }, { n: 'Orbita', f: 'i Sogni' }, { n: 'Nucleo', f: 'il Cuore' }, { n: 'La Biblioteca Riscritta', f: 'le Storie' }];
 const ZTINT = ['hue-rotate(110deg)', 'hue-rotate(190deg) saturate(1.3)', 'hue-rotate(40deg) saturate(1.2)', 'hue-rotate(260deg)', 'none'];
 const ZT = [{ W: ['w'], J: ['j'], S: ['s'], A: ['a'], F: ['d'] }, { W: ['w', 'f'], J: ['j', 'm'], S: ['s', 'n'], A: ['a'], F: ['d'] }, { W: ['w', 'k', 'r'], J: ['j', 'r'], S: ['s', 't'], A: ['a', 't'], F: ['d'] },
-  { W: ['w', 'h', 'g'], J: ['j', 'h'], S: ['s', 'h'], A: ['a', 'g'], F: ['d', 'y'] }, { W: ['w', 'x'], J: ['j', 'x'], S: ['s', 'q'], A: ['a', 'q'], F: ['d', 'v'] }];
+  { W: ['w', 'h', 'g'], J: ['j', 'h'], S: ['s', 'h'], A: ['a', 'g'], F: ['d', 'y'] }, { W: ['w', 'x'], J: ['j', 'x'], S: ['s', 'q'], A: ['a', 'q'], F: ['d', 'v'] }, { W: ['x', 'q'], J: ['x'], S: ['q'], A: ['a'], F: ['v'] }];
 const ROLE = { w: 'W', j: 'J', s: 'S', a: 'A', d: 'F', p: 'P' };
 const TPL = {
   periferia: LV[0], scala: LV[1], pilastro: LV[2], ponte: LV[3], zigzag: LV[5], camere: LV[6], mini: LV[4], tower: LV[7], piani: LV[8], boss: LV[9],
@@ -45,7 +45,7 @@ for (let z = 1; z < 5; z++) {
   const P = fl(TPL.piani, 8); LV.push({ name: PIAN[z], hint: 'Tre piani, tre strutture diverse', plat: P.plat, solid: P.solid, en: genEn(P, z, 6) });
   LV.push({ name: BOSSN[z], boss: true, hint: z === 4 ? 'L\'ultima sfida: A.I.D.A.!' : 'Il guardiano della zona (sprite provvisorio)', plat: TPL.boss.plat, en: [] });
 }
-LV[LV.length - 1].final = true;
+LV[LV.length - 1].fuga = true;   // al 5-10 A.I.D.A. scappa nel suo mondo (vedi biblioteca.js)
 // Arene di mini-boss e boss: una diversa per zona.
 const MINI_P = [
   [[15, 1, 6], [15, 18, 23], [12, 8, 16], [9, 1, 6], [9, 18, 23], [6, 8, 16], [3, 2, 7], [3, 17, 22]],

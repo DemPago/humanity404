@@ -96,7 +96,7 @@ function drawMenu() {
     if (m.id) { ctx.textAlign = 'right'; ctx.fillText('record ' + (r.punti[m.id + '-' + id] || 0), 682, y + 28); ctx.textAlign = 'left'; }
   });
   const t = r.tempi[id] || [];
-  center('Tempi migliori:  ' + [0, 1, 2, 3, 4].map((z) => 'M' + (z + 1) + ' ' + (t[z] ? fmt(t[z].t) + ' (' + t[z].g + 'g)' : '—')).join('  '), 508, 12, '#8fe');
+  center('Tempi migliori:  ' + [0, 1, 2, 3, 4, 5].map((z) => 'M' + (z + 1) + ' ' + (t[z] ? fmt(t[z].t) + ' (' + t[z].g + 'g)' : '—')).join('  '), 508, 12, '#8fe');
   center('INVIO gioca · ESC indietro', 560, 20, '#ffd23a');
 }
 // Riga sotto il quadro: gettoni rimasti, oppure cronometro del mondo.

@@ -4,7 +4,7 @@ const load = require('./harness');
 
 load().run(`newGame(1, 0); const p = players[0];
 const casi = LV.map((L, i) => (L.mini || L.boss ? i : -1)).filter((i) => i >= 0);
-assert(casi.length === 10);
+assert(casi.length === 11);
 for (const i of casi) {
   startLevel(i); const boss = enemies.find((e) => e.t === 'c' || e.t === 'boss'), max = boss.t === 'c' ? 2 : 4;
   enemies = [boss]; let lanciati = 0;

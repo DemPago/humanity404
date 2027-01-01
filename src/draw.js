@@ -4,7 +4,7 @@
 const rain = Array.from({ length: 36 }, (_, i) => ({ x: i * 22 + 6, y: Math.random() * H, s: rnd(20, 60), t: Array.from({ length: 22 }, () => (Math.random() < 0.5 ? '0' : '1')).join('\n') }));
 // Lo sfondo scurito si prepara una volta sola per zona e definizione, poi si ricopia: costa molto meno.
 const fondali = {};
-function dipingiFondale(c, z, im) { const k = H / im.naturalHeight, w = im.naturalWidth * k; c.drawImage(im, (W - w) / 2, 0, w, H); c.fillStyle = 'rgba(4,8,22,' + [0.54, 0.50, 0.54, 0.64, 0.52][z] + ')'; c.fillRect(0, 0, W, H); }
+function dipingiFondale(c, z, im) { const k = H / im.naturalHeight, w = im.naturalWidth * k; c.drawImage(im, (W - w) / 2, 0, w, H); c.fillStyle = 'rgba(4,8,22,' + [0.54, 0.50, 0.54, 0.64, 0.52, 0.34, 0.52][z] + ')'; c.fillRect(0, 0, W, H); }
 function fondale(z, im) {
   const chiave = z + ':' + cv.width; let f = fondali[chiave];
   if (!f) { f = fondali[chiave] = document.createElement('canvas'); f.width = cv.width; f.height = cv.height; const c = f.getContext('2d'); c.scale(cv.width / W, cv.height / H); dipingiFondale(c, z, im); }
@@ -13,7 +13,8 @@ function fondale(z, im) {
 function drawBG(tm) {
   if (state !== 'title' && LV[lvl].bonus && BONUS_BG.complete && BONUS_BG.naturalWidth) { const k = H / BONUS_BG.naturalHeight, w = BONUS_BG.naturalWidth * k; ctx.drawImage(BONUS_BG, (W - w) / 2, 0, w, H); ctx.fillStyle = 'rgba(4,8,22,.3)'; ctx.fillRect(0, 0, W, H); return; }
   if (state !== 'title' && LV[lvl].segreto && GIARDINO_BG.complete && GIARDINO_BG.naturalWidth) { const k = H / GIARDINO_BG.naturalHeight, w = GIARDINO_BG.naturalWidth * k; ctx.drawImage(GIARDINO_BG, (W - w) / 2, 0, w, H); ctx.fillStyle = 'rgba(4,8,22,.12)'; ctx.fillRect(0, 0, W, H); return; }
-  const z = state === 'title' ? 0 : zoneOf(lvl), im = BG[z];
+  // il mondo 6 ha due sfondi: la biblioteca e, dal sesto quadro, la cattedrale
+  const z = state === 'title' ? 0 : zoneOf(lvl) === 5 && lvl % 10 >= 5 ? 6 : zoneOf(lvl), im = BG[z];
   if (im.complete && im.naturalWidth) { if (document.createElement) ctx.drawImage(fondale(z, im), 0, 0, W, H); else dipingiFondale(ctx, z, im); }
   else { const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#07122a'); g.addColorStop(1, '#0b0820'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); }
 }
@@ -87,7 +88,7 @@ function drawTiles() {
   if (door) { const g = ctx.createLinearGradient(0, door.y, 0, door.y + door.h); g.addColorStop(0, '#ffe27a'); g.addColorStop(1, '#ff9a3a'); ctx.shadowColor = '#ffcc55'; ctx.shadowBlur = 16; ctx.fillStyle = '#2a2140'; ctx.fillRect(door.x - 3, door.y - 3, door.w + 6, door.h + 3); ctx.fillStyle = g; ctx.fillRect(door.x + 2, door.y + 2, door.w - 4, door.h - 2); ctx.shadowBlur = 0; ctx.fillStyle = '#2a2140'; ctx.font = 'bold 18px monospace'; ctx.textAlign = 'center'; ctx.fillText('↑', door.x + door.w / 2, door.y + 24); ctx.textAlign = 'left'; }
 }
 // Aspetto dei colpi nemici: uno per tipo di attacco, tutto disegnato a codice.
-const WAVE_COL = ['#5fc8ff', '#ff8a2a', '#c78bff', '#6dffb0', '#ff5ad0'];
+const WAVE_COL = ['#5fc8ff', '#ff8a2a', '#c78bff', '#6dffb0', '#ff5ad0', '#7fd0ff'];
 function disc(x, y, r, col) { ctx.fillStyle = col; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); }
 function poly(col, pts) { ctx.fillStyle = col; ctx.beginPath(); pts.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y))); ctx.fill(); }
 // raggio: scia lunga dietro la testa (la testa e' il punto che colpisce)
@@ -98,6 +99,9 @@ function disegnaArma(key, f, x, y, lato, specchio) {
   ctx.save(); ctx.translate(x, y); ctx.scale(specchio ? -k : k, k); ctx.drawImage(im, (f % 4) * s.cw, Math.floor(f / 4) * s.ch, s.cw, s.ch, -s.cw / 2, -s.ch / 2, s.cw, s.ch); ctx.restore();
 }
 const BOLT = {
+  pomodoro: () => { disc(0, 0, 7, '#e8392b'); disc(-2, -2, 2, '#ff9a8a'); ctx.fillStyle = '#3f9b3a'; ctx.fillRect(-3, -9, 6, 3); },
+  sole: () => { ctx.fillStyle = 'rgba(255,225,120,.45)'; ctx.fillRect(-26, -6, 40, 12); ctx.fillStyle = '#fff6c0'; ctx.fillRect(-14, -3, 26, 6); },
+  vento: (b, tm) => { ctx.strokeStyle = 'rgba(220,240,255,.85)'; ctx.lineWidth = 2.5; for (const y of [-7, 0, 7]) { ctx.beginPath(); ctx.arc(Math.sin(tm * 12 + y) * 4, y, 9, -1, 1.4); ctx.stroke(); } },
   // blocchi di dati del floppy
   dati: (b, tm) => { const s = 5 + Math.sin(tm * 20 + b.x) * 1.5; ctx.fillStyle = 'rgba(80,220,255,.4)'; ctx.fillRect(-s - 3, -s - 3, 2 * s + 6, 2 * s + 6); ctx.fillStyle = '#d6fbff'; ctx.fillRect(-s, -s, 2 * s, 2 * s); },
   // proiettile dei soldati: una scia gialla

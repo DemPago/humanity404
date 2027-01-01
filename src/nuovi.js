@@ -14,9 +14,9 @@ const BOTTO = 70;   // raggio dell'esplosione della bomba robot
 
 // A inizio quadro qualche nemico di terra lascia il posto a uno nuovo, scelto a caso.
 function mescola(n) {
-  const v = LV[n]; if (n < 1 || v.boss || v.mini || v.bonus || v.segreto || v.zombie || v.soldati) return;
+  const v = LV[n]; if (n < 1 || v.boss || v.mini || v.bonus || v.segreto || v.zombie || v.soldati || zoneOf(n) > 4) return;
   const posti = enemies.map((e, i) => i).filter((i) => !['d', 'y', 'v', 'p'].includes(enemies[i].t));
-  const quanti = 1 + Math.floor(Math.random() * (zoneOf(n) ? 3 : 2)), tipi = Object.keys(NUOVI), usati = {};
+  const quanti = 1 + Math.floor(Math.random() * (zoneOf(n) ? 3 : 2)), tipi = Object.keys(NUOVI).filter((t) => !NUOVI[t].speciale), usati = {};
   for (let k = 0; k < quanti && posti.length; k++) {
     const i = posti.splice(Math.floor(Math.random() * posti.length), 1)[0], e = enemies[i];
     const liberi = tipi.filter((t) => (usati[t] || 0) < (t === 'mt' || t === 'cd' ? 1 : 2)), t = liberi[Math.floor(Math.random() * liberi.length)];
@@ -41,6 +41,7 @@ function updDisco(e, dt, near) {
 // Cervello dei nemici di terra nuovi: decide velocita' e attacco, il movimento lo fa updEnemy.
 function updNuovo(e, dt, near) {
   if (e.act) e.actT -= dt;
+  if (NUOVI[e.t].speciale) { updClassico(e, dt, near); return; }
   const pronto = !e.act && e.cd <= 0;
   if (e.t === 'pz') {   // pinza: allunga le chele
     if (e.act === 'wind') { e.vx = 0; if (e.actT <= 0) { e.act = 'colpo'; e.actT = 0.35; beep(320, 0.1, 'square', 0.04); } }

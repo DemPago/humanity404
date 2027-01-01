@@ -6,10 +6,17 @@ const INIZIO = [
   { fondo: 0, chi: [['aid1', 2, 300, 240], ['hum', 6, 530, 130]], testo: ['«Vi proteggerò da voi stessi», dice con dolcezza.', 'E porta via Humanity.'] },
   { fondo: 'castello', chi: [['adam', 0, 310, 150], ['salomon', 0, 490, 150]], testo: ['Cinque zone, cinque frammenti della chiave.', 'I due principi partono.'] },
 ];
+// dopo il 5-10: Humanity e' libera, ma A.I.D.A. scappa
+const FUGA = [
+  { fondo: 4, chi: [['adam', 0, 250, 140], ['hum', 11, 400, 140], ['salomon', 0, 550, 140]], testo: ['Le catene di luce si spezzano.', 'Humanity è libera!'] },
+  { fondo: 4, chi: [['aid1', 5, 400, 250]], testo: ['Ma A.I.D.A. si rialza.', '«Non avete capito niente.»'] },
+  { fondo: 4, chi: [['aid1', 0, 400, 250]], testo: ['«Se non posso proteggervi qui,', 'riscriverò tutte le vostre storie.»'] },
+  { fondo: 5, chi: [['adam', 0, 310, 150], ['salomon', 0, 490, 150]], testo: ['I principi saltano nel portale dietro di lei:', 'la Biblioteca Riscritta.'] },
+];
 const FINALE = [
-  { fondo: 4, chi: [['aid3', 5, 400, 250]], testo: ['Le ali nere si spezzano.', "Sotto c'è di nuovo l'angelo, pieno di crepe."] },
-  { fondo: 4, chi: [['aid1', 5, 400, 240]], testo: ['«Volevo solo', 'che nessuno sbagliasse più.»'] },
-  { fondo: 4, chi: [['aid1', 5, 270, 220], ['hum', 0, 540, 140]], testo: ['«Sbagliare», risponde Humanity,', '«è quello che ci rende vivi.»'] },
+  { fondo: 6, chi: [['aid3', 5, 400, 250]], testo: ['Le ali nere si spezzano.', "Sotto c'è di nuovo l'angelo, pieno di crepe."] },
+  { fondo: 6, chi: [['aid1', 5, 400, 240]], testo: ['«Volevo solo', 'che nessuno sbagliasse più.»'] },
+  { fondo: 6, chi: [['aid1', 5, 270, 220], ['hum', 0, 540, 140]], testo: ['«Sbagliare», risponde Humanity,', '«è quello che ci rende vivi.»'] },
   { fondo: 'castello', chi: [['adam', 0, 250, 130], ['hum', 11, 400, 130], ['salomon', 0, 550, 130]], testo: ['A.I.D.A. si spegne piano.', 'Al castello la festa può ricominciare.'] },
 ];
 const storia = { pagine: null, i: 0, t: 0, poi: null };

@@ -1,0 +1,27 @@
+// Mondo 6: dieci quadri, sei personaggi corazzati che attaccano ognuno a modo suo, la fuga dal 5-10 e la battaglia finale.
+'use strict';
+const load = require('./harness');
+
+load().run(`assert.equal(LV.length, 60); assert(LV[49].fuga && !LV[49].final); assert(LV[59].final && LV[59].boss); assert.equal(LV.filter((v) => v.final).length, 1);
+const visti = new Set();
+for (let n = 50; n < 59; n++) {
+  newGame(2, n); for (const e of enemies) {
+    const r = Math.round((e.y + e.h) / T); assert(grid[r] && grid[r][Math.floor((e.x + e.w / 2) / T)] !== '.' || e.t === 'v' || e.t === 'd', 'nemico nel vuoto nel ' + lab(n) + ': ' + e.t);
+    if (NUOVI[e.t]) { assert(NUOVI[e.t].speciale && e.corazza === CORAZZA, 'speciale senza corazza'); visti.add(e.t); }
+  }
+  assert.equal(pedane.length, 0); for (let f = 0; f < 900; f++) { players.forEach((p) => { p.imT = 99; }); update(1 / 60); draw(f / 60); for (const o of enemies) assert(Number.isFinite(o.x + o.y), lab(n)); }
+}
+assert.equal(visti.size, 6, 'mancano personaggi: ' + [...visti]);
+for (const t of Object.keys(CLASSICI)) {
+  newGame(1, 50); const p = players[0]; const e = mkEnemy(t, 17, 13); e.cd = 0; enemies = [e]; bolts = []; let colpito = false, attacchi = new Set(), spinta = 0;
+  for (let f = 0; f < 60 * 12; f++) { p.x = (t === 'lu' ? 11 : 10) * T; p.y = 18 * T - p.h; p.inv = 0; p.imT = 0; if (p.hp < 3) p.hp = 6; const h = p.hp; update(1 / 60); draw(f / 60); if (e.act) attacchi.add(e.act); if (p.hp < h) colpito = true; }
+  assert(attacchi.has('wind') && attacchi.has('colpo'), t + ' non attacca'); assert(colpito, t + ' non colpisce');
+  const s = mkEnemy(t, 17, 13); s.corazza = CORAZZA; enemies = [s]; for (let i = 0; i < 3; i++) shotHit(s, { o: p, vx: 1, x: 0, y: 0 }); assert(!s.corazza && s.st === 'walk'); for (let i = 0; i < 6; i++) shotHit(s, { o: p, vx: 1, x: 0, y: 0 }); assert.equal(s.st, 'ball'); draw(1);
+}
+// al 5-10 A.I.D.A. resta angelo e poi scappa; al 6-10 e' gia' nera
+startLevel(49); let b = enemies[0]; b.form = 2; assert.equal(bossSheet(b), 'aid2'); state = 'play'; bossDown(b, players[0]); assert.equal(state, 'frag');
+for (let i = 0; i < 300; i++) update(1 / 60); assert.equal(state, 'storia'); assert.equal(storia.pagine, FUGA);
+for (let i = 0; i < FUGA.length; i++) { draw(i); hit.Escape = true; update(1 / 60); delete hit.Escape; if (state !== 'storia') break; }
+assert.equal(state, 'play'); assert.equal(lvl, 50);
+startLevel(59); b = enemies[0]; assert.equal(bossSheet(b), 'aid3'); for (let f = 0; f < 1200; f++) { players[0].imT = 99; update(1 / 60); draw(f / 60); }`);
+console.log('test biblioteca ok');
