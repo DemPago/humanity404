@@ -37,6 +37,19 @@ function updClassico(e, dt, near) {
 // Scale, molle, nastri e piani che crollano: nel mondo 6 si usano i disegni color ruggine della fabbrica.
 for (const k of ['molla', 'nastro', 'trap', 'scala', 'scivolo']) for (const f of k === 'scala' || k === 'scivolo' ? ['', 'f'] : ['']) { SP[k + '6' + f] = SP[k + '2' + f]; IMG[k + '6' + f] = IMG[k + '2' + f]; }
 
+// La torre, fatta come quelle degli altri mondi: piani larghi alle bandiere e in cima, pedane corte in mezzo.
+function torre(righe, porta) {
+  const forma = righe.replace(/ /g, ''), plat = [[33, 6, 18], [24, 6, 18], [15, 6, 18], [6, 4, 20]], pedane = [];
+  RIGHE_LIBERE.forEach((r, k) => {
+    PEZZI[forma[k]].forEach(([a, b], j) => {
+      plat.push([r, a, b]);
+      if (j === k % PEZZI[forma[k]].length) pedane.push(friabile(r, a, a + Math.max(2, Math.round((b - a + 1) / 3)) - 1));   // una che cede per riga
+    });
+  });
+  const su36 = plat.find(([r]) => r === 36);
+  return { rows: 46, plat, pedane: pedane.concat(pedane.some((q) => q.r === 36 && q.a <= su36[1] + 1) ? [] : [molla(36, su36[1])], [nastro(33, 6, 11, -1)]), door: [6, porta], rain: { total: 20, wave: 5, every: 8 } };
+}
+
 // ---------- i dieci quadri ----------
 // un quadro con scale e scivoli riprende una delle forme dei mondi precedenti
 const conRampe = (F, altro) => Object.assign({ plat: F.plat, rampe: F.rampe.map(([t, xt, yt, xb, yb]) => ({ tipo: t === 's' ? 'scala' : 'scivolo', xt: xt * T, yt: yt * T, xb: xb * T, yb: yb * T })) }, altro);
@@ -65,11 +78,10 @@ const PAGINE = [
   ['Batteria al 3%', 'Frankenstein dà la scossa: stagli alle spalle.', [['fk', 14, 14], ['fk', 5, 12], ['w', 8, 10], ['a', 8, 14], ['x', 17, 12]],
     conRampe(SCALE_AI_LATI, { pedane: [molla(15, 11)] })],
   ['Contro i ventilatori', 'Don Chisciotte carica a testa bassa: sali di un piano!', [['dq', 14, 12], ['q', 11, 3], ['x', 11, 20], ['dq', 8, 10], ['v', 2, 12]],
-    { varchi: [[7, 8], [16, 17]], pedane: [nastro(15, 6, 18, 1), nastro(9, 6, 18, -1)] }],
+    { varchi: [[7, 8], [16, 17]], portali: [[1, 4], [2, 3]], pedane: [nastro(15, 6, 18, 1), nastro(9, 6, 18, -1)] }],
   ['Capitoli mescolati', 'Scale e scivoli si confondono: occhio a tutti.', [['dr', 11, 2], ['sh', 11, 22], ['pn', 5, 2], ['x', 14, 12], ['q', 8, 14], ['w', 2, 12]],
     conRampe(DUE_ANGOLI, { pedane: [friabile(6, 9, 15)] })],
-  ['L’indice strappato', 'Quattro varchi: quelli dello stesso colore sono collegati!', [['lu', 14, 12], ['fk', 8, 12], ['dq', 2, 12], ['x', 11, 3], ['v', 5, 21]],
-    { varchi: [[4, 5], [13, 14]], portali: [[1, 4], [2, 3]], pedane: [molla(15, 6), molla(15, 17)] }],
+  ['La torre degli specchi', 'Sali fino alla porta (SU per entrare). A ogni bandiera arriva un’ondata!', [], torre('cDM cT Mc Dc', 12)],
   ['Tutti i classici', 'L’ultima pagina prima di A.I.D.A.', [['dr', 14, 4], ['sh', 14, 20], ['pn', 11, 12], ['lu', 8, 4], ['fk', 8, 20], ['dq', 2, 4]],
     { buchi: [[10, 14]], pedane: [molla(15, 2), molla(15, 21)] }],
 ];
