@@ -32,9 +32,10 @@ function annunciaVoce(testo) {
 // Anche la sfera lanciata si infrange sulla corazza: la rompe, ma il nemico resta in piedi.
 const CORAZZA = 3;
 // Chi ha il disegno con l'armatura: il foglio e' 4x3 (intatta, crepata, pezzi). Gli altri non vengono corazzati.
-const ARMATURE = { w: 'walkerc' };
+// 'passi' e' quanti fotogrammi ha la camminata; i soldati hanno poi la mira e lo sparo.
+const ARMATURE = { w: { k: 'walkerc', passi: 4 }, u: { k: 'soldc', passi: 2, mira: 2, spara: 3 } };
 function scorazza(e) {
-  const a = !LV[lvl].zombie && ARMATURE[e.t]; if (a) fx.push({ k: 'pezzi', key: a, x: e.x + e.w / 2, y: e.y + e.h + 1, th: sprDef(e).th, vx: 0, vy: 0, life: 0.6, l0: 0.6, still: true });
+  const a = !LV[lvl].zombie && ARMATURE[e.t]; if (a) fx.push({ k: 'pezzi', key: a.k, x: e.x + e.w / 2, y: e.y + e.h + 1, th: sprDef(e).th, vx: 0, vy: 0, life: 0.6, l0: 0.6, still: true });
   e.corazza = 0; e.flash = 0.2; burst(e.x + e.w / 2, e.y + e.h / 2, 46); pop(e.x + e.w / 2, e.y + e.h / 2, '#ffd23a'); beep(220, 0.2, 'square', 0.06); }
 // uno per quadro dal terzo in poi, due dal terzo mondo
 function corazzati(n) {

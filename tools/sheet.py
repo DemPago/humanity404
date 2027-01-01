@@ -500,16 +500,31 @@ def run_papero():
     Image.fromarray(im).save(os.path.join(ROOT, 'sprite-progetti', 'papero_pulito.png'))
     return [run('papero', 'papero_pulito.png', 4, 3, 0.30, 'c'), run('pulcino', 'pulcini.jpeg', 4, 3, 0.20, 'c')]
 
-def blu_acciaio(nome):
+def blu_acciaio(nome, verde=False):
     """L'armatura dei corazzati: il grigio del disegno diventa blu acciaio (occhi e spie, che sono colorati, restano)."""
     p = os.path.join(ROOT, 'assets', 'ch', nome + '.webp'); a = np.array(Image.open(p).convert('RGBA')).astype(float); rgb = a[..., :3]
     grigio = (rgb.max(axis=2) - rgb.min(axis=2) < 45) & (rgb.mean(axis=2) > 55)
-    a[..., :3] = np.where(grigio[..., None], np.clip(rgb * [0.62, 0.86, 1.28], 0, 255), rgb)
+    base = rgb
+    if verde:   # i soldati: il verde militare (la pelle e il legno del fucile restano)
+        r, g, b = rgb[..., 0], rgb[..., 1], rgb[..., 2]
+        grigio = (g >= r * 0.9) & (g > b + 6) & (rgb.mean(axis=2) > 25); base = np.repeat(rgb.mean(axis=2)[..., None], 3, axis=2) * 1.08
+    a[..., :3] = np.where(grigio[..., None], np.clip(base * [0.62, 0.86, 1.28], 0, 255), rgb)
     Image.fromarray(a.astype(np.uint8), 'RGBA').save(p, quality=90, method=6)
+
+def bianchi_chiusi(nome, minimo=60):
+    """Lo sfondo rimasto chiuso in un giro di cinghia: macchie bianche grandi (gli occhi sono molto piu' piccoli)."""
+    p = os.path.join(ROOT, 'assets', 'ch', nome + '.webp'); a = np.array(Image.open(p).convert('RGBA'))
+    lab, n = ndi.label((a[..., :3].min(axis=2) > 228) & (a[..., 3] > 40))
+    area = ndi.sum(np.ones(lab.shape), lab, range(1, n + 1)); via = np.concatenate([[False], area >= minimo])
+    a[..., 3] = np.where(ndi.binary_dilation(via[lab]) & (a[..., :3].min(axis=2) > 190), 0, a[..., 3])
+    Image.fromarray(a, 'RGBA').save(p, quality=90, method=6)
 
 def run_corazzati():
     """Versioni con l'armatura (4x3: intatta, crepata, pezzi che esplodono)."""
-    riga = run('walkerc', 'walker_corazzato.jpeg', 4, 3, 0.30, 'c'); blu_acciaio('walkerc'); return [riga]
+    riga = run('walkerc', 'walker_corazzato.jpeg', 4, 3, 0.30, 'c'); blu_acciaio('walkerc')
+    sold = run('soldc', 'soldato_corazzato.jpeg', 4, 3, 0.30, 'c'); blu_acciaio('soldc', True)
+    bianchi_chiusi('soldc')
+    return [riga, sold]
 
 if __name__ == '__main__':
     meta = [run(*s) for s in SHEETS] + [run_auto(*s) for s in AUTO] + run_bonus() + run_food() + run_cerbero() + run_bosses() + run_continua() + run_oscuri() + run_humanity() + run_segreto() + [run_rosse()] + run_pezzi() + run_rampe() + run_trampolini() + run_trappole() + run_soldati() + run_armi() + run_nuovi() + run_aida() + run_biblioteca() + run_papero() + run_corazzati()

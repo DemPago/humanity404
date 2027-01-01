@@ -217,8 +217,11 @@ function drawBot(e, tm) {
   const bob = e.t === 'd' || e.t === 'y' || e.t === 'v' ? Math.sin(tm * 6 + e.t0) * 2 : (e.t === 'p' || e.t === 'a') && Math.abs(e.vx) > 1 ? Math.abs(Math.sin(tm * 10 + e.t0)) * 1.5 : 0;
   const tint = LV[lvl].zombie && z === 4 ? 'hue-rotate(250deg) saturate(1.4)' : null; if (tint) ctx.filter = tint;
   const armato = e.corazza > 0 && !LV[lvl].zombie && ARMATURE[e.t];
-  if (armato) fr = (e.corazza === CORAZZA ? 0 : 4) + (e.vx ? Math.floor(tm * 8 + e.t0) % 4 : 0);
-  const th = e.t === 'c' ? 120 : D.th, key = armato || (e.t === 'c' ? MK[z] : D.k);
+  if (armato) {
+    const A = armato, mira = A.mira != null && (e.act === 'mira' || e.act === 'lancia'), spara = A.spara != null && e.sf > 0;
+    fr = (e.corazza === CORAZZA ? 0 : 4) + (mira ? A.mira : spara ? A.spara : e.vx ? Math.floor(tm * (A.passi > 2 ? 8 : 5) + e.t0) % A.passi : 0);
+  }
+  const th = e.t === 'c' ? 120 : D.th, key = armato ? armato.k : e.t === 'c' ? MK[z] : D.k;
   if (e.ground && !NUOVI[e.t]) ombra(e);   // i sei nuovi l'ombra ce l'hanno gia' nel disegno
   if (e.t === 'l' && e.act === 'mira') { ctx.strokeStyle = Math.floor(tm * 12) % 2 ? 'rgba(255,60,60,.85)' : 'rgba(255,60,60,.45)'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(cx + e.dir * 20, fy - 25); ctx.lineTo(cx + e.dir * W, fy - 25); ctx.stroke(); }
   if (e.stordito > 0) for (let i = 0; i < 3; i++) { const a = tm * 6 + i * 2.1, x = cx + Math.cos(a) * 13, y = e.y - 4 + Math.sin(a) * 4; poly('#ffe27a', [[x, y - 5], [x + 2, y - 1], [x + 5, y], [x + 2, y + 1], [x, y + 5], [x - 2, y + 1], [x - 5, y], [x - 2, y - 1]]); }
