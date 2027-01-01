@@ -2,7 +2,7 @@
 // HUMANITY 404 — pedane speciali: nastro (trascina), molla (lancia in alto), friabile (si sbriciola e poi ritorna).
 // Le caselle restano normali piattaforme: qui si ricorda solo cosa hanno di speciale.
 let pedane = [];
-const NASTRO_V = 65, MOLLA_V = 820;
+const NASTRO_V = 125, MOLLA_V = 820;
 // Ascensore: una piattaforma che va su e giu' tra due righe. Per i corpi vale come una rampa piatta (vedi moveBody).
 const ASC_VEL = 55, ASC_SOSTA = 1.5;
 let ascensori = [];
@@ -10,7 +10,7 @@ function preparaPedane(L) {
   pedane = [];
   const A = L.ascensore;
   ascensori = A ? [{ tipo: 'ascensore', xt: A.a * T, xb: (A.b + 1) * T, yt: A.basso * T, yb: A.basso * T, alto: A.alto * T, basso: A.basso * T, verso: -1, sosta: ASC_SOSTA }] : [];
-  if (L.pedane) { pedane = L.pedane.map((q) => Object.assign({ t: q.tipo === 'molla' ? 0 : null, via: 0 }, q)); return; }   // le torri le hanno scritte a mano
+  if (L.pedane) { pedane = L.pedane.map((q) => Object.assign({ t: q.tipo === 'molla' ? 0 : null, via: 0 }, q)); viaDaiMuri(); return; }   // le torri le hanno scritte a mano
   const n = LV.indexOf(L); if (n < 1 || L.boss || L.mini || L.rain || L.bonus || L.segreto) return;   // il primo quadro resta semplice
   const capi = (L.rampe || []).flatMap((q) => [q.yt / T, q.yb / T]);   // dove arrivano le rampe non si tocca nulla
   const adatte = L.plat.filter(([r, a, b]) => b - a >= 2 && !(L.zombie && r === 15) && !capi.includes(r) && grid[r][a] === '=' && grid[r][b] === '=');
@@ -25,6 +25,20 @@ function preparaPedane(L) {
     else pedane.push({ tipo, r, a, b, t: null, via: 0 });
   }
   if (L.zombie) pedane.push({ tipo: 'friabile', r: 15, a: 9, b: 15, t: null, via: 0 });   // il tetto della casetta
+  viaDaiMuri();
+}
+// un nastro non spinge mai contro un muro: se finisce li', gira al contrario
+function viaDaiMuri() {
+  for (const q of pedane) {
+    if (q.tipo !== 'nastro') continue;
+    const chiuso = (d) => grid[q.r][d > 0 ? q.b + 1 : q.a - 1] === '#';
+    if (chiuso(q.dir) && !chiuso(-q.dir)) q.dir = -q.dir;
+  }
+}
+// il nastro prende anche chi ci tocca con un piede solo: cosi' ti porta fino a buttarti giu', senza lasciarti sul bordo
+function nastroSotto(b) {
+  const r = Math.round((b.y + b.h) / T);
+  return pedane.find((q) => q.tipo === 'nastro' && q.r === r && b.x + (b.w || 0) > q.a * T && b.x < (q.b + 1) * T);
 }
 // la pedana speciale sotto i piedi (la molla solo se ci si sta sopra col centro del corpo)
 function pedanaSotto(b) {
@@ -40,7 +54,7 @@ function pedaneStep(dt) {
   for (const p of players) {
     if (p.out || !p.ground || p.rampa) continue;
     const q = pedanaSotto(p); if (!q) continue;
-    if (q.tipo === 'molla') { p.vy = -MOLLA_V; p.ground = false; q.t = 0.25; beep(520, 0.18, 'square', 0.05); }
+    if (q.tipo === 'molla') { if (!p.atterrato) continue; p.vy = -MOLLA_V; p.ground = false; q.t = 0.25; beep(520, 0.18, 'square', 0.05); }
     else if (q.tipo === 'friabile' && q.t == null) { q.t = 0.7; beep(140, 0.2, 'sawtooth', 0.04); }
   }
   for (const q of pedane) {

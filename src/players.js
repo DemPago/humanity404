@@ -7,6 +7,7 @@ const CPS = [33, 24, 15];
 let cp = 0;
 const cpPlat = (i) => LV[lvl].plat.find(([r]) => r === CPS[i]);
 function spawn(p) {
+  p.slancio = p.nastro = p.scivola = 0;
   p.x = (p.idx ? 22 : 2) * T + 5; p.y = (nr - 1) * T - p.h; p.vx = p.vy = 0; p.inv = 2.5;
   if (cp > 0 && LV[lvl].rain) { const [r, a, b] = cpPlat(cp - 1); p.x = (a + b) / 2 * T + (p.idx ? 24 : -16); p.y = r * T - p.h; }
 }

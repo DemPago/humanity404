@@ -23,7 +23,7 @@ addEventListener('keydown', (e) => { if (e.code.startsWith('Arrow') || e.code ==
 addEventListener('keyup', (e) => { keys[e.code] = false; });
 const CTRL = [{ l: 'ArrowLeft', r: 'ArrowRight', j: 'ArrowUp', d: 'ArrowDown', s: 'Space', b: 'KeyC' }, { l: 'KeyA', r: 'KeyD', j: 'KeyW', d: 'KeyS', s: 'KeyF', b: 'KeyG' }];
 const rnd = (a, b) => a + Math.random() * (b - a);
-const IMG = {}; for (const k in window.SP) { const im = new Image(); im.src = 'assets/' + SP[k].f + '?v=109'; IMG[k] = im; }
+const IMG = {}; for (const k in window.SP) { const im = new Image(); im.src = 'assets/' + SP[k].f + '?v=110'; IMG[k] = im; }
 // disegna il frame f dello sheet 'key': piedi in (cx,fy), altezza di riferimento th; flip orizzontale, rotazione attorno al perno piv
 function spr(key, f, cx, fy, th, flip, rot, piv) {
   const s = SP[key], im = IMG[key]; if (!im.complete || !im.naturalWidth) return; const k = th / s.refH;
@@ -73,16 +73,27 @@ function build(L) {
   (L.varchi || []).forEach(([a, b]) => { for (let r = a; r <= b; r++) grid[r][0] = grid[r][COLS - 1] = '.'; });
 }
 // Rampe: ci si appoggia solo arrivando da sopra; la scala mobile porta in cima, lo scivolo spinge in fondo.
-const VEL_RAMPA = { scala: 70, scivolo: -150, pendio: 0, ascensore: 0 };   // px/s verso la cima
+const VEL_RAMPA = { scala: 150, scivolo: -170, pendio: 0, ascensore: 0 };   // px/s verso la cima (lo scivolo poi accelera)
+const SCIVOLO_MAX = 480, SCIVOLO_SPINTA = 560, VOLO = -430;   // lo scivolo accelera e in fondo ti fa volare via
 const rampY = (q, x) => q.yt + (x - q.xt) / (q.xb - q.xt) * (q.yb - q.yt);
 const sopra = (q, x) => x >= Math.min(q.xt, q.xb) && x <= Math.max(q.xt, q.xb);
 function moveBody(b, dt) {
   const rampe = ((LV[lvl] && LV[lvl].rampe) || []).concat(ascensori), cx0 = b.x + b.w / 2, piedi0 = b.y + b.h, su = b.rampa;
-  b.hitX = 0; b.x += b.vx * dt; if (su) b.x += Math.sign(su.xt - su.xb) * VEL_RAMPA[su.tipo] * dt;
+  const x0 = b.x, era = b.ground, cadeva = b.vy, principe = b.idx != null;
+  b.hitX = 0; b.x += b.vx * dt;
+  if (su) {
+    let v = VEL_RAMPA[su.tipo];
+    if (su.tipo === 'scivolo' && principe) { b.scivola = (b.scivola || 0) + dt; v = -Math.min(SCIVOLO_MAX, -v + SCIVOLO_SPINTA * b.scivola); }
+    b.x += Math.sign(su.xt - su.xb) * v * dt;
+  } else b.scivola = 0;
   if (b.nastro) b.x += b.nastro * dt;
+  if (b.slancio) {   // la spinta di uno scivolo o di un nastro: si smorza in volo, e subito appena atterri
+    b.x += b.slancio * dt; b.slancio *= Math.pow(era ? 0.005 : 0.45, dt); if (Math.abs(b.slancio) < 25) b.slancio = 0;
+  }
+  const dx = b.x - x0;   // il muro ferma qualunque spinta, non solo i propri passi
   const top = Math.floor(b.y / T), bot = Math.floor((b.y + b.h - 0.01) / T);
-  if (b.vx > 0) { const c = Math.floor((b.x + b.w) / T); for (let r = top; r <= bot; r++) if (tile(c, r) === '#') { b.x = c * T - b.w - 0.001; b.hitX = 1; break; } }
-  else if (b.vx < 0) { const c = Math.floor(b.x / T); for (let r = top; r <= bot; r++) if (tile(c, r) === '#') { b.x = (c + 1) * T + 0.001; b.hitX = -1; break; } }
+  if (dx > 0) { const c = Math.floor((b.x + b.w) / T); for (let r = top; r <= bot; r++) if (tile(c, r) === '#') { b.x = c * T - b.w - 0.001; if (b.vx > 0) b.hitX = 1; b.slancio = 0; break; } }
+  else if (dx < 0) { const c = Math.floor(b.x / T); for (let r = top; r <= bot; r++) if (tile(c, r) === '#') { b.x = (c + 1) * T + 0.001; if (b.vx < 0) b.hitX = -1; b.slancio = 0; break; } }
   // superata la cima della rampa ci si mette a filo della piattaforma, altrimenti la si attraversa di un pixel e si cade
   if (su && b.vy >= 0 && (b.x + b.w / 2 - su.xt) * (su.xt - su.xb) > 0) b.y = su.yt - b.h;
   const py = b.y; b.y += b.vy * dt; b.ground = false;
@@ -96,7 +107,16 @@ function moveBody(b, dt) {
     if (q.tipo === 'scivolo' && su !== q && prima >= q.yb - 4) continue;   // dalla bocca in basso non si risale
     if (piedi0 <= prima + 4 && b.y + b.h >= y - (su === q ? 12 : 0)) { b.y = y - b.h; b.vy = 0; b.ground = true; b.rampa = q; break; }
   }
-  const q = b.ground && !b.rampa && pedane.length ? pedanaSotto(b) : null; b.nastro = q && q.tipo === 'nastro' ? q.dir * NASTRO_V : 0;
+  b.atterrato = b.ground && !era && cadeva > 150;   // appena caduto sopra qualcosa (camminando no)
+  const q = b.ground && !b.rampa && pedane.length ? nastroSotto(b) : null, nastro = q ? q.dir * NASTRO_V : 0;
+  if (principe && b.nastro && !nastro && !b.rampa) {   // in fondo al nastro, o saltando, ti porti dietro la spinta
+    if (!b.ground && b.vy >= 0) { b.slancio = b.nastro * 1.8; b.vy = -260; } else if (!b.ground) b.slancio = b.nastro;
+  }
+  b.nastro = nastro;
+  // in fondo allo scivolo si parte in volo
+  if (principe && su && su.tipo === 'scivolo' && !b.rampa && (b.x + b.w / 2 - su.xb) * (su.xb - su.xt) >= 0) {
+    b.slancio = Math.sign(su.xb - su.xt) * SCIVOLO_MAX; b.vy = VOLO; b.ground = false; b.scivola = 0; beep(700, 0.25, 'triangle', 0.04);
+  }
   if (wraps()) wrapPos(b);
 }
 const ov = (a, b, m) => { m = m || 0; return a.x + m < b.x + b.w - m && a.x + a.w - m > b.x + m && a.y + m < b.y + b.h - m && a.y + a.h - m > b.y + m; };
