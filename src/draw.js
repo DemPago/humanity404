@@ -60,12 +60,25 @@ function drawRampa(q, davanti) {
   const len = Math.hypot(q.xb - q.xt, q.yb - q.yt);
   for (let i = 0; i < 5; i++) { const u = 1 - ((i / 5 + t * VEL_RAMPA.scala / len) % 1), x = q.xt + (q.xb - q.xt) * u, y = q.yt + (q.yb - q.yt) * u; ctx.fillStyle = 'rgba(255,214,70,.85)'; ctx.fillRect(x - 7, y, 14, 2); }
 }
+// I muri non cambiano mai durante il quadro: si dipingono una volta e poi si ricopiano.
+let muri = null;
+function dipingiMuri(c, blk) {
+  for (let r = 0; r < nr; r++) for (let x = 0; x < COLS; x++) if (grid[r][x] === '#') { if (blk.complete && blk.naturalWidth) c.drawImage(blk, x * T - 1, r * T - 1, T + 2, T + 2); else { c.fillStyle = '#26335c'; c.fillRect(x * T, r * T, T, T); } }
+}
+function drawMuri(blk) {
+  if (!document.createElement || !blk.complete || !blk.naturalWidth) { dipingiMuri(ctx, blk); return; }
+  if (!muri || muri.grid !== grid || muri.blk !== blk || muri.largo !== cv.width) {
+    const t = document.createElement('canvas'), k = cv.width / W; t.width = cv.width; t.height = Math.round(nr * T * k);
+    const c = t.getContext('2d'); c.scale(k, k); dipingiMuri(c, blk); muri = { grid, blk, largo: cv.width, tela: t };
+  }
+  ctx.drawImage(muri.tela, 0, 0, W, nr * T);
+}
 function drawTiles() {
   if (LV[lvl].segreto) { drawGiardino(); return; }
   const z = zoneOf(lvl), blk = IMG['blk' + (z + 1)];
   (LV[lvl].rampe || []).forEach((q) => drawRampa(q));
+  drawMuri(blk);
   for (let r = Math.max(0, Math.floor(camY / T) - 1); r < Math.min(nr, Math.floor((camY + H) / T) + 2); r++) {
-    for (let c = 0; c < COLS; c++) if (grid[r][c] === '#') { if (blk.complete && blk.naturalWidth) ctx.drawImage(blk, c * T - 1, r * T - 1, T + 2, T + 2); else { ctx.fillStyle = '#26335c'; ctx.fillRect(c * T, r * T, T, T); } }
     let c = 0; while (c < COLS) { if (grid[r][c] !== '=' || casellaFriabile(r, c)) { c++; continue; } let c2 = c; while (c2 + 1 < COLS && grid[r][c2 + 1] === '=' && !casellaFriabile(r, c2 + 1)) c2++; drawPlat(c * T, r * T, (c2 - c + 1) * T, z); c = c2 + 1; }
   }
   drawPedane();
