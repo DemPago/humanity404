@@ -24,10 +24,13 @@ const punti = p.score, tutti = enemies.slice(); items = []; p.shotCd = 0; spara(
 assert(tutti.every((e) => e.dead), 'la seconda bomba deve spaccare'); assert.equal(p.score - punti, 200); assert(!items.some((i) => i.t === 'food'), 'niente cibo');
 // se si aspetta troppo si riprende
 const r = mkEnemy('w', 17, 8); stordisci(r, p, 6); for (let f = 0; f < 60 * 3.2; f++) updEnemy(r, 1 / 60); assert(!(r.stordito > 0) && !r.dead);
-// disco: va, congela la fila, torna in mano
+// disco: va, stordisce la fila, e tornando la spacca
 p = prova(1, 1, [['w', 9], ['w', 11]]); spara(p); assert(shots.length === 1 && shots[0].disco); spara(p); assert.equal(shots.length, 1);
 let avanti = 0; for (let f = 0; f < 200 && shots[0].life > 0; f++) { discoStep(shots[0], 1 / 60); avanti = Math.max(avanti, shots[0].x - p.x); draw(f / 60); }
-assert(shots[0].life <= 0 && avanti > 120, 'il disco non torna: ' + avanti); assert(enemies.every((e) => e.stordito > 0 && !e.dead), 'andata e ritorno contano una volta sola');
+assert(shots[0].life <= 0 && avanti > 120, 'il disco non torna: ' + avanti); assert(enemies.every((e) => e.dead), 'preso all\\'andata e al ritorno va in pezzi');
+// se al ritorno ti sposti e non lo riprendi, resta stordito; il mini-boss perde vita una volta sola per lancio
+p = prova(1, 1, [['w', 9]]); spara(p); for (let f = 0; f < 200 && shots[0].life > 0; f++) { if (shots[0].torna) p.y = 4 * T; discoStep(shots[0], 1 / 60); } assert(enemies[0].stordito > 0 && !enemies[0].dead, 'senza ripresa resta stordito');
+p = prova(1, 1, [['c', 9]]); spara(p); const hp0 = enemies[0].hp; for (let f = 0; f < 200 && shots[0].life > 0; f++) discoStep(shots[0], 1 / 60); assert.equal(hp0 - enemies[0].hp, 6);
 // corazzati: tre colpi di raggio solo per la corazza, poi i soliti tre; una bomba la toglie
 const c = mkEnemy('w', 17, 8); c.corazza = CORAZZA; const q = players[0];
 for (let i = 0; i < 3; i++) shotHit(c, { o: q, vx: 1, x: 0, y: 0 }); assert(c.corazza === 0 && !c.ch && c.st === 'walk');

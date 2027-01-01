@@ -85,13 +85,14 @@ function bombaStep(b, dt) {
   b.vy = Math.min(b.vy + G * dt, 700); moveBody(b, dt); b.t += dt; if (b.hitX) b.vx = -b.vx * 0.5; if (b.ground) b.vx = 0;
   if (b.t > 1.3 || enemies.some((e) => !e.dead && (e.st === 'walk' || e.t === 'boss' || e.t === 'c') && ov(b, e))) detonate(b, b.o);
 }
-// Il disco: in andata finche' non ha fatto la sua strada o tocca un muro, poi torna in mano. Colpisce una volta per passata.
+// Il disco: in andata finche' non ha fatto la sua strada o tocca un muro, poi torna in mano. Colpisce una volta per passata,
+// quindi chi e' preso all'andata e ripreso al ritorno va in pezzi con un lancio solo. Boss e mini-boss contano una volta per lancio.
 function discoStep(s, dt) {
   const p = s.o, r = s.grande ? 20 : 13; s.t += dt; s.life -= dt;
-  if (!s.torna && (s.t > (s.grande ? 0.62 : 0.45) || tile(Math.floor((s.x + Math.sign(s.vx) * r) / T), Math.floor(s.y / T)) === '#')) s.torna = true;
+  if (!s.torna && (s.t > (s.grande ? 0.62 : 0.45) || tile(Math.floor((s.x + Math.sign(s.vx) * r) / T), Math.floor(s.y / T)) === '#')) { s.torna = true; s.colpiti = new Set([...s.colpiti].filter((e) => e.t === 'boss' || e.t === 'c' || e.vicino)); }
   if (s.torna) { const dx = p.x + p.w / 2 - s.x, dy = p.y + 14 - s.y, d = Math.hypot(dx, dy) || 1; s.vx = dx / d * 470; s.vy = dy / d * 470; if (d < 20 || p.out) s.life = 0; }
   s.x += s.vx * dt; s.y += s.vy * dt; if (wraps()) wrapPos(s);
-  enemies.forEach((e) => { if (e.dead || s.colpiti.has(e) || !ov({ x: s.x - r, y: s.y - r, w: r * 2, h: r * 2 }, e)) return; s.colpiti.add(e); fx.push({ k: 'boom', key: 'disco', x: e.x + e.w / 2, y: e.y + e.h / 2, vy: 0, th: 48, life: 0.3, l0: 0.3 }); stordisci(e, p, 6, Math.sign(s.vx)); });
+  enemies.forEach((e) => { if (e.dead || s.colpiti.has(e) || !ov({ x: s.x - r, y: s.y - r, w: r * 2, h: r * 2 }, e)) return; s.colpiti.add(e); fx.push({ k: 'boom', key: 'disco', x: e.x + e.w / 2, y: e.y + e.h / 2, vy: 0, th: 48, life: 0.3, l0: 0.3 }); if (stordisci(e, p, 6, Math.sign(s.vx))) { s.rotti = (s.rotti || 0) + 1; if (s.rotti > 1) multi(s.rotti); } });
 }
 function throwBall(p) {
   const e = p.hold; p.hold = null; e.st = 'roll'; e.owner = p; e.bounce = 0; e.rollT = 6; e.chain = 0; e.percorso = 0; e.calore = 0; e.spenta = false; e.vx = p.face * 360; e.vy = -120; p.sa = 0.22;
