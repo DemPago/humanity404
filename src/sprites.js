@@ -134,4 +134,5 @@ window.SP = {
   pulcino: { f: 'ch/pulcino.webp', cols: 4, cw: 152, ch: 92, base: 86, refH: 78 },
   walkerc: { f: 'ch/walkerc.webp', cols: 4, cw: 204, ch: 155, base: 149, refH: 140 },
   soldc: { f: 'ch/soldc.webp', cols: 4, cw: 214, ch: 154, base: 148, refH: 142 },
+  bazc: { f: 'ch/bazc.webp', cols: 4, cw: 212, ch: 160, base: 154, refH: 147 },
 };
