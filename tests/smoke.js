@@ -22,8 +22,8 @@ const sandbox = {
 sandbox.window = sandbox;
 vm.createContext(sandbox);
 vm.runInContext('let seed = 1; Math.random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;', sandbox);
-const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
-const files = [...html.matchAll(/<script src="([^"?]+)/g)].map((m) => m[1]);
+const { files, versione } = require('./pagina')(root);
+sandbox.VERSIONE = versione;
 for (const f of files) vm.runInContext(fs.readFileSync(path.join(root, f), 'utf8'), sandbox, { filename: f });
 
 const report = vm.runInContext(`(() => {

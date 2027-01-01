@@ -23,7 +23,7 @@ addEventListener('keydown', (e) => { if (e.code.startsWith('Arrow') || e.code ==
 addEventListener('keyup', (e) => { keys[e.code] = false; });
 const CTRL = [{ l: 'ArrowLeft', r: 'ArrowRight', j: 'ArrowUp', d: 'ArrowDown', s: 'Space', b: 'KeyC' }, { l: 'KeyA', r: 'KeyD', j: 'KeyW', d: 'KeyS', s: 'KeyF', b: 'KeyG' }];
 const rnd = (a, b) => a + Math.random() * (b - a);
-const IMG = {}; for (const k in window.SP) { const im = new Image(); im.src = 'assets/' + SP[k].f + '?v=111'; IMG[k] = im; }
+const IMG = {}; for (const k in window.SP) { const im = new Image(); im.src = 'assets/' + SP[k].f + '?v=' + VERSIONE; IMG[k] = im; }
 // disegna il frame f dello sheet 'key': piedi in (cx,fy), altezza di riferimento th; flip orizzontale, rotazione attorno al perno piv
 function spr(key, f, cx, fy, th, flip, rot, piv) {
   const s = SP[key], im = IMG[key]; if (!im.complete || !im.naturalWidth) return; const k = th / s.refH;
@@ -31,7 +31,7 @@ function spr(key, f, cx, fy, th, flip, rot, piv) {
   ctx.drawImage(im, (f % s.cols) * s.cw, Math.floor(f / s.cols) * s.ch, s.cw, s.ch, -s.cw / 2, -s.base, s.cw, s.ch); ctx.restore();
 }
 const BONUS_BG = new Image(); BONUS_BG.src = 'assets/bg/bonus.webp';
-const BG = []; for (let i = 1; i <= 7; i++) { const im = new Image(); im.src = 'assets/bg/z' + i + '.webp?v=8'; BG.push(im); }
+const BG = []; for (let i = 1; i <= 7; i++) { const im = new Image(); im.src = 'assets/bg/z' + i + '.webp?v=' + VERSIONE; BG.push(im); }
 let ac = null;
 let muted = false, paused = false, bombsL = [];
 function beep(f, d, type, v) { if (muted) return; try { ac = ac || new AudioContext(); const o = ac.createOscillator(), g = ac.createGain(); o.type = type || 'square'; o.frequency.value = f; g.gain.value = v || 0.04; o.connect(g); g.connect(ac.destination); o.start(); g.gain.exponentialRampToValueAtTime(0.0001, ac.currentTime + d); o.stop(ac.currentTime + d); } catch (e) {} }

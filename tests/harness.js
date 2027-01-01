@@ -26,8 +26,9 @@ module.exports = function load(search = '') {
   game.window = game;
   vm.createContext(game);
   vm.runInContext('let seed = 1; Math.random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;', game);
-  const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
-  for (const [, f] of html.matchAll(/<script src="([^"?]+)/g)) vm.runInContext(fs.readFileSync(path.join(root, f), 'utf8'), game, { filename: f });
+  const { files, versione } = require('./pagina')(root);
+  game.VERSIONE = versione;
+  for (const f of files) vm.runInContext(fs.readFileSync(path.join(root, f), 'utf8'), game, { filename: f });
   game.fire = (type, event = {}) => (listeners[type] || []).forEach((f) => f({ preventDefault() {}, ...event }));
   return { game, run: (code) => vm.runInContext(code, game) };
 };

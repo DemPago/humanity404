@@ -3,21 +3,12 @@
 <title>HUMANITY 404</title>
 <style>html,body{margin:0;height:100%;background:#05070f;display:flex;align-items:center;justify-content:center;overflow:hidden}
 canvas{width:min(100vw,calc(100vh*800/608));height:auto;image-rendering:auto;box-shadow:0 0 40px #0af4}</style></head>
-<body><canvas id="c"></canvas><script src="src/sprites.js?v=111"></script>
-<script src="src/pedane.js?v=111"></script>
-<script src="src/core.js?v=111"></script>
-<script src="src/levels.js?v=111"></script>
-<script src="src/players.js?v=111"></script>
-<script src="src/nuovi.js?v=111"></script>
-<script src="src/biblioteca.js?v=111"></script>
-<script src="src/enemies.js?v=111"></script>
-<script src="src/bosses.js?v=111"></script>
-<script src="src/bonus.js?v=111"></script>
-<script src="src/teleport.js?v=111"></script>
-<script src="src/modes.js?v=111"></script>
-<script src="src/segreto.js?v=111"></script>
-<script src="src/draw.js?v=111"></script>
-<script src="src/music.js?v=111"></script>
-<script src="src/storia.js?v=111"></script>
-<script src="src/carica.js?v=111"></script>
-<script src="src/main.js?v=111"></script></body></html>
+<body><canvas id="c"></canvas>
+<script>
+const VERSIONE = 112;   // l'unico numero da aumentare a ogni pubblicazione: rinnova script e immagini
+// gli script del gioco, nell'ordine in cui vanno eseguiti
+for (const nome of 'sprites pedane core levels players nuovi biblioteca enemies bosses bonus teleport modes segreto draw music storia carica main'.split(' ')) {
+  const s = document.createElement('script');
+  s.src = 'src/' + nome + '.js?v=' + VERSIONE; s.async = false; document.body.appendChild(s);
+}
+</script></body></html>
