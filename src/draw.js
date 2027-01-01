@@ -6,9 +6,11 @@ function drawBG(tm) {
   if (state !== 'title' && LV[lvl].bonus && BONUS_BG.complete && BONUS_BG.naturalWidth) { const k = H / BONUS_BG.naturalHeight, w = BONUS_BG.naturalWidth * k; ctx.drawImage(BONUS_BG, (W - w) / 2, 0, w, H); ctx.fillStyle = 'rgba(4,8,22,.3)'; ctx.fillRect(0, 0, W, H); return; }
   if (state !== 'title' && LV[lvl].segreto && GIARDINO_BG.complete && GIARDINO_BG.naturalWidth) { const k = H / GIARDINO_BG.naturalHeight, w = GIARDINO_BG.naturalWidth * k; ctx.drawImage(GIARDINO_BG, (W - w) / 2, 0, w, H); ctx.fillStyle = 'rgba(4,8,22,.12)'; ctx.fillRect(0, 0, W, H); return; }
   const z = state === 'title' ? 0 : zoneOf(lvl), im = BG[z];
-  if (im.complete && im.naturalWidth) { const k = H / im.naturalHeight, w = im.naturalWidth * k; ctx.drawImage(im, (W - w) / 2, 0, w, H); ctx.fillStyle = 'rgba(4,8,22,' + [0.40, 0.36, 0.40, 0.52, 0.38][z] + ')'; ctx.fillRect(0, 0, W, H); }
+  if (im.complete && im.naturalWidth) { const k = H / im.naturalHeight, w = im.naturalWidth * k; ctx.drawImage(im, (W - w) / 2, 0, w, H); ctx.fillStyle = 'rgba(4,8,22,' + [0.54, 0.50, 0.54, 0.64, 0.52][z] + ')'; ctx.fillRect(0, 0, W, H); }
   else { const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#07122a'); g.addColorStop(1, '#0b0820'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); }
 }
+// ombra sotto i piedi: stacca personaggi e nemici dallo sfondo
+function ombra(b) { ctx.fillStyle = 'rgba(0,0,0,.38)'; ctx.beginPath(); ctx.ellipse(b.x + b.w / 2, b.y + b.h + 1, b.w * 0.72, 4, 0, 0, 7); ctx.fill(); }
 function drawPlat(x, y, w, z) {
   const im = IMG['pl' + (z + 1)], m = SP['pl' + (z + 1)]; if (!im.complete || !im.naturalWidth) { ctx.fillStyle = '#5fe0ff'; ctx.fillRect(x, y, w, 6); return; }
   const k = 0.62, dh = Math.round(m.th * k), cap = Math.round(m.tw * 0.14), cd = Math.round(cap * k);
@@ -136,6 +138,7 @@ function drawLance(s) {
 }
 function drawPlayer(p, tm) {
   if (p.out) return; if (p.inv > 0 && Math.floor(tm * 14) % 2) return; const key = p.idx ? 'salomon' : 'adam', cx = p.x + p.w / 2, fy = p.y + p.h, f = p.face < 0;
+  if (p.ground) ombra(p);
   let fr = 0, run = false; if (state === 'clear' || state === 'win') fr = 11; else if (p.sa > 0) fr = 9; else if (!p.ground) fr = p.vy < 0 ? 6 : 7; else if (Math.abs(p.vx) > 1) { run = true; fr = Math.floor(p.anim) % 8; } else fr = Math.floor(tm * 1.6) % 7 === 0 ? 1 : 0;
   if (p.inv > 0) { ctx.globalAlpha = 0.5; spr(sfere(p), 0, cx, fy + 8, 64, 0, 0, 32); ctx.globalAlpha = 1; }
   if (p.hum) drawHum(p, tm, cx, fy + 1, f); else if (p.dark) drawOscuro(p, cx, fy + 1, f); else spr(run ? key + 'run' : key, fr, cx, fy + 1, 46, f);
@@ -175,6 +178,7 @@ function drawBot(e, tm) {
   const bob = e.t === 'd' || e.t === 'y' || e.t === 'v' ? Math.sin(tm * 6 + e.t0) * 2 : (e.t === 'p' || e.t === 'a') && Math.abs(e.vx) > 1 ? Math.abs(Math.sin(tm * 10 + e.t0)) * 1.5 : 0;
   const tint = LV[lvl].zombie && z === 4 ? 'hue-rotate(250deg) saturate(1.4)' : null; if (tint) ctx.filter = tint;
   const th = e.t === 'c' ? 120 : D.th, key = e.t === 'c' ? MK[z] : D.k;
+  if (e.ground && !NUOVI[e.t]) ombra(e);   // i sei nuovi l'ombra ce l'hanno gia' nel disegno
   if (e.t === 'l' && e.act === 'mira') { ctx.strokeStyle = Math.floor(tm * 12) % 2 ? 'rgba(255,60,60,.85)' : 'rgba(255,60,60,.45)'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(cx + e.dir * 20, fy - 25); ctx.lineTo(cx + e.dir * W, fy - 25); ctx.stroke(); }
   if (e.stordito > 0) for (let i = 0; i < 3; i++) { const a = tm * 6 + i * 2.1, x = cx + Math.cos(a) * 13, y = e.y - 4 + Math.sin(a) * 4; poly('#ffe27a', [[x, y - 5], [x + 2, y - 1], [x + 5, y], [x + 2, y + 1], [x, y + 5], [x - 2, y + 1], [x - 5, y], [x - 2, y - 1]]); }
   if (e.corazza > 0) {   // alone dorato e uno scudetto con i colpi che mancano
@@ -216,7 +220,7 @@ function drawAnnuncio(tm) {
   const [nome, cosa, col] = POTERI[a.t], eta = 1.8 - a.life, k = Math.min(1, eta / 0.18), th = 120 * (k < 1 ? k * 1.15 : 1), cy = 140;
   ctx.save(); ctx.globalAlpha = Math.min(1, a.life / 0.35);
   ctx.fillStyle = 'rgba(2,6,18,.6)'; ctx.fillRect(W / 2 - 210, cy - 74, 420, 200);
-  if (a.t === 'dk') { ctx.translate(W / 2, cy); ctx.scale(th / 30, th / 30); drawCuoreOscuro({ x: -9, y: -9 }, tm); ctx.setTransform(1, 0, 0, 1, 0, 0); }
+  if (a.t === 'dk') { ctx.save(); ctx.translate(W / 2, cy); ctx.scale(th / 30, th / 30); drawCuoreOscuro({ x: -9, y: -9 }, tm); ctx.restore(); }
   else if (a.t === 'zp' || a.t === 'mr') spr('fx', a.t === 'zp' ? 5 : 6, W / 2, cy + th * 0.54, th);
   else spr('ico', { sj: 0, sb: 1, bm: 2, im: 3, life: 4 }[a.t], W / 2, cy + th * 0.54, th);
   center(nome, cy + 84, 32, col);
