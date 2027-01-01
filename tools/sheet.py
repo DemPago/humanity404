@@ -500,8 +500,19 @@ def run_papero():
     Image.fromarray(im).save(os.path.join(ROOT, 'sprite-progetti', 'papero_pulito.png'))
     return [run('papero', 'papero_pulito.png', 4, 3, 0.30, 'c'), run('pulcino', 'pulcini.jpeg', 4, 3, 0.20, 'c')]
 
+def blu_acciaio(nome):
+    """L'armatura dei corazzati: il grigio del disegno diventa blu acciaio (occhi e spie, che sono colorati, restano)."""
+    p = os.path.join(ROOT, 'assets', 'ch', nome + '.webp'); a = np.array(Image.open(p).convert('RGBA')).astype(float); rgb = a[..., :3]
+    grigio = (rgb.max(axis=2) - rgb.min(axis=2) < 45) & (rgb.mean(axis=2) > 55)
+    a[..., :3] = np.where(grigio[..., None], np.clip(rgb * [0.62, 0.86, 1.28], 0, 255), rgb)
+    Image.fromarray(a.astype(np.uint8), 'RGBA').save(p, quality=90, method=6)
+
+def run_corazzati():
+    """Versioni con l'armatura (4x3: intatta, crepata, pezzi che esplodono)."""
+    riga = run('walkerc', 'walker_corazzato.jpeg', 4, 3, 0.30, 'c'); blu_acciaio('walkerc'); return [riga]
+
 if __name__ == '__main__':
-    meta = [run(*s) for s in SHEETS] + [run_auto(*s) for s in AUTO] + run_bonus() + run_food() + run_cerbero() + run_bosses() + run_continua() + run_oscuri() + run_humanity() + run_segreto() + [run_rosse()] + run_pezzi() + run_rampe() + run_trampolini() + run_trappole() + run_soldati() + run_armi() + run_nuovi() + run_aida() + run_biblioteca() + run_papero()
+    meta = [run(*s) for s in SHEETS] + [run_auto(*s) for s in AUTO] + run_bonus() + run_food() + run_cerbero() + run_bosses() + run_continua() + run_oscuri() + run_humanity() + run_segreto() + [run_rosse()] + run_pezzi() + run_rampe() + run_trampolini() + run_trappole() + run_soldati() + run_armi() + run_nuovi() + run_aida() + run_biblioteca() + run_papero() + run_corazzati()
     for i in range(1, 6):  # sfondi: 1280x720 webp
         Image.open(os.path.join(ROOT, 'sprite-progetti', 'bg%d.jpeg' % i)).convert('RGB').resize((1280, 720), Image.LANCZOS).save(os.path.join(ROOT, 'assets', 'bg', 'z%d.webp' % i), quality=82, method=6)
     open(os.path.join(ROOT, 'src', 'sprites.js'), 'w').write("// generato da tools/sheet.py\nwindow.SP = {\n" + "\n".join(meta) + "\n};\n")

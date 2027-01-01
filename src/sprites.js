@@ -132,4 +132,5 @@ window.SP = {
   blk6: { f: 'ch/blk6.webp', tw: 76, th: 76 },
   papero: { f: 'ch/papero.webp', cols: 4, cw: 218, ch: 148, base: 142, refH: 128 },
   pulcino: { f: 'ch/pulcino.webp', cols: 4, cw: 152, ch: 92, base: 86, refH: 78 },
+  walkerc: { f: 'ch/walkerc.webp', cols: 4, cw: 204, ch: 155, base: 149, refH: 140 },
 };

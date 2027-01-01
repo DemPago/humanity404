@@ -31,12 +31,16 @@ function annunciaVoce(testo) {
 // Corazzati: la corazza assorbe tre colpi di raggio, oppure una bomba o una passata di disco. Poi e' un nemico normale.
 // Anche la sfera lanciata si infrange sulla corazza: la rompe, ma il nemico resta in piedi.
 const CORAZZA = 3;
-function scorazza(e) { e.corazza = 0; e.flash = 0.2; burst(e.x + e.w / 2, e.y + e.h / 2, 46); pop(e.x + e.w / 2, e.y + e.h / 2, '#ffd23a'); beep(220, 0.2, 'square', 0.06); }
+// Chi ha il disegno con l'armatura: il foglio e' 4x3 (intatta, crepata, pezzi). Gli altri non vengono corazzati.
+const ARMATURE = { w: 'walkerc' };
+function scorazza(e) {
+  const a = !LV[lvl].zombie && ARMATURE[e.t]; if (a) fx.push({ k: 'pezzi', key: a, x: e.x + e.w / 2, y: e.y + e.h + 1, th: sprDef(e).th, vx: 0, vy: 0, life: 0.6, l0: 0.6, still: true });
+  e.corazza = 0; e.flash = 0.2; burst(e.x + e.w / 2, e.y + e.h / 2, 46); pop(e.x + e.w / 2, e.y + e.h / 2, '#ffd23a'); beep(220, 0.2, 'square', 0.06); }
 // uno per quadro dal terzo in poi, due dal terzo mondo
 function corazzati(n) {
   enemies.forEach((e) => { if (NUOVI[e.t] && NUOVI[e.t].speciale && !NUOVI[e.t].piccolo) e.corazza = CORAZZA; });   // i classici sono tutti corazzati
-  if (n < 2 || LV[n].boss || LV[n].mini || LV[n].bonus || LV[n].segreto) return;
-  const adatti = enemies.filter((e) => !['d', 'y', 'v', 'p', 'mt', 'rb', 'cd'].includes(e.t) && !e.corazza);
+  if (n < 2 || LV[n].boss || LV[n].mini || LV[n].bonus || LV[n].segreto || LV[n].zombie) return;
+  const adatti = enemies.filter((e) => ARMATURE[e.t] && !e.corazza);
   for (let i = 0; i < (zoneOf(n) >= 2 ? 2 : 1) && adatti.length; i++) adatti.splice((n * 7 + i) % adatti.length, 1)[0].corazza = CORAZZA;
 }
 function shotHit(e, s) {
