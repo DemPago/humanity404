@@ -54,7 +54,7 @@ function rainStep(dt) {
   const R = LV[lvl].rain;
   if (cp < CPS.length && players.some((p) => !p.out && p.ground && p.y + p.h <= CPS[cp] * T + 1)) { cp++; rainT = 1; text(W / 2 - 60, camY + 100, 'CHECKPOINT!', '#7cf'); beep(880, 0.25, 'triangle', 0.06); }
   rainT -= dt; if (rainT > 0 || rainN >= Math.min(R.total, (cp + 1) * R.wave)) return;
-  for (let i = 0; i < R.wave; i++) { const pool = Object.values(ZT[zoneOf(lvl)]).flat(), t = pool[Math.floor(Math.random() * pool.length)], row = Math.max(1, Math.floor(camY / T)), e = mkEnemy(t, row, 2 + Math.floor(Math.random() * 21)); enemies.push(e); rainN++; }
+  for (let i = 0; i < R.wave; i++) { const pool = Object.values(ZT[zoneOf(lvl)]).flat().concat(zoneOf(lvl) === 5 ? Object.keys(CLASSICI) : []), t = pool[Math.floor(Math.random() * pool.length)], row = Math.max(1, Math.floor(camY / T)), e = mkEnemy(t, row, 2 + Math.floor(Math.random() * 21)); enemies.push(e); rainN++; }
   text(W / 2 - 60, camY + 70, 'ONDATA ' + rainN / R.wave + '/' + R.total / R.wave + '!', '#ff8a5a'); beep(200, 0.3, 'sawtooth', 0.05);
 }
 function updCam(dt) { const al = players.filter((p) => !p.out); if (!al.length) return; const my = al.reduce((a, p) => a + p.y, 0) / al.length, tgt = Math.max(0, Math.min(nr * T - H, my - H * 0.55)); camY += (tgt - camY) * Math.min(1, dt * 5); }

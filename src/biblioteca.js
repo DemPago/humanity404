@@ -131,5 +131,15 @@ const PAGINE = [
   ['Tutti i classici', 'L’ultima pagina prima di A.I.D.A.', [['dr', 14, 4], ['sh', 14, 20], ['pn', 11, 12], ['lu', 8, 4], ['fk', 8, 20], ['dq', 2, 4]],
     { buchi: [[10, 14]], pedane: [molla(15, 2), molla(15, 21)] }],
 ];
+// Rinforzi: nel mondo 6 i classici devono farsi vedere. Ognuno si mette su una piattaforma libera, lontano dalla partenza.
+const RINFORZI = [['dr'], ['dr'], ['sh', 'dr'], ['fk', 'pn'], [], ['fk', 'pn'], ['lu'], [], ['fk']];
+RINFORZI.forEach((tipi, i) => {
+  const en = PAGINE[i][2], extra = PAGINE[i][3], piani = (extra.plat || PIANTE[i]).filter(([r]) => r <= 15);
+  for (const t of tipi) {
+    const posti = piani.flatMap(([r, a, b]) => [a + 2, Math.floor((a + b) / 2), b - 2].map((c) => [r - 1, c]));
+    const distanza = ([r, c]) => Math.min(99, ...en.map((q) => Math.abs(q[1] - r) * 3 + Math.abs(q[2] - c)));
+    const [r, c] = posti.sort((p, q) => distanza(q) - distanza(p))[0]; en.push([t, r, c]);
+  }
+});
 PAGINE.forEach(([name, hint, en, extra], i) => LV.push(Object.assign({ name, hint, plat: PIANTE[i], en, pedane: [] }, extra)));
 LV.push({ name: 'A.I.D.A. senza maschera', boss: true, final: true, hint: 'La battaglia vera: colpiscila quando è stordita!', plat: BOSS_P[4].filter(([r]) => r >= 9), en: [] });

@@ -176,3 +176,13 @@ LV.forEach((L, i) => {
 const PCOL = [{ name: 'ADAM', body: '#2f7bff', cape: '#1a3fa0' }, { name: 'SALOMON', body: '#3ccf7a', cape: '#1c7a45' }];
 // qualche soldato anche fuori dal posto di blocco: prende il posto di un robot, nello stesso punto
 [[22, 'w', 'u'], [28, 'w', 'i'], [33, 'w', 'l'], [41, 'x', 'b'], [48, 'w', 'u']].forEach(([n, via, t]) => { const e = LV[n].en.find((q) => q[0] === via); e[0] = t; });
+// Meno robot base e astronauti, piu' i tipi che si vedevano poco: [mondo, chi lascia il posto, a chi, quanti quadri].
+// Un cambio per quadro, partendo dagli ultimi; il primo quadro e quelli speciali restano come sono.
+[[0, 'w', 'j', 2], [0, 'w', 'a', 2], [0, 'w', 'd', 2], [1, 'w', 'n', 3], [3, 'h', 'g', 3], [3, 'h', 'y', 3], [3, 'h', 'l', 1], [4, 'w', 'v', 3], [4, 'w', 'b', 2]].reduce((usati, [z, via, tipo, quanti]) => {
+  for (let n = z * 10 + 9; n > Math.max(0, z * 10 - 1) && quanti > 0; n--) {
+    const v = LV[n]; if (v.mini || v.boss || v.rain || v.zombie || v.soldati || v.segreto || usati.has(n + tipo)) continue;
+    const e = [...v.en].reverse().find((q) => q[0] === via && !(q[1] >= 16 && q[2] < 6)); if (!e) continue;
+    e[0] = tipo; usati.add(n + tipo); quanti--;
+  }
+  return usati;
+}, new Set());

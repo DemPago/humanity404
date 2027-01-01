@@ -35,3 +35,7 @@ for (let i = 0; i < FUGA.length; i++) { draw(i); hit.Escape = true; update(1 / 6
 assert.equal(state, 'play'); assert.equal(lvl, 50);
 startLevel(59); b = enemies[0]; assert.equal(bossSheet(b), 'aid3'); for (let f = 0; f < 1200; f++) { players[0].imT = 99; update(1 / 60); draw(f / 60); }`);
 console.log('test biblioteca ok');
+
+// il mondo 6 e' pieno quanto serve, e anche la torre chiama i classici
+load().run(`const pieni = [50, 51, 52, 53, 55, 56, 58].map((n) => LV[n].en.length); assert(pieni.every((q) => q >= 6 && q <= 7), 'nemici nel mondo 6: ' + pieni);
+newGame(1, 57); const visti = new Set(); for (let i = 0; i < 400 && visti.size < 2; i++) { rainT = 0; rainN = 0; enemies = []; rainStep(0.1); enemies.forEach((e) => { if (CLASSICI[e.t]) visti.add(e.t); }); } assert(visti.size >= 2, 'la torre non chiama i classici');`);
