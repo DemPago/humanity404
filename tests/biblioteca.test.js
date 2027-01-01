@@ -9,9 +9,10 @@ for (let n = 50; n < 59; n++) {
     const r = Math.round((e.y + e.h) / T); assert(grid[r] && grid[r][Math.floor((e.x + e.w / 2) / T)] !== '.' || e.t === 'v' || e.t === 'd', 'nemico nel vuoto nel ' + lab(n) + ': ' + e.t);
     if (NUOVI[e.t]) { assert(NUOVI[e.t].speciale && e.corazza === CORAZZA, 'speciale senza corazza'); visti.add(e.t); }
   }
-  assert.equal(pedane.length, 0); for (let f = 0; f < 900; f++) { players.forEach((p) => { p.imT = 99; }); update(1 / 60); draw(f / 60); for (const o of enemies) assert(Number.isFinite(o.x + o.y), lab(n)); }
+  assert(pedane.length, 'nessun pezzo speciale nel ' + lab(n)); for (const q of pedane) { for (let c = q.a; c <= q.b; c++) assert(grid[q.r][c] === '=', 'pezzo senza piano nel ' + lab(n) + ': ' + [q.tipo, q.r, c]); assert(IMG[(q.tipo === 'friabile' ? 'trap' : q.tipo) + '6']); } for (let f = 0; f < 900; f++) { players.forEach((p) => { p.imT = 99; }); update(1 / 60); draw(f / 60); for (const o of enemies) assert(Number.isFinite(o.x + o.y), lab(n)); }
 }
 assert.equal(visti.size, 6, 'mancano personaggi: ' + [...visti]);
+const q6 = LV.slice(50, 59); assert(q6.filter((v) => v.buchi).length >= 3); assert(q6.filter((v) => v.rampe).length >= 3); assert(q6.filter((v) => v.pedane.some((q) => q.tipo === 'molla')).length >= 5); q6.forEach((v) => assert.equal(new Set(v.pedane.map((q) => q.tipo)).size, 1, 'un solo tipo di pezzo per quadro'));
 for (const t of Object.keys(CLASSICI)) {
   newGame(1, 50); const p = players[0]; const e = mkEnemy(t, 17, 13); e.cd = 0; enemies = [e]; bolts = []; let colpito = false, attacchi = new Set(), spinta = 0;
   for (let f = 0; f < 60 * 12; f++) { p.x = (t === 'lu' ? 11 : 10) * T; p.y = 18 * T - p.h; p.inv = 0; p.imT = 0; if (p.hp < 3) p.hp = 6; const h = p.hp; update(1 / 60); draw(f / 60); if (e.act) attacchi.add(e.act); if (p.hp < h) colpito = true; }

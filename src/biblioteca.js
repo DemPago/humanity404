@@ -34,7 +34,13 @@ function updClassico(e, dt, near) {
   else { e.vx = e.dir * S.v; if (e.cd <= 0 && allaPari(e, near, S.vista)) { verso(e, near); e.act = 'wind'; e.actT = S.mira; } }
 }
 
+// Scale, molle, nastri e piani che crollano: nel mondo 6 si usano i disegni color ruggine della fabbrica.
+for (const k of ['molla', 'nastro', 'trap', 'scala', 'scivolo']) for (const f of k === 'scala' || k === 'scivolo' ? ['', 'f'] : ['']) { SP[k + '6' + f] = SP[k + '2' + f]; IMG[k + '6' + f] = IMG[k + '2' + f]; }
+
 // ---------- i dieci quadri ----------
+// un quadro con scale e scivoli riprende una delle forme dei mondi precedenti
+const conRampe = (F, altro) => Object.assign({ plat: F.plat, rampe: F.rampe.map(([t, xt, yt, xb, yb]) => ({ tipo: t === 's' ? 'scala' : 'scivolo', xt: xt * T, yt: yt * T, xb: xb * T, yb: yb * T })) }, altro);
+const friabile = (r, a, b) => ({ tipo: 'friabile', r, a, b, t: null, via: 0 });
 const PIANTE = [
   [[15, 1, 8], [15, 16, 23], [12, 6, 18], [9, 1, 8], [9, 16, 23], [6, 6, 18], [3, 1, 6], [3, 18, 23]],
   [[15, 9, 15], [12, 2, 8], [12, 16, 22], [9, 7, 17], [6, 1, 7], [6, 17, 23], [3, 8, 16]],
@@ -48,15 +54,24 @@ const PIANTE = [
 ];
 // [nome, consiglio, nemici, extra]
 const PAGINE = [
-  ['Il Conte a dieta', 'Dracula è diventato vegano: attento ai pomodori!', [['dr', 11, 10], ['w', 14, 4], ['x', 14, 20], ['dr', 5, 12], ['w', 17, 14]]],
-  ['Elementare, o quasi', 'Sherlock ti punta con la lente: salta il raggio!', [['sh', 11, 5], ['q', 8, 12], ['x', 5, 3], ['sh', 5, 20], ['w', 17, 6]]],
-  ['La bugia lunga', 'Il naso di Pinocchio arriva più lontano di quanto pensi.', [['pn', 11, 12], ['a', 14, 20], ['pn', 8, 4], ['v', 8, 19], ['x', 2, 5]]],
-  ['Fiato corto', 'Il Lupo soffia: non farti spingere giù!', [['lu', 14, 5], ['lu', 8, 12], ['q', 5, 4], ['x', 5, 19], ['d', 2, 12]], { buchi: [[11, 13]] }],
-  ['Batteria al 3%', 'Frankenstein dà la scossa: stagli alle spalle.', [['fk', 14, 4], ['fk', 5, 12], ['w', 8, 3], ['a', 8, 20], ['x', 17, 12]]],
-  ['Contro i ventilatori', 'Don Chisciotte carica a testa bassa: sali di un piano!', [['dq', 14, 12], ['q', 11, 3], ['x', 11, 20], ['dq', 8, 10], ['v', 2, 12]], { varchi: [[7, 8], [16, 17]] }],
-  ['Capitoli mescolati', 'Le storie si confondono: occhio a tutti.', [['dr', 11, 7], ['sh', 11, 17], ['pn', 5, 7], ['x', 14, 3], ['q', 14, 20], ['w', 2, 4]]],
-  ['L’indice strappato', 'Quattro varchi: quelli dello stesso colore sono collegati!', [['lu', 14, 12], ['fk', 8, 12], ['dq', 2, 12], ['x', 11, 3], ['v', 5, 21]], { varchi: [[4, 5], [13, 14]], portali: [[1, 4], [2, 3]] }],
-  ['Tutti i classici', 'L’ultima pagina prima di A.I.D.A.', [['dr', 14, 4], ['sh', 14, 20], ['pn', 11, 12], ['lu', 8, 4], ['fk', 8, 20], ['dq', 2, 4]], { buchi: [[10, 14]] }],
+  ['Il Conte a dieta', 'Dracula è diventato vegano: attento ai pomodori!', [['dr', 11, 10], ['w', 14, 4], ['x', 14, 20], ['dr', 5, 12], ['w', 17, 14]],
+    { pedane: [molla(15, 2), molla(15, 21)] }],
+  ['Elementare, o quasi', 'Sherlock ti punta con la lente: salta il raggio!', [['sh', 11, 3], ['q', 8, 12], ['x', 5, 3], ['sh', 5, 21], ['w', 17, 12]],
+    conRampe(SCALE_AL_CENTRO, { pedane: [nastro(9, 9, 15, 1)] })],
+  ['La bugia lunga', 'Il naso di Pinocchio arriva lontano. Chi cade nei buchi rientra dall’alto!', [['pn', 11, 12], ['a', 14, 20], ['pn', 8, 4], ['v', 8, 19], ['x', 2, 5]],
+    { buchi: [[7, 9], [15, 17]], pedane: [molla(15, 3), molla(15, 20)] }],
+  ['Fiato corto', 'Il Lupo soffia: non farti spingere giù!', [['lu', 14, 5], ['lu', 8, 12], ['q', 5, 4], ['x', 5, 19], ['d', 2, 12]],
+    { buchi: [[11, 13]], pedane: [friabile(9, 8, 16)] }],
+  ['Batteria al 3%', 'Frankenstein dà la scossa: stagli alle spalle.', [['fk', 14, 14], ['fk', 5, 12], ['w', 8, 10], ['a', 8, 14], ['x', 17, 12]],
+    conRampe(SCALE_AI_LATI, { pedane: [molla(15, 11)] })],
+  ['Contro i ventilatori', 'Don Chisciotte carica a testa bassa: sali di un piano!', [['dq', 14, 12], ['q', 11, 3], ['x', 11, 20], ['dq', 8, 10], ['v', 2, 12]],
+    { varchi: [[7, 8], [16, 17]], pedane: [nastro(15, 6, 18, 1), nastro(9, 6, 18, -1)] }],
+  ['Capitoli mescolati', 'Scale e scivoli si confondono: occhio a tutti.', [['dr', 11, 2], ['sh', 11, 22], ['pn', 5, 2], ['x', 14, 12], ['q', 8, 14], ['w', 2, 12]],
+    conRampe(DUE_ANGOLI, { pedane: [friabile(6, 9, 15)] })],
+  ['L’indice strappato', 'Quattro varchi: quelli dello stesso colore sono collegati!', [['lu', 14, 12], ['fk', 8, 12], ['dq', 2, 12], ['x', 11, 3], ['v', 5, 21]],
+    { varchi: [[4, 5], [13, 14]], portali: [[1, 4], [2, 3]], pedane: [molla(15, 6), molla(15, 17)] }],
+  ['Tutti i classici', 'L’ultima pagina prima di A.I.D.A.', [['dr', 14, 4], ['sh', 14, 20], ['pn', 11, 12], ['lu', 8, 4], ['fk', 8, 20], ['dq', 2, 4]],
+    { buchi: [[10, 14]], pedane: [molla(15, 2), molla(15, 21)] }],
 ];
 PAGINE.forEach(([name, hint, en, extra], i) => LV.push(Object.assign({ name, hint, plat: PIANTE[i], en, pedane: [] }, extra)));
 LV.push({ name: 'A.I.D.A. senza maschera', boss: true, final: true, hint: 'La battaglia vera: colpiscila quando è stordita!', plat: BOSS_P[4].filter(([r]) => r >= 9), en: [] });
