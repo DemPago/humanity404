@@ -52,3 +52,7 @@ Quattro vignette all'inizio (INVIO avanti, ESC salta). Al 5-10 Humanity è liber
 
 ## La sfera infuocata
 La sfera lanciata si scalda con la strada che fa e con i nemici che travolge. **Calda** corre di piu'; **infuocata** sfonda le corazze, picchia doppio sui boss e raddoppia i punti, ma dopo tre secondi si consuma.
+
+## Per chi tocca il codice
+- La versione sta solo in `index.html` (`VERSIONE`): aumentala a ogni pubblicazione.
+- Impaginazione con Prettier: `npx prettier@3 --write "src/*.js"` (le tabelle dei quadri restano scritte a mano).
