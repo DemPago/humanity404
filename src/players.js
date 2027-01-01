@@ -69,7 +69,7 @@ function stordisci(e, p, danno, verso) {
   if (e.dead || e.st === 'held') return false;
   if (e.vicino) { colpisciVicino(e, 1, p); return false; }
   if (e.t === 'boss' || e.t === 'c') { e.hp -= danno; e.flash = 0.2; if (e.hp <= 0) (e.t === 'boss' ? bossDown : capoDown)(e, p); return false; }
-  if (e.st !== 'walk' || (e.t === 'a' && verso && verso * e.dir < 0)) return false;
+  if (e.st !== 'walk' || (e.t === 'a' && !e.senza && !(e.corazza > 0) && verso && verso * e.dir < 0)) return false;
   if (e.corazza > 0) { scorazza(e); return false; }
   if (e.stordito > 0 || p.oneT > 0 || p.dark) { killBot(e, { owner: p, chain: 0, vx: (verso || 0) * 200 }); return true; }
   e.stordito = STORDITO; e.flash = 0.12; e.act = null; e.vx = 0; e.ch = 0; beep(600, 0.12, 'triangle', 0.05); return false;

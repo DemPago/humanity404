@@ -135,4 +135,6 @@ window.SP = {
   walkerc: { f: 'ch/walkerc.webp', cols: 4, cw: 204, ch: 155, base: 149, refH: 140 },
   soldc: { f: 'ch/soldc.webp', cols: 4, cw: 214, ch: 154, base: 148, refH: 142 },
   bazc: { f: 'ch/bazc.webp', cols: 4, cw: 212, ch: 160, base: 154, refH: 147 },
+  scudoc: { f: 'ch/scudoc.webp', cols: 4, cw: 168, ch: 149, base: 143, refH: 137 },
+  scudono: { f: 'ch/scudono.webp', cols: 4, cw: 266, ch: 187, base: 181, refH: 165 },
 };

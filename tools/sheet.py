@@ -525,7 +525,10 @@ def run_corazzati():
     sold = run('soldc', 'soldato_corazzato.jpeg', 4, 3, 0.30, 'c'); blu_acciaio('soldc', True)
     bianchi_chiusi('soldc')
     baz = run('bazc', 'bazooka_corazzato.jpeg', 4, 3, 0.30, 'c'); blu_acciaio('bazc', True); bianchi_chiusi('bazc')
-    return [riga, sold, baz]
+    scudo = run('scudoc', 'scudo_corazzato.jpeg', 4, 3, 0.30, 'c')   # gia' blu di suo
+    senza = run('scudono', 'scudo_senza.jpeg', 4, 1, 0.30, 'c')
+    bianchi_chiusi('scudoc'); bianchi_chiusi('scudono')
+    return [riga, sold, baz, scudo, senza]
 
 if __name__ == '__main__':
     meta = [run(*s) for s in SHEETS] + [run_auto(*s) for s in AUTO] + run_bonus() + run_food() + run_cerbero() + run_bosses() + run_continua() + run_oscuri() + run_humanity() + run_segreto() + [run_rosse()] + run_pezzi() + run_rampe() + run_trampolini() + run_trappole() + run_soldati() + run_armi() + run_nuovi() + run_aida() + run_biblioteca() + run_papero() + run_corazzati()

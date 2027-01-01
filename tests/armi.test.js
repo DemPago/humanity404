@@ -38,7 +38,7 @@ for (let i = 0; i < 3; i++) shotHit(c, { o: q, vx: 1, x: 0, y: 0 }); assert.equa
 const d = mkEnemy('w', 17, 8); d.corazza = CORAZZA; stordisci(d, q, 6); assert(d.corazza === 0 && !(d.stordito > 0)); stordisci(d, q, 6); assert(d.stordito > 0);
 { const a = mkEnemy('w', 17, 8), s = mkEnemy('w', 17, 8); a.corazza = CORAZZA; s.st = 'roll'; s.vx = 200; s.owner = q; s.rollT = 3; enemies = [s, a]; updEnemy(s, 1 / 60); assert(!a.dead && a.corazza === 0 && s.dead, 'la sfera deve rompere solo la corazza');
   const s2 = mkEnemy('w', 17, 8); s2.st = 'roll'; s2.vx = 200; s2.owner = q; s2.rollT = 3; enemies = [s2, a]; updEnemy(s2, 1 / 60); assert(a.dead, 'senza corazza la sfera lo butta giu'); }
-for (const [n, k] of [[0, 0], [1, 0], [2, 1], [4, 0], [9, 0], [22, 2]]) { startLevel(n); assert.equal(enemies.filter((e) => e.corazza > 0 && e.t !== 'mt').length, k, 'corazzati nel quadro ' + lab(n)); }
+for (const [n, k] of [[0, 0], [1, 0], [2, 1], [4, 0], [9, 0], [22, 2]]) { startLevel(n); assert.equal(enemies.filter((e) => e.corazza > 0 && e.t !== 'mt' && e.t !== 'a').length, k, 'corazzati nel quadro ' + lab(n)); }
 // il raggio resta quello di prima
 p = prova(0, 0, [['w', 9]]); spara(p); assert(shots.length === 1 && !shots[0].disco && !bombsL.length);
 p.armaT = 5; p.shotCd = 0; shots = []; spara(p); assert.equal(shots.length, 2);

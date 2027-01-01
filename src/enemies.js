@@ -34,12 +34,14 @@ const CORAZZA = 3;
 // Chi ha il disegno con l'armatura: il foglio e' 4x3 (intatta, crepata, pezzi). Gli altri non vengono corazzati.
 // 'passi' e' quanti fotogrammi ha la camminata; i soldati hanno poi la mira e lo sparo.
 const ARMATURE = { w: { k: 'walkerc', passi: 4 }, u: { k: 'soldc', passi: 2, mira: 2, spara: 3 },
-  b: { k: 'bazc', passi: 1, mira: 2, spara: 3 } };
+  b: { k: 'bazc', passi: 1, mira: 2, spara: 3 },
+  a: { k: 'scudoc', passi: 1, spara: 1 } };   // il robot con lo scudo: rotto quello, resta indifeso
 function scorazza(e) {
   const a = !LV[lvl].zombie && ARMATURE[e.t]; if (a) fx.push({ k: 'pezzi', key: a.k, x: e.x + e.w / 2, y: e.y + e.h + 1, th: sprDef(e).th, vx: 0, vy: 0, life: 0.6, l0: 0.6, still: true });
-  e.corazza = 0; e.flash = 0.2; burst(e.x + e.w / 2, e.y + e.h / 2, 46); pop(e.x + e.w / 2, e.y + e.h / 2, '#ffd23a'); beep(220, 0.2, 'square', 0.06); }
+  e.corazza = 0; if (e.t === 'a' && !LV[lvl].zombie) e.senza = true; e.flash = 0.2; burst(e.x + e.w / 2, e.y + e.h / 2, 46); pop(e.x + e.w / 2, e.y + e.h / 2, '#ffd23a'); beep(220, 0.2, 'square', 0.06); }
 // uno per quadro dal terzo in poi, due dal terzo mondo
 function corazzati(n) {
+  if (!LV[n].zombie) enemies.forEach((e) => { if (e.t === 'a') e.corazza = CORAZZA; });   // ogni scudo si puo' rompere
   enemies.forEach((e) => { if (NUOVI[e.t] && NUOVI[e.t].speciale && !NUOVI[e.t].piccolo) e.corazza = CORAZZA; });   // i classici sono tutti corazzati
   if (n < 2 || LV[n].boss || LV[n].mini || LV[n].bonus || LV[n].segreto || LV[n].zombie) return;
   const adatti = enemies.filter((e) => ARMATURE[e.t] && !e.corazza);
@@ -51,7 +53,7 @@ function shotHit(e, s) {
   if (s.lance) { if (e.st !== 'held') killBot(e, { owner: s.o, chain: 0, vx: s.vx }); return; }   // la lancia di Humanity: un colpo solo
   if (e.t === 'boss') { e.hp--; e.flash = 0.1; if (e.hp <= 0) bossDown(e, s.o); return; }
   if (e.t === 'c') { e.hp -= s.big ? 2 : 1; e.flash = 0.1; if (e.hp <= 0) capoDown(e, s.o); return; }
-  if (e.t === 'a' && e.st === 'walk' && s.vx * e.dir < 0) { pop(s.x, s.y, '#9cf'); beep(900, 0.05, 'square', 0.03); return; }
+  if (e.t === 'a' && !e.senza && e.st === 'walk' && s.vx * e.dir < 0) { pop(s.x, s.y, '#9cf'); beep(900, 0.05, 'square', 0.03); return; }
   if (e.st !== 'walk') return; e.chi = s.o; e.ch++; e.chT = 3; e.flash = 0.12; beep(500 + e.ch * 120, 0.08, 'triangle', 0.05);
   if (s.o.oneT > 0 || s.dark || e.ch >= (e.t === 't' ? 4 : 3) - (s.o.sbT > 0 ? 1 : 0)) {
     e.st = 'ball'; e.ballT = 7; e.vx = 0; e.owner = s.o; e.oscura = !!s.dark;
@@ -333,6 +335,7 @@ const ET = {
 const ZD = { w: { k: 'zwalk', th: 44, walk: [0, 1, 2, 3, 4], hit: 5, ko: 6 }, j: { k: 'zjump', th: 37, idle: 0, air: 1, hit: 3, ko: 4 }, s: { k: 'zspit', th: 46, idle: 0, atk: 1, hit: 3, ko: 4 } };
 const KERN = { g0: 'w', g1: 'j', g2: 'w', g3: 'w', g4: 'j', g5: 'j', g6: 'w', g7: 'w', g8: 'j', g9: 'w', t: 's', h: 's', q: 's', y: 'd', v: 'd' };
 function sprDef(e) {
+  if (e.senza) return { k: 'scudono', th: 38, idle: 0, atk: 1, hit: 2, ko: 3 };
   if (LV[lvl].zombie && ZD[e.t]) { const d = Object.assign({}, ZD[e.t]), z = zoneOf(lvl); if (e.t === 'w') { if (z === 2) d.k = e.t0 > 4.5 ? 'zvig' : 'zimp'; if (z === 3) d.k = 'zast'; } return d; }
   return ET[e.t];
 }
