@@ -34,7 +34,7 @@ const CORAZZA = 3;
 function scorazza(e) { e.corazza = 0; e.flash = 0.2; burst(e.x + e.w / 2, e.y + e.h / 2, 46); pop(e.x + e.w / 2, e.y + e.h / 2, '#ffd23a'); beep(220, 0.2, 'square', 0.06); }
 // uno per quadro dal terzo in poi, due dal terzo mondo
 function corazzati(n) {
-  enemies.forEach((e) => { if (NUOVI[e.t] && NUOVI[e.t].speciale) e.corazza = CORAZZA; });   // i classici sono tutti corazzati
+  enemies.forEach((e) => { if (NUOVI[e.t] && NUOVI[e.t].speciale && !NUOVI[e.t].piccolo) e.corazza = CORAZZA; });   // i classici sono tutti corazzati
   if (n < 2 || LV[n].boss || LV[n].mini || LV[n].bonus || LV[n].segreto) return;
   const adatti = enemies.filter((e) => !['d', 'y', 'v', 'p', 'mt', 'rb', 'cd'].includes(e.t) && !e.corazza);
   for (let i = 0; i < (zoneOf(n) >= 2 ? 2 : 1) && adatti.length; i++) adatti.splice((n * 7 + i) % adatti.length, 1)[0].corazza = CORAZZA;
@@ -52,12 +52,13 @@ function shotHit(e, s) {
     if (s.dark) fx.push({ k: 'boom', key: 'mano', base: 4, x: e.x + e.w / 2, y: e.y + e.h / 2, vy: 0, th: 62, life: 0.35, l0: 0.35 });   // la mano si chiude
   }
 }
-const MK = ['capo', 'm2', 'm3', 'm4', 'm5', 'm5'];
-function capoDown(e, o) { e.dead = true; enemies.forEach((x) => { if (x !== e && !x.dead) { x.dead = true; burst(x.x + 12, x.y + 14, 30); } }); fx.push({ k: 'spr', key: MK[zoneOf(lvl)], f: 7, x: e.x + e.w / 2, y: e.y + e.h, th: 112, vx: 0, vy: 0, rot: 0, vr: 0, face: false, life: 2.5, still: true, }); o.score += 2000; burst(e.x + 20, e.y + 30, 90); for (let i = 0; i < 5; i++) pop(e.x + rnd(0, e.w), e.y + rnd(0, e.h), '#ffd23a'); items.push({ t: 'life', x: e.x + 12, y: e.y + 20, w: 18, h: 18, vx: 0, vy: -250, life: 12 }); beep(100, 0.6, 'sawtooth', 0.07); }
+const MK = ['capo', 'm2', 'm3', 'm4', 'm5', 'papero'];
+function capoDown(e, o) { e.dead = true; enemies.forEach((x) => { if (x !== e && !x.dead) { x.dead = true; burst(x.x + 12, x.y + 14, 30); } }); fx.push({ k: 'spr', key: MK[zoneOf(lvl)], f: zoneOf(lvl) === 5 ? 11 : 7, x: e.x + e.w / 2, y: e.y + e.h, th: 112, vx: 0, vy: 0, rot: 0, vr: 0, face: false, life: 2.5, still: true, }); o.score += 2000; burst(e.x + 20, e.y + 30, 90); for (let i = 0; i < 5; i++) pop(e.x + rnd(0, e.w), e.y + rnd(0, e.h), '#ffd23a'); items.push({ t: 'life', x: e.x + 12, y: e.y + 20, w: 18, h: 18, vx: 0, vy: -250, life: 12 }); beep(100, 0.6, 'sawtooth', 0.07); }
 function bossDown(e, o) { e.dead = true; const a = bossArt(); fx.push({ k: 'spr', key: bossSheet(e, a.dead[0]), f: a.dead[1], x: e.x + e.w / 2, y: e.y + e.h, th: a.th, vx: 0, vy: 0, rot: 0, vr: 0, face: e.dir < 0, life: 99, still: true }); o.score += 5000; for (let i = 0; i < 6; i++) pop(e.x + rnd(0, e.w), e.y + rnd(0, e.h), '#ff9a3a'); beep(80, 0.8, 'sawtooth', 0.08); enemies.forEach((x) => { if (x !== e) x.dead = true; }); state = 'frag'; timer = 4.5; }
 // I boss lanciano i sottoposti: un attimo di preavviso (fermi e lampeggianti), poi i robot volano ad arco.
 // mini-boss: 1 alla volta, al massimo 2 in campo; boss: 2 alla volta, al massimo 4. Ritorna true mentre il boss si prepara.
 function lanciaStep(e, dt) {
+  if (e.t === 'c' && zoneOf(lvl) === 5) return false;   // il papero spara i suoi pulcini
   const mini = e.t === 'c', max = mini ? 2 : 4, sm = enemies.filter((o) => o !== e && !o.dead && o.t !== 'c' && o.t !== 'boss' && !o.vicino);
   if (e.lancio > 0) {
     if (e.act) { e.lancio = 0; return false; }   // stordito: niente lancio
@@ -149,6 +150,8 @@ const MINI_AI = [
     toward(e, near); const d = near ? Math.abs(near.x - e.x) : 250; e.vx = d < 200 ? -e.dir * 75 : d > 320 ? e.dir * 75 : 0; moveBody(e, dt);
     if (e.cd <= 0) { e.act = 'laser'; e.actT = 0.9; e.did = false; }
   },
+  // 6 Bibliotecario Starnazzo: sta in biblioteca.js.
+  (e, dt, near) => aiPapero(e, dt, near),
 ];
 function updCapo(e, dt, near) {
   if (e.act === 'stun') { e.actT -= dt; e.vx = 0; moveBody(e, dt); if (e.actT <= 0) { e.act = null; e.cd = 1; } return; }

@@ -41,6 +41,7 @@ function updDisco(e, dt, near) {
 // Cervello dei nemici di terra nuovi: decide velocita' e attacco, il movimento lo fa updEnemy.
 function updNuovo(e, dt, near) {
   if (e.act) e.actT -= dt;
+  if (e.t === 'pc') { updPulcino(e, dt, near); return; }
   if (NUOVI[e.t].speciale) { updClassico(e, dt, near); return; }
   const pronto = !e.act && e.cd <= 0;
   if (e.t === 'pz') {   // pinza: allunga le chele
@@ -74,6 +75,7 @@ function esplodi(e) {
 function quadroNuovo(e, tm) {
   const D = NUOVI[e.t], giro = Math.floor(tm * 8 + e.t0) % 4;
   if (e.flash > 0 || e.stordito > 0) return D.hit;
+  if (e.t === 'pc') return e.volo ? 4 + giro : giro;
   if (e.act === 'wind') return e.t === 'rb' ? 4 + Math.min(3, Math.floor((1 - e.actT) * 4)) : 4 + (e.actT < 0.25 ? 1 : 0);
   if (e.act === 'colpo') return 6 + (e.t === 'mt' ? (e.actT < 0.3 ? 1 : 0) : Math.floor(tm * 12) % 2);
   return e.vx || D.vola ? giro : D.idle;

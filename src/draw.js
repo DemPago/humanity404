@@ -99,6 +99,7 @@ function disegnaArma(key, f, x, y, lato, specchio) {
   ctx.save(); ctx.translate(x, y); ctx.scale(specchio ? -k : k, k); ctx.drawImage(im, (f % 4) * s.cw, Math.floor(f / 4) * s.ch, s.cw, s.ch, -s.cw / 2, -s.ch / 2, s.cw, s.ch); ctx.restore();
 }
 const BOLT = {
+  libro: (b, tm) => { ctx.rotate(Math.sin(tm * 9 + b.x) * 0.5); ctx.fillStyle = '#7a3b22'; ctx.fillRect(-13, -9, 26, 18); ctx.fillStyle = '#f3e6c4'; ctx.fillRect(-10, -6, 22, 4); ctx.fillStyle = '#e0b04a'; ctx.fillRect(-13, -9, 4, 18); },
   pomodoro: () => { disc(0, 0, 7, '#e8392b'); disc(-2, -2, 2, '#ff9a8a'); ctx.fillStyle = '#3f9b3a'; ctx.fillRect(-3, -9, 6, 3); },
   sole: () => { ctx.fillStyle = 'rgba(255,225,120,.45)'; ctx.fillRect(-26, -6, 40, 12); ctx.fillStyle = '#fff6c0'; ctx.fillRect(-14, -3, 26, 6); },
   vento: (b, tm) => { ctx.strokeStyle = 'rgba(220,240,255,.85)'; ctx.lineWidth = 2.5; for (const y of [-7, 0, 7]) { ctx.beginPath(); ctx.arc(Math.sin(tm * 12 + y) * 4, y, 9, -1, 1.4); ctx.stroke(); } },
@@ -192,6 +193,7 @@ function drawBot(e, tm) {
   let fr = 0;
   if (e.vicino) { drawVicino(e, tm, cx, fy, f); return; }
   if (e.t === 'boss') { drawBoss(e, tm, cx, fy, f); return; }
+  else if (e.t === 'c' && zoneOf(lvl) === 5) fr = quadroPapero(e, tm);
   else if (e.t === 'c') fr = e.flash > 0 ? 5 : e.act === 'stun' ? 6 : e.act === 'slam' || e.act === 'wind' || e.act === 'jump' ? 2 : e.act === 'laser' ? 4 : Math.floor(tm * 3 + e.t0) % 2;
   else if (NUOVI[e.t]) fr = quadroNuovo(e, tm);
   else if (e.flash > 0) fr = D.hit;

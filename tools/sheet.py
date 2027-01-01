@@ -490,8 +490,18 @@ def run_biblioteca():
         righe.append("  %s: { f: 'ch/%s.webp', tw: %d, th: %d }," % ((nome, nome) + misura))
     return righe
 
+def run_papero():
+    """Il mini-boss del 6-5 e i suoi pulcini (4x3). Il foglio del papero ha le righe della griglia: si cancellano prima."""
+    im = np.array(Image.open(os.path.join(ROOT, 'sprite-progetti', 'papero.jpeg')).convert('RGB')); H, W = im.shape[:2]
+    for i in range(5):
+        x = i * W // 4; im[:, max(0, x - 6):x + 6] = 255
+    for i in range(4):
+        y = i * H // 3; im[max(0, y - 6):y + 6, :] = 255
+    Image.fromarray(im).save(os.path.join(ROOT, 'sprite-progetti', 'papero_pulito.png'))
+    return [run('papero', 'papero_pulito.png', 4, 3, 0.30, 'c'), run('pulcino', 'pulcini.jpeg', 4, 3, 0.20, 'c')]
+
 if __name__ == '__main__':
-    meta = [run(*s) for s in SHEETS] + [run_auto(*s) for s in AUTO] + run_bonus() + run_food() + run_cerbero() + run_bosses() + run_continua() + run_oscuri() + run_humanity() + run_segreto() + [run_rosse()] + run_pezzi() + run_rampe() + run_trampolini() + run_trappole() + run_soldati() + run_armi() + run_nuovi() + run_aida() + run_biblioteca()
+    meta = [run(*s) for s in SHEETS] + [run_auto(*s) for s in AUTO] + run_bonus() + run_food() + run_cerbero() + run_bosses() + run_continua() + run_oscuri() + run_humanity() + run_segreto() + [run_rosse()] + run_pezzi() + run_rampe() + run_trampolini() + run_trappole() + run_soldati() + run_armi() + run_nuovi() + run_aida() + run_biblioteca() + run_papero()
     for i in range(1, 6):  # sfondi: 1280x720 webp
         Image.open(os.path.join(ROOT, 'sprite-progetti', 'bg%d.jpeg' % i)).convert('RGB').resize((1280, 720), Image.LANCZOS).save(os.path.join(ROOT, 'assets', 'bg', 'z%d.webp' % i), quality=82, method=6)
     open(os.path.join(ROOT, 'src', 'sprites.js'), 'w').write("// generato da tools/sheet.py\nwindow.SP = {\n" + "\n".join(meta) + "\n};\n")

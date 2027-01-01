@@ -4,9 +4,9 @@ const load = require('./harness');
 
 load().run(`newGame(1, 0); const p = players[0];
 const casi = LV.map((L, i) => (L.mini || L.boss ? i : -1)).filter((i) => i >= 0);
-assert(casi.length === 11);
+assert(casi.length === 12);
 for (const i of casi) {
-  startLevel(i); const boss = enemies.find((e) => e.t === 'c' || e.t === 'boss'), max = boss.t === 'c' ? 2 : 4;
+  startLevel(i); const boss = enemies.find((e) => e.t === 'c' || e.t === 'boss'), max = i === 54 ? PULCINI_MAX : boss.t === 'c' ? 2 : 4;   // il papero spara pulcini
   enemies = [boss]; let lanciati = 0;
   for (let f = 0; f < 60 * 25; f++) {
     p.imT = 9; boss.hp = boss.maxHp; const prima = enemies.length; update(1 / 60); draw(f / 60);

@@ -144,7 +144,7 @@ function musicTick() {
   const silent = muted || !musicOn || paused || state === 'over' || (state === 'play' && players.length && players.every((p) => p.out));
   MU.bus.gain.value = silent ? 0 : 0.55; if (silent) { MU.at = 0; return; }
   const capo = state !== 'title' && !bonus && (LV[lvl].boss || LV[lvl].mini);
-  const z = state === 'title' ? 0 : bonus ? 5 : LV[lvl].segreto ? 6 : zoneOf(lvl) === 5 ? SONGS.findIndex((q) => q.nome === (LV[lvl].boss ? 'aida' : 'biblioteca')) : capo ? SONGS.findIndex((q) => q.nome === 'boss') : zoneOf(lvl);
+  const z = state === 'title' ? 0 : bonus ? 5 : LV[lvl].segreto ? 6 : zoneOf(lvl) === 5 ? SONGS.findIndex((q) => q.nome === (LV[lvl].boss ? 'aida' : LV[lvl].mini ? 'boss' : 'biblioteca')) : capo ? SONGS.findIndex((q) => q.nome === 'boss') : zoneOf(lvl);
   const S = SONGS[z < 0 ? 0 : z];
   if (z !== MU.song) { MU.song = z; MU.step = 0; MU.at = 0; }
   if (MU.at < ac.currentTime) MU.at = ac.currentTime + 0.05;

@@ -12,7 +12,7 @@ for (let g = 0; g < 30; g++) for (let n = 0; n < LV.length; n++) {
 }
 assert.equal(visti.size, 6, 'non escono tutti: ' + [...visti]);
 for (const t of Object.keys(NUOVI).filter((k) => !NUOVI[k].speciale)) {
-  startLevel(0); const p = players[0]; p.imT = 0; p.x = 8 * T; p.y = 18 * T - p.h; const e = mkEnemy(t, 17, 13); e.cd = 0; enemies = [e]; bolts = []; fx = [];
+  startLevel(0); const p = players[0]; p.imT = 0; p.x = 8 * T; p.y = 18 * T - p.h; const e = mkEnemy(t, 17, 13); e.cd = 0; e.dir = -1; enemies = [e]; bolts = []; fx = [];
   const vita = () => p.hp + (p.cont || 0) * 0; let colpito = false, atti = new Set();
   for (let f = 0; f < 60 * 8; f++) { const h = p.hp; update(1 / 60); draw(f / 60); if (e.act) atti.add(e.act); if (p.hp < h || p.out) colpito = true; p.x = 8 * T; p.y = 18 * T - p.h; if (p.hp < 3) p.hp = 6; p.inv = 0; p.imT = 0; }
   assert(atti.has('wind'), t + ' non attacca'); assert(colpito, t + ' non colpisce');

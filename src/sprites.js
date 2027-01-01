@@ -130,4 +130,6 @@ window.SP = {
   chisciotte: { f: 'ch/chisciotte.webp', cols: 4, cw: 244, ch: 149, base: 143, refH: 138 },
   pl6: { f: 'ch/pl6.webp', tw: 190, th: 32 },
   blk6: { f: 'ch/blk6.webp', tw: 76, th: 76 },
+  papero: { f: 'ch/papero.webp', cols: 4, cw: 218, ch: 148, base: 142, refH: 128 },
+  pulcino: { f: 'ch/pulcino.webp', cols: 4, cw: 152, ch: 92, base: 86, refH: 78 },
 };
