@@ -46,10 +46,11 @@ function pedaneStep(dt) {
   for (const q of pedane) {
     if (q.tipo === 'molla') q.t = Math.max(0, q.t - dt);
     if (q.tipo !== 'friabile' || q.t == null) continue;
-    if (q.via) { q.via -= dt; if (q.via <= 0) { q.via = 0; q.t = null; for (let c = q.a; c <= q.b; c++) grid[q.r][c] = '='; } continue; }
+    if (q.via) { q.via -= dt; if (q.via <= 0) { q.via = 0; q.t = null; for (let c = q.a; c <= q.b; c++) grid[q.r][c] = '='; if (q.effimera) q.fine = true; } continue; }
     q.t -= dt;
     if (q.t <= 0) { q.via = 3.5; for (let c = q.a; c <= q.b; c++) { grid[q.r][c] = '.'; pop(c * T + T / 2, q.r * T + 6, '#c98a4a'); } beep(90, 0.3, 'sawtooth', 0.05); }
   }
+  if (pedane.some((q) => q.fine)) pedane = pedane.filter((q) => !q.fine);   // le pagine cancellate da A.I.D.A. tornano come prima
 }
 // ---------- disegno ----------
 // nastro del mondo: testata, tratto centrale che scorre, coda. Verso sinistra si specchia tutto.

@@ -199,7 +199,7 @@ function drawBot(e, tm) {
   else if (e.flash > 0) fr = D.hit;
   else if ((e.sf > 0 || e.dv > 0 || e.pull || e.act === 'flame' || e.act === 'alarm' || e.act === 'dash' || (e.t === 'p' && !e.hang && !e.ground)) && D.atk != null) fr = D.atk;
   else if (e.act === 'lancia') fr = D.lancia;
-  else if (D.wind != null && (e.act === 'wind' || e.act === 'mira' || e.act === 'blink' || (['n', 'k', 'h', 'q', 'v'].includes(e.t) && e.cd < 0.5 && e.cd > 0))) fr = D.wind;
+  else if (D.wind != null && (e.act === 'wind' || e.act === 'mira' || e.act === 'blink' || (['n', 'k'].includes(e.t) && e.cd < 0.5 && e.cd > 0) || inMira(e))) fr = D.wind;
   else if (D.air != null && !e.ground) fr = (e.t === 'j' && LV[lvl].zombie && e.vy > 0) ? 2 : D.air;
   else fr = D.walk && !(SOLDATI[e.t] && !e.vx) ? D.walk[Math.floor(tm * 8 + e.t0) % D.walk.length] : D.idle;
   const bob = e.t === 'd' || e.t === 'y' || e.t === 'v' ? Math.sin(tm * 6 + e.t0) * 2 : (e.t === 'p' || e.t === 'a') && Math.abs(e.vx) > 1 ? Math.abs(Math.sin(tm * 10 + e.t0)) * 1.5 : 0;
@@ -213,6 +213,9 @@ function drawBot(e, tm) {
     for (let i = 0; i < e.corazza; i++) { ctx.fillStyle = '#ffcd46'; ctx.fillRect(cx - 11 + i * 8, e.y - 13, 6, 6); }
   }
   if (e.t === 'p' && e.hang) spr(key, fr, cx, fy, th, f, Math.PI, th / 2); else spr(key, fr, cx, fy - bob, th, f);
+  if (inMira(e)) {   // sta per sparare: punto esclamativo che lampeggia
+    const y = e.y - (e.corazza > 0 ? 26 : 14); ctx.fillStyle = Math.floor(tm * 12) % 2 ? '#ff3b30' : '#ffd23a'; ctx.fillRect(cx - 3, y - 12, 6, 11); ctx.fillRect(cx - 3, y + 1, 6, 5);
+  }
   ctx.filter = 'none';
   if (e.ch > 0) { ctx.globalAlpha = 0.2 + e.ch * 0.15; spr(sfere(e.chi), 0, cx, e.y + e.h + 6, 40, 0, 0, 20); ctx.globalAlpha = 1; }
 }

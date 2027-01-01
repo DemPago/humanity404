@@ -137,6 +137,37 @@ function aida(e, dt, near) {
   else bEnd(e, rnd(1, 1.6));
 }
 
+// L'A.I.D.A. del 6-10 ha in piu' due mosse, una ogni tre attacchi, a turno.
+// Riscrive le pagine: la piattaforma sotto di te e un'altra si sgretolano (poi ricompaiono).
+function cancella(near) {
+  const piano = LV[lvl].plat, piedi = Math.round((near.y + near.h) / T), col = Math.floor((near.x + near.w / 2) / T);
+  const dista = ([r, a, b]) => Math.abs(r - piedi) * 10 + Math.max(0, a - col, col - b);
+  const libere = piano.filter(([r, a]) => !pedane.some((q) => q.r === r && q.a === a)).sort((p, q) => dista(p) - dista(q));
+  const altre = libere.slice(1), scelte = libere.slice(0, 1).concat(altre.length ? [altre[Math.floor(Math.random() * altre.length)]] : []);
+  for (const [r, a, b] of scelte) pedane.push({ tipo: 'friabile', r, a, b, t: 0.9, via: 0, effimera: true });
+  text(near.x - 30, near.y - 20, 'RISCRIVO!', '#c58bff'); shake = 0.4; beep(90, 0.7, 'sawtooth', 0.07);
+}
+// Richiama due classici dalle sue pagine (mai piu' di due insieme).
+const EVOCATI = ['dr', 'sh', 'pn', 'lu'];
+function evoca(e) {
+  const liberi = 2 - enemies.filter((o) => !o.dead && EVOCATI.includes(o.t)).length;
+  // in campo restano al massimo quattro aiutanti: se e' pieno, i robot lasciano il posto ai classici
+  const robot = enemies.filter((o) => o !== e && !o.dead && o.st === 'walk' && !EVOCATI.includes(o.t)), troppi = enemies.filter((o) => o !== e && !o.dead).length + liberi - 4;
+  robot.slice(0, Math.max(0, troppi)).forEach((o) => { o.dead = true; burst(o.x + o.w / 2, o.y + o.h / 2, 40); });
+  const posto = 4 - enemies.filter((o) => o !== e && !o.dead).length;
+  for (let i = 0; i < Math.min(liberi, posto); i++) {
+    const m = mkEnemy(EVOCATI[Math.floor(Math.random() * EVOCATI.length)], 2, i ? 19 : 5); m.volo = true; enemies.push(m); burst(m.x + m.w / 2, m.y + m.h / 2, 50);
+  }
+  text(e.x, e.y - 10, 'TORNATE, PERSONAGGI MIEI!', '#c58bff'); beep(420, 0.6, 'triangle', 0.06);
+}
+function aidaFinale(e, dt, near) {
+  if (e.act === 'charge' && e.actT <= dt && e.mossa % 3 === 0 && near) {
+    e.spec = (e.spec || 0) + 1; bAct(e, 'attack', 0.7);
+    if (e.spec % 2) cancella(near); else evoca(e);
+    return;
+  }
+  aida(e, dt, near);
+}
 // Un boss per zona. w/h: rettangolo di gioco; th: altezza a schermo del primo fotogramma.
 // Le pose sono [foglio, fotogramma]; walk e' l'animazione mentre si muove.
 const giro = (n) => Array.from({ length: n }, (_, i) => [1, i]);
@@ -154,7 +185,7 @@ const BOSSES = [
     acts: { stun: [0, 4], charge: [0, 2], attack: [0, 3], leap: [0, 1] }, forma: (e) => Math.min(2, (e.form || 0) + 1) },   // qui resta angelo
 ];
 // al 6-10 e' nera e viola fin dall'inizio
-BOSSES.push(Object.assign({}, BOSSES[4], { forma: () => 3 }));
+BOSSES.push(Object.assign({}, BOSSES[4], { ai: aidaFinale, forma: () => 3 }));
 // disegno una volta e mezza; il rettangolo di gioco cresce meno in altezza, cosi' si riesce ancora a scavalcarli
 BOSSES.forEach((b) => { b.h0 = b.h; b.w = Math.round(b.w * 1.35); b.h = Math.round(b.h * 1.15); b.th = Math.round(b.th * 1.5); });
 const bossArt = () => BOSSES[zoneOf(lvl)];

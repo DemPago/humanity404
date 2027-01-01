@@ -112,6 +112,13 @@ function updHang(e, dt, near) {
   if (e.x < T / 2 || e.x + e.w > W - T / 2 || tile(hx, hy) === '#' || (above !== '=' && above !== '#')) { e.x -= e.vx * dt; e.dir = -e.dir; }
   if (near && e.cd <= 0 && near.y > e.y && Math.abs(near.x + 10 - (e.x + e.w / 2)) < 40) { e.hang = false; e.sf = 0.5; e.vy = 120; e.cd = 2; }
 }
+// Chi spara a tempo avvisa mezzo secondo prima: i volanti a fine tratta, gli altri mentre si fermano.
+function inMira(e) {
+  if (e.st !== 'walk' || e.ch > 0 || e.stordito > 0 || e.volo) return false;
+  const k = KERN[e.t] || e.t;
+  if (k === 'd') return e.wait > 0 && !e.shot;
+  return k === 's' && e.cd > 0 && e.cd < 0.5;
+}
 // Onde d'urto rasoterra nelle due direzioni.
 function waves(e, sp) { shake = 0.3; beep(70, 0.3, 'sawtooth', 0.08); for (const d of [-1, 1]) bolts.push({ x: e.x + e.w / 2 + d * 20, y: e.y + e.h - 8, vx: d * sp, vy: 0, life: 2.4, k: 'wave' }); }
 const toward = (e, near) => { if (near) e.dir = near.x + 10 > e.x + e.w / 2 ? 1 : -1; };
@@ -268,9 +275,9 @@ const ET = {
   u: { k: 'sold', th: 46, idle: 0, walk: [0, 1, 0, 4], wind: 2, atk: 3, lancia: 6, hit: 8, ko: 10 }, i: { k: 'assalto', th: 46, idle: 0, wind: 1, atk: 2, hit: 3, ko: 3 },
   b: { k: 'bazooka', th: 48, idle: 0, wind: 1, atk: 2, hit: 3, ko: 3 }, l: { k: 'cecchino', th: 46, idle: 0, wind: 1, atk: 2, hit: 3, ko: 3 },
   w: { k: 'walker', th: 34, walk: [0, 1, 2, 3], hit: 6, ko: 7 }, j: { k: 'js', th: 26, idle: 0, air: 1, hit: 3, ko: 3 }, s: { k: 'js', th: 26, idle: 4, atk: 5, hit: 7, ko: 7 },
-  p: { k: 'spider', th: 24, idle: 0, atk: 1, hit: 2, ko: 3 }, a: { k: 'shield', th: 38, idle: 0, atk: 1, hit: 2, ko: 3 }, d: { k: 'drone', th: 28, idle: 0, atk: 1, hit: 2, ko: 3 },
-  f: { k: 'weld', th: 38, walk: [0, 1, 2], wind: 3, atk: 4, hit: 5, ko: 6 }, m: { k: 'press', th: 40, walk: [0, 1, 2], air: 3, atk: 4, hit: 5, ko: 6 }, n: { k: 'belt', th: 24, walk: [0, 1, 2], wind: 3, atk: 4, hit: 5, ko: 6 },
-  k: { k: 'cam', th: 36, walk: [0], wind: 4, atk: 5, hit: 6, ko: 7 }, r: { k: 'car', th: 22, walk: [0, 1, 2, 3], wind: 4, atk: 5, hit: 6, ko: 7 }, t: { k: 'sem', th: 44, walk: [0, 1, 2, 3], wind: 4, atk: 5, hit: 6, ko: 7 },
+  p: { k: 'spider', th: 29, idle: 0, atk: 1, hit: 2, ko: 3 }, a: { k: 'shield', th: 38, idle: 0, atk: 1, hit: 2, ko: 3 }, d: { k: 'drone', th: 34, idle: 0, atk: 1, hit: 2, ko: 3 },
+  f: { k: 'weld', th: 38, walk: [0, 1, 2], wind: 3, atk: 4, hit: 5, ko: 6 }, m: { k: 'press', th: 40, walk: [0, 1, 2], air: 3, atk: 4, hit: 5, ko: 6 }, n: { k: 'belt', th: 29, walk: [0, 1, 2], wind: 3, atk: 4, hit: 5, ko: 6 },
+  k: { k: 'cam', th: 36, walk: [0], wind: 4, atk: 5, hit: 6, ko: 7 }, r: { k: 'car', th: 27, walk: [0, 1, 2, 3], wind: 4, atk: 5, hit: 6, ko: 7 }, t: { k: 'sem', th: 44, walk: [0, 1, 2, 3], wind: 4, atk: 5, hit: 6, ko: 7 },
   y: { k: 'sat', th: 28, walk: [0, 1, 2, 3], wind: 4, atk: 5, hit: 6, ko: 7 }, g: { k: 'mag', th: 34, walk: [0, 1, 2, 3], wind: 4, atk: 5, hit: 6, ko: 7 }, h: { k: 'astro', th: 38, walk: [0, 1, 2, 3], wind: 4, atk: 5, hit: 6, ko: 7 },
   v: { k: 'ghost', th: 32, walk: [0, 1, 2, 3], wind: 4, atk: 5, hit: 6, ko: 7 }, x: { k: 'glitch', th: 38, walk: [0, 1, 2, 3], wind: 4, atk: 5, hit: 6, ko: 7 }, q: { k: 'repl', th: 30, walk: [0, 1, 2, 3], wind: 4, atk: 5, hit: 6, ko: 7 },
   c: { k: 'capo', th: 72 },

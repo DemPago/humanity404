@@ -174,3 +174,5 @@ LV.forEach((L, i) => {
   L.pedane.push({ tipo: 'nastro', r: 33, a: 6, b: 11, dir: z % 2 ? -1 : 1 });
 });
 const PCOL = [{ name: 'ADAM', body: '#2f7bff', cape: '#1a3fa0' }, { name: 'SALOMON', body: '#3ccf7a', cape: '#1c7a45' }];
+// qualche soldato anche fuori dal posto di blocco: prende il posto di un robot, nello stesso punto
+[[22, 'w', 'u'], [28, 'w', 'i'], [33, 'w', 'l'], [41, 'x', 'b'], [48, 'w', 'u']].forEach(([n, via, t]) => { const e = LV[n].en.find((q) => q[0] === via); e[0] = t; });
