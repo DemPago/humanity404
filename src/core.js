@@ -2,10 +2,19 @@
 // HUMANITY 404 — costanti, tastiera, immagini, suoni e fisica.
 const T = 32, COLS = 25, ROWS = 19, W = T * COLS, H = T * ROWS, G = 1600;
 const cv = document.getElementById('c'), ctx = cv.getContext('2d');
-// Alta definizione: il gioco ragiona sempre in 800x608, ma disegna con tanti punti quanti ne ha lo schermo (al massimo il triplo).
+// Alta definizione: il gioco ragiona sempre in 800x608, ma disegna con piu' punti se lo schermo li ha (al massimo una volta e mezza).
+// Se il computer non regge, regola() abbassa da sola la definizione: prima viene la fluidita'.
+let nitidezza = 1.5, lenti = 0, misurati = 0;
+function regola(ms) {
+  if (nitidezza <= 1 || ms > 250) return;   // pause lunghe (finestra nascosta) non contano
+  misurati++; if (ms > 20) lenti++;
+  if (misurati < 90) return;
+  if (lenti > 20) { nitidezza -= 0.25; definisci(); }
+  misurati = lenti = 0;
+}
 function definisci() {
-  const k = typeof devicePixelRatio === 'number' && cv.clientWidth ? Math.max(1, Math.min(3, cv.clientWidth * devicePixelRatio / W)) : 1;
-  cv.width = Math.round(W * k); cv.height = Math.round(H * k); ctx.setTransform(k, 0, 0, k, 0, 0); ctx.imageSmoothingQuality = 'high';
+  const k = typeof devicePixelRatio === 'number' && cv.clientWidth ? Math.max(1, Math.min(nitidezza, cv.clientWidth * devicePixelRatio / W)) : 1;
+  cv.width = Math.round(W * k); cv.height = Math.round(H * k); ctx.setTransform(k, 0, 0, k, 0, 0);
 }
 definisci(); addEventListener('resize', definisci);
 const Q = new URLSearchParams(location.search);
@@ -14,7 +23,7 @@ addEventListener('keydown', (e) => { if (e.code.startsWith('Arrow') || e.code ==
 addEventListener('keyup', (e) => { keys[e.code] = false; });
 const CTRL = [{ l: 'ArrowLeft', r: 'ArrowRight', j: 'ArrowUp', d: 'ArrowDown', s: 'Space', b: 'KeyC' }, { l: 'KeyA', r: 'KeyD', j: 'KeyW', d: 'KeyS', s: 'KeyF', b: 'KeyG' }];
 const rnd = (a, b) => a + Math.random() * (b - a);
-const IMG = {}; for (const k in window.SP) { const im = new Image(); im.src = 'assets/' + SP[k].f + '?v=94'; IMG[k] = im; }
+const IMG = {}; for (const k in window.SP) { const im = new Image(); im.src = 'assets/' + SP[k].f + '?v=95'; IMG[k] = im; }
 // disegna il frame f dello sheet 'key': piedi in (cx,fy), altezza di riferimento th; flip orizzontale, rotazione attorno al perno piv
 function spr(key, f, cx, fy, th, flip, rot, piv) {
   const s = SP[key], im = IMG[key]; if (!im.complete || !im.naturalWidth) return; const k = th / s.refH;

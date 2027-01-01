@@ -61,7 +61,8 @@ function fxStep(dt) { fx.forEach((f) => { f.life -= dt; if (f.k === 'multi' && !
 // Se si cambia finestra i tasti si considerano rilasciati e la partita va in pausa.
 addEventListener('blur', () => { for (const k in keys) keys[k] = false; if (state === 'play' || state === 'clear') paused = true; });
 let last = performance.now();
-function frame(t) { const dt = Math.min(0.033, (t - last) / 1000); last = t; update(dt); musicTick(); draw(t / 1000); for (const k in hit) delete hit[k]; requestAnimationFrame(frame); }
+function frame(t) { const ms = t - last, dt = Math.min(0.033, ms / 1000); last = t; if (state === 'play' && !paused) regola(ms); update(dt); musicTick(); draw(t / 1000); for (const k in hit) delete hit[k]; requestAnimationFrame(frame); }
+if (Q.get('hd')) { nitidezza = Number(Q.get('hd')); definisci(); }   // ?hd=1 disegna come prima
 if (Q.get('p') || Q.get('auto')) newGame(Number(Q.get('p')) || 1);
 if (Q.get('sim')) for (let i = 0; i < Number(Q.get('sim')) * 60; i++) update(1 / 60);
 if (Q.get('dbg')) setInterval(() => console.log('DBG ' + JSON.stringify({ st: state, introT: +introT.toFixed(2), tm: Math.round(performance.now()), pl: players.map((p) => [Math.round(p.x), Math.round(p.y), p.inv.toFixed(1), p.out, p.lives]), en: enemies.length })), 1000);

@@ -2,11 +2,19 @@
 // HUMANITY 404 — tutto il disegno: sfondi, personaggi, HUD e schermate.
 // ---------- disegno (provvisorio) ----------
 const rain = Array.from({ length: 36 }, (_, i) => ({ x: i * 22 + 6, y: Math.random() * H, s: rnd(20, 60), t: Array.from({ length: 22 }, () => (Math.random() < 0.5 ? '0' : '1')).join('\n') }));
+// Lo sfondo scurito si prepara una volta sola per zona e definizione, poi si ricopia: costa molto meno.
+const fondali = {};
+function dipingiFondale(c, z, im) { const k = H / im.naturalHeight, w = im.naturalWidth * k; c.drawImage(im, (W - w) / 2, 0, w, H); c.fillStyle = 'rgba(4,8,22,' + [0.54, 0.50, 0.54, 0.64, 0.52][z] + ')'; c.fillRect(0, 0, W, H); }
+function fondale(z, im) {
+  const chiave = z + ':' + cv.width; let f = fondali[chiave];
+  if (!f) { f = fondali[chiave] = document.createElement('canvas'); f.width = cv.width; f.height = cv.height; const c = f.getContext('2d'); c.scale(cv.width / W, cv.height / H); dipingiFondale(c, z, im); }
+  return f;
+}
 function drawBG(tm) {
   if (state !== 'title' && LV[lvl].bonus && BONUS_BG.complete && BONUS_BG.naturalWidth) { const k = H / BONUS_BG.naturalHeight, w = BONUS_BG.naturalWidth * k; ctx.drawImage(BONUS_BG, (W - w) / 2, 0, w, H); ctx.fillStyle = 'rgba(4,8,22,.3)'; ctx.fillRect(0, 0, W, H); return; }
   if (state !== 'title' && LV[lvl].segreto && GIARDINO_BG.complete && GIARDINO_BG.naturalWidth) { const k = H / GIARDINO_BG.naturalHeight, w = GIARDINO_BG.naturalWidth * k; ctx.drawImage(GIARDINO_BG, (W - w) / 2, 0, w, H); ctx.fillStyle = 'rgba(4,8,22,.12)'; ctx.fillRect(0, 0, W, H); return; }
   const z = state === 'title' ? 0 : zoneOf(lvl), im = BG[z];
-  if (im.complete && im.naturalWidth) { const k = H / im.naturalHeight, w = im.naturalWidth * k; ctx.drawImage(im, (W - w) / 2, 0, w, H); ctx.fillStyle = 'rgba(4,8,22,' + [0.54, 0.50, 0.54, 0.64, 0.52][z] + ')'; ctx.fillRect(0, 0, W, H); }
+  if (im.complete && im.naturalWidth) { if (document.createElement) ctx.drawImage(fondale(z, im), 0, 0, W, H); else dipingiFondale(ctx, z, im); }
   else { const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#07122a'); g.addColorStop(1, '#0b0820'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); }
 }
 // ombra sotto i piedi: stacca personaggi e nemici dallo sfondo
